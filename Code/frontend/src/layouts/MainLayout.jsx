@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../contexts/useAuth.js'
 import { canAccessPage, roleLabel } from '../utils/roles.js'
+import ChatbotWidget from '../features/chatbot/ChatbotWidget.jsx'
 
 function MainLayout() {
   const { user, role, logout } = useAuth()
@@ -37,10 +38,8 @@ function MainLayout() {
               <NavLink to="/tasks">Nhiệm vụ</NavLink>
               <NavLink to="/progress">Tiến độ</NavLink>
               <NavLink to="/reports">Báo cáo</NavLink>
-              <NavLink to="/grades">Điểm số</NavLink>
             </>
           )}
-          {canAccessPage(role, 'chatbot') && <NavLink to="/chatbot">Chatbot</NavLink>}
         </nav>
         <div className="account-actions">
           <span>{user?.fullName}</span>
@@ -54,6 +53,7 @@ function MainLayout() {
         {error && <p className="alert-error" role="alert">{error}</p>}
         <Outlet />
       </main>
+      {canAccessPage(role, 'chatbot') && <ChatbotWidget key={user?.id} />}
     </div>
   )
 }

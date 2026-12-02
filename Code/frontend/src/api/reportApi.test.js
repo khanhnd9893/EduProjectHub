@@ -5,6 +5,7 @@ import { createServer } from 'vite'
 const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' })
 after(() => vite.close())
 const { default: reportApi } = await vite.ssrLoadModule('/src/api/reportApi.js')
+const { calculateMockReportScores } = await vite.ssrLoadModule('/src/api/reportApi.js')
 const { default: apiClient } = await vite.ssrLoadModule('/src/api/client.js')
 
 test('download requests the selected version and returns its file', async () => {
@@ -32,6 +33,69 @@ test('download displays the server error instead of downloading it', async () =>
   try {
     await assert.rejects(reportApi.downloadVersion(42), /Không có quyền xem báo cáo/)
   } finally {
+    apiClient.get = originalGet
+  }
+})
+
+test('report scores average each latest version equally and ignore unscored versions', () => {
+  const teams = [{ id: 1, groupName: 'A' }]
+  const reports = [1, 2, 3].map((id) => ({ id, groupId: 1 }))
+  const versions = [
+    { id: 1, reportId: 1, versionNo: 1 },
+    { id: 2, reportId: 1, versionNo: 2 },
+    { id: 3, reportId: 2, versionNo: 1 },
+    { id: 4, reportId: 3, versionNo: 1 },
+    { id: 5, reportId: 3, versionNo: 2 },
+  ]
+  const feedback = [
+    { reportVersionId: 1, score: 10 },
+    { reportVersionId: 2, score: 2 },
+    { reportVersionId: 2, score: 8 },
+    { reportVersionId: 2, score: null },
+    { reportVersionId: 3, score: 9 },
+    { reportVersionId: 4, score: 10 },
+  ]
+  assert.deepEqual(calculateMockReportScores(reports, versions, feedback, teams), [
+    { groupId: 1, groupName: 'A', totalScore: 7, gradedReports: 2 },
+  ])
+})
+
+test('report scores endpoint maps group-level result', async () => {
+  const originalGet = apiClient.get
+  apiClient.get = async (path, options) => {
+    assert.equal(path, '/reports.php')
+    assert.deepEqual(options.params, { action: 'report_scores' })
+    return { data: { data: [{ group_id: '1', group_name: 'A', total_score: '7.000', graded_reports: '2' }] } }
+  }
+  try {
+    assert.deepEqual(await reportApi.listReportScores(), [
+      { groupId: 1, groupName: 'A', totalScore: 7, gradedReports: 2 },
+    ])
+  } finally {
+    apiClient.get = originalGet
+  }
+})
+
+test('report feedback preserves two decimal places when sent and read', async () => {
+  const originalPost = apiClient.post
+  const originalGet = apiClient.get
+  apiClient.post = async (path, body) => {
+    assert.equal(path, '/reports.php?action=feedback')
+    assert.equal(body.score, 0.25)
+    return { data: { data: { id: 1 } } }
+  }
+  apiClient.get = async () => ({
+    data: { data: { id: 1, versions: [{
+      id: 2,
+      feedback: [{ id: 1, report_version_id: 2, score: '0.25' }],
+    }] } },
+  })
+  try {
+    await reportApi.addFeedback(2, { content: 'Nhận xét', score: '0.25' })
+    const report = await reportApi.getReport(1)
+    assert.equal(report.versions[0].feedback[0].score, 0.25)
+  } finally {
+    apiClient.post = originalPost
     apiClient.get = originalGet
   }
 })

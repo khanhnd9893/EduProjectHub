@@ -356,6 +356,7 @@ function ReportsPage() {
 
   function selectCalendarReport(id) {
     selectReport(id)
+    setView('list')
     window.requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
@@ -394,9 +395,9 @@ function ReportsPage() {
       />
       {error && <p className="alert-error" role="alert">{error}</p>}
       {success && <p className="success-message" role="status">{success}</p>}
-      {canManageReports && (view === 'list' || isFormOpen || reports.length === 0) && (
+      {canManageReports && (view === 'list' || isFormOpen) && (
         <section className="workspace-panel" ref={reportFormRef}>
-          {view === 'list' || reports.length === 0 ? (
+          {view === 'list' ? (
           <button className="report-action report-action-primary" type="button" onClick={() => openReportForm()}>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M12 5v14M5 12h14" />
@@ -464,7 +465,7 @@ function ReportsPage() {
           )}
         </section>
       )}
-      {!isLoading && reports.length > 0 && (
+      {!isLoading && (
         <div className="reports-toolbar">
           <label className="reports-search">
             <span className="reports-search-label">Tìm báo cáo</span>
@@ -486,17 +487,18 @@ function ReportsPage() {
       )}
       {isLoading ? (
         <p role="status">Đang tải danh sách báo cáo...</p>
-      ) : reports.length === 0 ? (
-        <section className="workspace-panel">Chưa có đợt báo cáo.</section>
       ) : (
-        <div className={view === 'list' ? 'reports-layout' : `reports-calendar-view${reportId ? ' has-detail' : ''}`}>
+        <div className={view === 'list' ? 'reports-layout' : 'reports-calendar-view'}>
         {view === 'calendar' && (
-          <ReportsCalendar key={focusDeadline?.revision || 0} reports={visibleReports} selectedId={reportId} onSelect={selectCalendarReport}
-            onShowList={() => setView('list')} onCreate={canManageReports ? createCalendarReport : undefined}
-            disabled={isSubmitting} focusDeadline={focusDeadline} />
+          <>
+            {reports.length === 0 && !error && <p className="muted">Chưa có đợt báo cáo.</p>}
+            <ReportsCalendar key={focusDeadline?.revision || 0} reports={visibleReports} selectedId={reportId} onSelect={selectCalendarReport}
+              onShowList={() => setView('list')} onCreate={canManageReports ? createCalendarReport : undefined}
+              disabled={isSubmitting} focusDeadline={focusDeadline} />
+          </>
         )}
           {view === 'list' && <section className="report-list" aria-label="Các đợt báo cáo">
-            {visibleReports.length === 0 && <p className="muted">Không tìm thấy đợt báo cáo phù hợp.</p>}
+            {visibleReports.length === 0 && !error && <p className="muted">{reports.length === 0 ? 'Chưa có đợt báo cáo.' : 'Không tìm thấy đợt báo cáo phù hợp.'}</p>}
             {visibleReports.map((entry) => (
               <article
                 className={`report-option${String(entry.id) === reportId ? ' is-selected' : ''}`}
@@ -522,7 +524,7 @@ function ReportsPage() {
               </article>
             ))}
           </section>}
-          {(view === 'list' || reportId) && <section className="workspace-panel report-details" ref={detailRef}>
+          {view === 'list' && <section className="workspace-panel report-details" ref={detailRef}>
             {!reportId ? (
               <p className="muted">Chọn “Xem chi tiết” để xem nội dung báo cáo.</p>
             ) : !isSelectedReportVisible ? (
@@ -617,7 +619,7 @@ function ReportsPage() {
                             </div>
                             {feedback.score != null && (
                               <span className="report-feedback-score">
-                                {Number(feedback.score).toFixed(1)}/10
+                                {Number(feedback.score).toFixed(2)}/10
                               </span>
                             )}
                           </div>
@@ -643,7 +645,7 @@ function ReportsPage() {
                               />
                             </label>
                             <label className="field-control">
-                              Điểm (0–10, tùy chọn)
+                              Điểm (0–10, tối đa 2 chữ số thập phân, tùy chọn)
                               <input
                                 max="10"
                                 min="0"
@@ -654,7 +656,7 @@ function ReportsPage() {
                                     score: event.target.value,
                                   },
                                 }))}
-                                step="0.1"
+                                step="0.01"
                                 type="number"
                                 value={feedbackDrafts[version.id]?.score || ''}
                               />

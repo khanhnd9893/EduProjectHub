@@ -75,6 +75,8 @@ Topics use `topics.php` actions `GET topics/registrations`, `POST create/registe
 
 Report submission accepts an optional `attachment_link` URL. `GET reports.php?action=report` returns it with each version and includes student replies under each feedback item. `GET reports.php?action=download&version_id=...` checks group access before streaming the file. Chatbot session listings include `message_count`; `POST chatbot.php?action=answer_feedback` records that an assistant answer was marked incorrect by the owner of its conversation.
 
+The report workspace displays a group-level average from `GET reports.php?action=report_scores`: average scored feedback for each report's latest submission, then average the scored reports equally. Unscored latest submissions are excluded. This is separate from the existing defense final grades returned by `action=grades`, which are not overwritten.
+
 | Feature | PHP endpoint | Actions |
 |---|---|---|
 | Authentication | `auth.php` | `POST login`, `GET me`, `POST logout` |
@@ -85,7 +87,7 @@ Report submission accepts an optional `attachment_link` URL. `GET reports.php?ac
 | Tasks | `tasks.php` | tasks, task, create/update/status/delete |
 | Progress | `progress.php` | group progress |
 | Semester rounds | `semesters.php` | `GET semesters` (admin read-only), `POST create`, `PATCH update` (training manager) |
-| Reports and grades | `reports.php` | `GET reports/report/download/grades`, `POST submit/feedback/reply_feedback` |
+| Reports and grades | `reports.php` | `GET reports/report/download/report_scores/grades`, `POST submit/feedback/reply_feedback` |
 | Chatbot | `chatbot.php` | `GET faqs/sessions/messages`, `POST send/answer_feedback` |
 
 Report uploads accept PDF/DOC/DOCX up to 10 MB. Files are stored under `Code/Backend/storage/reports`, which denies direct Apache access; only metadata is returned by the API. Configure PHP's `file_uploads` and `upload_max_filesize` to permit files of the desired size.

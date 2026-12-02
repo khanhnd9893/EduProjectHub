@@ -13,6 +13,7 @@ session_start();
 require_once __DIR__ . '/api_common.php';
 require_once __DIR__ . '/gemini_service.php';
 require_once __DIR__ . '/chatbot_context.php';
+require_once __DIR__ . '/chatbot_message_times.php';
 
 const CHATBOT_HISTORY_LIMIT = 10;
 const CHATBOT_RATE_LIMIT = 20; // số câu hỏi tối đa mỗi người dùng trong 10 phút
@@ -197,9 +198,9 @@ try {
         $insert->execute([(int) $sessionId, 'assistant', $aiAnswer]);
         $assistantMessageId = (int) $pdo->lastInsertId();
         $pdo->prepare('UPDATE chat_sessions SET updated_at = CURRENT_TIMESTAMP WHERE id = ?')->execute([(int) $sessionId]);
+        $messageTimes = chatbotMessageTimes($pdo, $userMessageId, $assistantMessageId);
         $pdo->commit();
 
-        $createdAt = date('Y-m-d H:i:s');
         apiRespond(201, [
             'data' => [
                 'sessionId' => (int) $sessionId,
@@ -208,14 +209,14 @@ try {
                     'sessionId' => (int) $sessionId,
                     'sender' => 'user',
                     'content' => $content,
-                    'createdAt' => $createdAt,
+                    'createdAt' => $messageTimes[$userMessageId],
                 ],
                 'assistantMessage' => [
                     'id' => $assistantMessageId,
                     'sessionId' => (int) $sessionId,
                     'sender' => 'assistant',
                     'content' => $aiAnswer,
-                    'createdAt' => $createdAt,
+                    'createdAt' => $messageTimes[$assistantMessageId],
                 ],
             ],
         ]);

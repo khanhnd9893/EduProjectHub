@@ -37,7 +37,7 @@ Tài khoản demo từ database seed (chỉ dùng cho môi trường demo local)
 
 ### 3.1. Menu theo vai trò
 
-Các mục chung là **Tổng quan**, **Hồ sơ**, **Thông báo**, **Đề tài**, **Nhóm**, **Nhiệm vụ**, **Tiến độ**, **Báo cáo**, **Điểm số** và **Chatbot**; các mục nghiệp vụ chỉ hoạt động trong phạm vi quyền của tài khoản.
+Các mục chung là **Tổng quan**, **Hồ sơ**, **Thông báo**, **Đề tài**, **Nhóm**, **Nhiệm vụ**, **Tiến độ** và **Báo cáo**; các mục nghiệp vụ chỉ hoạt động trong phạm vi quyền của tài khoản. Điểm tổng kết nằm trong mục **Báo cáo**; chatbot nằm ở nút nổi góc dưới bên phải.
 
 | Vai trò | Mục menu bổ sung/không hiển thị | Phạm vi M1 chính |
 |---|---|---|
@@ -74,9 +74,9 @@ Dashboard hiện là phần tổng quan các chỉ số trên, không phải bá
 3. Xem thông tin đồ án và thành viên.
 4. Khi tạo nhóm thành công, tài khoản tự chuyển sang vai trò Trưởng nhóm; quyền quản lý chỉ áp dụng cho nhóm vừa tạo.
 5. Mở danh sách nhiệm vụ để xem trạng thái và hạn nộp.
-6. Vào Báo cáo để xem lịch hạn nộp theo ngày, tuần hoặc tháng; lịch ngày/tuần có đủ 24 giờ và có thể cuộn. Tìm hoặc lọc đợt theo trạng thái nộp của nhóm, rồi chọn một hạn để xem chi tiết. Chọn **Danh sách** để xem các đợt, bao gồm cả báo cáo không có hạn. Với đợt đang mở, chọn hoặc kéo thả tệp PDF, DOC, DOCX (tối đa 10 MB) để nộp.
+6. Vào Báo cáo để xem lịch hạn nộp theo ngày, tuần hoặc tháng, kể cả khi chưa có đợt báo cáo; lịch ngày/tuần có đủ 24 giờ và có thể cuộn. Tìm hoặc lọc đợt theo trạng thái nộp của nhóm; chọn một hạn trên lịch để chuyển sang **Danh sách** và xem chi tiết. Chọn **Danh sách** để xem các đợt, bao gồm cả báo cáo không có hạn. Với đợt đang mở, chọn hoặc kéo thả tệp PDF, DOC, DOCX (tối đa 10 MB) để nộp.
 7. Ghi chú cho lần nộp nếu cần.
-8. Xem lịch sử nộp và nhận xét của giảng viên; chọn **Tải báo cáo** tại từng phiên bản để tải tệp đã nộp.
+8. Xem lịch sử nộp, điểm báo cáo và nhận xét của giảng viên; chọn **Tải báo cáo** tại từng phiên bản để tải tệp đã nộp. Chọn **Điểm tổng kết** trong mục Báo cáo để xem điểm trung bình của nhóm: mỗi đợt tính trung bình các điểm của phiên bản nộp mới nhất, sau đó tính trung bình các đợt đã chấm. Đợt chưa có điểm không được tính; điểm xuất hiện ngay và không bao gồm điểm bảo vệ.
 9. Dùng chatbot để hỏi về quy trình, hướng dẫn và dữ liệu mà mình có quyền xem.
 
 ## 5. Giảng viên
@@ -85,7 +85,7 @@ Dashboard hiện là phần tổng quan các chỉ số trên, không phải bá
 2. Mở danh sách đồ án được phân công.
 3. Xem tiến độ và nhiệm vụ.
 4. Mở bài nộp để kiểm tra và chọn **Tải báo cáo** tại phiên bản cần xem.
-5. Gửi nhận xét và điểm nếu được áp dụng.
+5. Gửi nhận xét và điểm nếu được áp dụng; điểm từ 0 đến 10, có thể nhập tối đa hai chữ số thập phân (ví dụ 0,25).
 6. Theo dõi các lần nộp lại.
 
 ## 6. Quản trị viên
@@ -107,8 +107,11 @@ Dashboard hiện là phần tổng quan các chỉ số trên, không phải bá
 4. Người đào tạo cũng có thể truy cập các luồng phân công, hội đồng và lịch bảo vệ hiện có qua các mục được hiển thị trong menu.
 
 ## 8. Chatbot
+- Chọn nút chat ở góc dưới bên phải để mở hoặc thu nhỏ trợ lý mà không rời trang đang xem. Chọn **Lịch sử hội thoại** để tìm và mở hội thoại cũ, hoặc **Hội thoại mới** để bắt đầu lại.
+- Khi nhập câu hỏi, chatbot gợi ý các câu FAQ có từ tương tự; chọn một gợi ý để gửi câu hỏi đó.
 - Hỏi câu ngắn, nêu rõ phần cần hỗ trợ.
 - Ưu tiên nội dung FAQ và quy định chính thức.
+- Với database đã có từ trước, cập nhật FAQ cũ về xem điểm để hướng dẫn chọn **Báo cáo → Điểm tổng kết**; không import lại gói demo đè lên dữ liệu hiện có.
 - Không nhập mật khẩu, token, dữ liệu cá nhân nhạy cảm hoặc thông tin không được phép chia sẻ.
 - Chatbot có thể trả lời chưa đầy đủ; xác minh các quyết định học vụ với giảng viên hoặc đơn vị phụ trách.
 
