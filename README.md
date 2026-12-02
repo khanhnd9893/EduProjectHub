@@ -242,6 +242,7 @@ Mục này ghi rõ chức năng đang được hỗ trợ bởi API/giao diện 
 - Gửi/duyệt yêu cầu tham gia, gửi/nhận lời mời và quản lý thành viên.
 - Ràng buộc trưởng nhóm phải là thành viên đang hoạt động; kiểm tra giới hạn thành viên và không cho sinh viên thuộc nhiều nhóm đang hoạt động trong cùng đợt.
 - Phân công giảng viên cho nhóm do người đào tạo thực hiện; quản trị viên được xem dữ liệu nhóm và phân công ở chế độ chỉ đọc.
+- Người đào tạo phân công tại mục Nhóm bằng cách chọn giảng viên và ít nhất hai nhóm; lưu sẽ thay thế danh sách nhóm được giao cho giảng viên đó.
 - Chỉ trưởng nhóm của nhóm tương ứng mới được quản lý thành viên; quản trị viên không thêm, xóa hoặc đổi trưởng nhóm.
 - Quyền nhóm trưởng được xác thực theo từng nhóm, không chỉ dựa vào giá trị vai trò tài khoản.
 

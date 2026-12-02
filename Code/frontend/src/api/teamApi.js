@@ -11,6 +11,7 @@ import { canViewAllData, isStudentRole } from '../utils/roles.js'
 import { isMockMode } from '../config/runtime.js'
 import {
   mockInvitations,
+  mockLecturerAssignments,
   mockMembers,
   mockRequests,
   mockTeams,
@@ -221,6 +222,80 @@ const teamApi = {
       }),
     )
     return teams.map(mapTeam)
+  },
+
+  async listLecturerAssignments() {
+    if (useMock) {
+      if (getMockUser().role !== 'TRAINING_MANAGER') {
+        throw new Error('Chỉ người đào tạo mới được xem phân công giảng viên.')
+      }
+
+      return mockResolve([
+        {
+          id: 2,
+          fullName: 'TS. Trần Thị B',
+          department: 'Công nghệ thông tin',
+          groupIds: [...(mockLecturerAssignments.find(
+            (assignment) => assignment.lecturerUserId === 2,
+          )?.groupIds ?? [])],
+        },
+      ])
+    }
+
+    const lecturers = await unwrap(
+      apiClient.get('/groups.php', {
+        params: { action: 'lecturer_assignments' },
+      }),
+    )
+    return lecturers.map((lecturer) => ({
+      id: Number(lecturer.id),
+      fullName: lecturer.full_name,
+      department: lecturer.department,
+      groupIds: lecturer.group_ids.map(Number),
+    }))
+  },
+
+  async assignLecturer(lecturerId, groupIds) {
+    const normalizedGroupIds = [...new Set(groupIds.map(Number))]
+    if (normalizedGroupIds.length < 2) {
+      throw new Error('Mỗi giảng viên phải được phân công ít nhất 2 nhóm.')
+    }
+
+    if (useMock) {
+      if (getMockUser().role !== 'TRAINING_MANAGER') {
+        throw new Error('Chỉ người đào tạo mới được phân công giảng viên.')
+      }
+      if (Number(lecturerId) !== 2) {
+        throw new Error('Không tìm thấy tài khoản giảng viên đang hoạt động.')
+      }
+      if (normalizedGroupIds.some((groupId) => !mockTeams.some((team) => team.id === groupId))) {
+        throw new Error('Một hoặc nhiều nhóm không tồn tại.')
+      }
+
+      const assignment = mockLecturerAssignments.find(
+        (entry) => entry.lecturerUserId === Number(lecturerId),
+      )
+      if (assignment) {
+        assignment.groupIds = normalizedGroupIds
+      } else {
+        mockLecturerAssignments.push({
+          lecturerUserId: Number(lecturerId),
+          groupIds: normalizedGroupIds,
+        })
+      }
+      return mockResolve({ lecturerId: Number(lecturerId), groupIds: normalizedGroupIds })
+    }
+
+    const assignment = await unwrap(
+      apiClient.post('/groups.php?action=assign_lecturer', {
+        lecturer_user_id: lecturerId,
+        group_ids: normalizedGroupIds,
+      }),
+    )
+    return {
+      lecturerId: Number(assignment.lecturer_user_id),
+      groupIds: assignment.group_ids.map(Number),
+    }
   },
 
   async getTeam(teamId) {

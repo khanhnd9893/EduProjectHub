@@ -6,6 +6,7 @@ import { canViewAllGroups, isStudentRole } from '../../utils/roles.js'
 import AddMemberForm from './AddMemberForm.jsx'
 import InviteMemberForm from './InviteMemberForm.jsx'
 import JoinRequestsPanel from './JoinRequestsPanel.jsx'
+import LecturerAssignmentPanel from './LecturerAssignmentPanel.jsx'
 import MyInvitationsPanel from './MyInvitationsPanel.jsx'
 
 const groupStatuses = {
@@ -295,6 +296,9 @@ function TeamsPage() {
         <p className="alert-error" role="alert">
           {error}
         </p>
+      )}
+      {role === 'TRAINING_MANAGER' && (
+        <LecturerAssignmentPanel teams={teams} />
       )}
       {isCreating && (
         <form className="workspace-panel data-form" onSubmit={handleCreateTeam}>

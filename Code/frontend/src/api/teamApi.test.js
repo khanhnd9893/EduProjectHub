@@ -142,3 +142,66 @@ test('getTeam maps member studentCode and dissolved membership metadata', async 
     apiClient.get = originalGet
   }
 })
+
+test('listLecturerAssignments maps lecturer details and assigned group IDs', async () => {
+  const originalGet = apiClient.get
+  apiClient.get = async (path, options) => {
+    assert.equal(path, '/groups.php')
+    assert.deepEqual(options.params, { action: 'lecturer_assignments' })
+    return {
+      data: {
+        data: [
+          {
+            id: '2',
+            full_name: 'TS. Trần Thị B',
+            department: 'Công nghệ thông tin',
+            group_ids: ['1', '3'],
+          },
+        ],
+      },
+    }
+  }
+  try {
+    assert.deepEqual(await teamApi.listLecturerAssignments(), [
+      {
+        id: 2,
+        fullName: 'TS. Trần Thị B',
+        department: 'Công nghệ thông tin',
+        groupIds: [1, 3],
+      },
+    ])
+  } finally {
+    apiClient.get = originalGet
+  }
+})
+
+test('assignLecturer sends the selected lecturer and group IDs', async () => {
+  const originalPost = apiClient.post
+  apiClient.post = async (path, payload) => {
+    assert.equal(path, '/groups.php?action=assign_lecturer')
+    assert.deepEqual(payload, { lecturer_user_id: 2, group_ids: [1, 3] })
+    return {
+      data: {
+        data: {
+          lecturer_user_id: 2,
+          group_ids: [1, 3],
+        },
+      },
+    }
+  }
+  try {
+    assert.deepEqual(await teamApi.assignLecturer(2, [1, 3]), {
+      lecturerId: 2,
+      groupIds: [1, 3],
+    })
+  } finally {
+    apiClient.post = originalPost
+  }
+})
+
+test('assignLecturer rejects fewer than two distinct groups', async () => {
+  await assert.rejects(
+    teamApi.assignLecturer(2, [1, 1]),
+    /ít nhất 2 nhóm/,
+  )
+})

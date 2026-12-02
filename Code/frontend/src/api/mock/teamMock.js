@@ -1,6 +1,10 @@
 import { daysFromNow } from './helpers.js'
 
 // Tên trường theo database/m5. fullName, studentCode, groupName là trường join, không có trong bảng.
+export const mockLecturerAssignments = [
+  { lecturerUserId: 2, groupIds: [1, 2] },
+]
+
 export const mockTeams = [
   {
     id: 1,

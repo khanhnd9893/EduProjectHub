@@ -203,6 +203,36 @@ try {
         respond(200, ['csrf_token' => $_SESSION['csrf_token']]);
     }
 
+    if ($method === 'GET' && $action === 'lecturer_assignments') {
+        requireValue(apiIsTrainingManager($actor), 403, 'Chỉ người đào tạo mới được xem phân công giảng viên.');
+
+        $statement = queryStatement(
+            $pdo,
+            "SELECT u.id, u.full_name, u.department, gl.group_id
+             FROM users u
+             LEFT JOIN group_lecturers gl ON gl.lecturer_user_id = u.id
+             WHERE u.role = 'lecturer' AND u.account_status = 'active'
+             ORDER BY u.full_name, u.id, gl.group_id"
+        );
+        $lecturers = [];
+        foreach ($statement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $lecturerId = (int) $row['id'];
+            if (!isset($lecturers[$lecturerId])) {
+                $lecturers[$lecturerId] = [
+                    'id' => $lecturerId,
+                    'full_name' => $row['full_name'],
+                    'department' => $row['department'],
+                    'group_ids' => [],
+                ];
+            }
+            if ($row['group_id'] !== null) {
+                $lecturers[$lecturerId]['group_ids'][] = (int) $row['group_id'];
+            }
+        }
+
+        respond(200, ['data' => array_values($lecturers)]);
+    }
+
     $body = in_array($method, ['POST', 'PATCH', 'DELETE'], true) ? readJsonBody() : [];
     if (in_array($method, ['POST', 'PATCH', 'DELETE'], true)) {
         requireCsrfToken($body);
