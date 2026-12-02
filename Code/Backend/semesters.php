@@ -12,6 +12,18 @@ session_set_cookie_params([
 session_start();
 require_once __DIR__ . '/api_common.php';
 
+/** Tự động đóng các đợt đồ án đang mở/diễn ra khi đã chạm tới hoặc quá ngày kết thúc. */
+function autoCloseExpiredSemesters(PDO $pdo): void
+{
+    $pdo->exec(
+        "UPDATE project_rounds
+         SET status = 'closed'
+         WHERE status IN ('open', 'in_progress')
+           AND end_date IS NOT NULL
+           AND end_date <= CURDATE()"
+    );
+}
+
 /** Validate a round date in YYYY-MM-DD format. */
 function semesterDate($value, string $field): ?string
 {
@@ -83,6 +95,7 @@ try {
     require_once __DIR__ . '/../../database/database.php';
     $pdo = $conn;
     $actor = apiRequireActor($pdo);
+    autoCloseExpiredSemesters($pdo);
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
     $action = $_GET['action'] ?? ($method === 'GET' ? 'semesters' : '');
 
@@ -123,6 +136,14 @@ try {
         $body = apiReadJsonBody();
         apiRequireCsrf($body);
         $values = semesterValues($body);
+        if (in_array($values['status'], ['open', 'in_progress'], true) && $values['end_date'] !== null) {
+            $today = (string) $pdo->query('SELECT CURDATE()')->fetchColumn();
+            apiRequire(
+                $values['end_date'] > $today,
+                400,
+                'Không thể tạo đợt đồ án ở trạng thái đang mở hoặc đang diễn ra khi ngày kết thúc đã đến hoặc đã qua.'
+            );
+        }
         $statement = $pdo->prepare(
             'INSERT INTO project_rounds
                 (round_code, round_name, semester, academic_year, start_date, end_date,
@@ -152,6 +173,15 @@ try {
         $currentRound = $statement->fetch(PDO::FETCH_ASSOC);
         apiRequire($currentRound !== false, 404, 'Không tìm thấy đợt đồ án.');
         $values = semesterValues($body);
+
+        if (in_array($values['status'], ['open', 'in_progress'], true) && $values['end_date'] !== null) {
+            $today = (string) $pdo->query('SELECT CURDATE()')->fetchColumn();
+            apiRequire(
+                $values['end_date'] > $today,
+                400,
+                'Không thể mở hoặc duy trì trạng thái đang diễn ra cho đợt đồ án đã hết hạn. Vui lòng gia hạn ngày kết thúc.'
+            );
+        }
 
         // Ràng buộc nghiệp vụ khi đóng học kỳ
         if ($values['status'] === 'closed' && $currentRound['status'] !== 'closed') {

@@ -49,7 +49,7 @@ function TopicsPage() {
     () => Promise.all([
       topicApi.listTopics(),
       teamApi.listTeams(),
-      (topicManagerRoles.includes(role) || isStudentRole(role) || role === 'TRAINING_MANAGER')
+      (topicManagerRoles.includes(role) || isStudentRole(role))
         ? semesterApi.listSemesters()
         : Promise.resolve([]),
       topicApi.listRegistrations(),
@@ -195,7 +195,7 @@ function TopicsPage() {
 
       {canCreate && (
         <form className="workspace-panel data-form topic-form" onSubmit={handleCreate}>
-          <h2>Tạo đề tài</h2>
+          <h2>Tạo đề tài mới</h2>
           <div className="form-grid">
             <label className="field-control">
               Đợt đồ án

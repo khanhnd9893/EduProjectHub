@@ -155,8 +155,8 @@ try {
     if ($method === 'POST' && $action === 'create') {
         apiRequireRole(
             $actor,
-            ['admin', 'lecturer'],
-            'Chỉ quản trị viên hoặc giảng viên mới được tạo đề tài.'
+            ['training_manager', 'lecturer'],
+            'Chỉ quản lý đào tạo hoặc giảng viên mới có quyền tạo đề tài.'
         );
         $roundId = topicId($body['project_round_id'] ?? null, 'project_round_id');
         $code = topicText($body, 'topic_code', 30);
@@ -191,8 +191,8 @@ try {
     if ($method === 'PATCH' && $action === 'update') {
         apiRequireRole(
             $actor,
-            ['admin', 'lecturer'],
-            'Chỉ quản trị viên hoặc giảng viên mới được cập nhật đề tài.'
+            ['training_manager', 'lecturer'],
+            'Chỉ quản lý đào tạo hoặc giảng viên mới được cập nhật đề tài.'
         );
         $id = topicId($body['id'] ?? ($_GET['id'] ?? null), 'id');
 
@@ -270,8 +270,8 @@ try {
     if (($method === 'DELETE' || $method === 'POST') && $action === 'delete') {
         apiRequireRole(
             $actor,
-            ['admin', 'lecturer'],
-            'Chỉ quản trị viên hoặc giảng viên mới được xóa đề tài.'
+            ['training_manager', 'lecturer'],
+            'Chỉ quản lý đào tạo hoặc giảng viên mới được xóa đề tài.'
         );
         $id = topicId($_GET['id'] ?? ($body['id'] ?? null), 'id');
 
@@ -318,10 +318,17 @@ try {
         apiRequire($topic['status'] === 'open', 409, 'Đề tài không còn nhận đăng ký.');
 
         // Kiểm tra đợt đồ án tương ứng có đang mở hay không
-        $statement = $pdo->prepare('SELECT id, status FROM project_rounds WHERE id = ? FOR UPDATE');
+        $statement = $pdo->prepare('SELECT id, status, end_date FROM project_rounds WHERE id = ? FOR UPDATE');
         $statement->execute([(int) $topic['project_round_id']]);
         $round = $statement->fetch(PDO::FETCH_ASSOC);
-        apiRequire($round !== false && $round['status'] === 'open', 409, 'Đợt đồ án chưa mở hoặc đã kết thúc thời gian đăng ký đề tài.');
+        $today = (string) $pdo->query('SELECT CURDATE()')->fetchColumn();
+        apiRequire(
+            $round !== false
+                && $round['status'] === 'open'
+                && ($round['end_date'] === null || $round['end_date'] > $today),
+            409,
+            'Đợt đồ án chưa mở hoặc đã kết thúc thời gian đăng ký đề tài.'
+        );
 
         $statement = $pdo->prepare('SELECT * FROM student_groups WHERE id = ? FOR UPDATE');
         $statement->execute([$groupId]);
@@ -352,7 +359,6 @@ try {
              VALUES (?, ?, ?, ?)'
         );
         $statement->execute([$topicId, $groupId, $actor['id'], $note]);
-        $statement->execute([$topicId, $groupId, $actor['id'], $note]);
         $registrationId = (int) $pdo->lastInsertId();
         $pdo->commit();
         apiRespond(201, ['data' => ['id' => $registrationId, 'status' => 'pending']]);
@@ -362,8 +368,8 @@ try {
     if ($method === 'PATCH' && $action === 'review') {
         apiRequireRole(
             $actor,
-            ['admin', 'lecturer'],
-            'Chỉ quản trị viên hoặc giảng viên mới được duyệt đăng ký.'
+            ['training_manager', 'lecturer'],
+            'Chỉ quản lý đào tạo hoặc giảng viên mới được duyệt đăng ký.'
         );
         $registrationId = topicId($body['registration_id'] ?? null, 'registration_id');
         $status = $body['status'] ?? null;
