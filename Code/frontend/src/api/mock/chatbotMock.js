@@ -21,7 +21,7 @@ export const mockFaqs = [
   {
     id: 3,
     question: 'Làm sao để xem điểm đồ án?',
-    answer: 'Vào mục Điểm số để xem điểm tổng kết sau khi giảng viên công bố.',
+    answer: 'Vào Báo cáo, chọn Điểm tổng kết để xem điểm trung bình báo cáo của nhóm.',
     category: 'Điểm số',
     status: 'published',
   },

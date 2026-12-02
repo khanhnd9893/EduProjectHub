@@ -356,6 +356,7 @@ function ReportsPage() {
 
   function selectCalendarReport(id) {
     selectReport(id)
+    setView('list')
     window.requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }
 
@@ -487,7 +488,7 @@ function ReportsPage() {
       {isLoading ? (
         <p role="status">Đang tải danh sách báo cáo...</p>
       ) : (
-        <div className={view === 'list' ? 'reports-layout' : `reports-calendar-view${reportId ? ' has-detail' : ''}`}>
+        <div className={view === 'list' ? 'reports-layout' : 'reports-calendar-view'}>
         {view === 'calendar' && (
           <>
             {reports.length === 0 && !error && <p className="muted">Chưa có đợt báo cáo.</p>}
@@ -523,7 +524,7 @@ function ReportsPage() {
               </article>
             ))}
           </section>}
-          {(view === 'list' || reportId) && <section className="workspace-panel report-details" ref={detailRef}>
+          {view === 'list' && <section className="workspace-panel report-details" ref={detailRef}>
             {!reportId ? (
               <p className="muted">Chọn “Xem chi tiết” để xem nội dung báo cáo.</p>
             ) : !isSelectedReportVisible ? (
@@ -618,7 +619,7 @@ function ReportsPage() {
                             </div>
                             {feedback.score != null && (
                               <span className="report-feedback-score">
-                                {Number(feedback.score).toFixed(1)}/10
+                                {Number(feedback.score).toFixed(2)}/10
                               </span>
                             )}
                           </div>
@@ -644,7 +645,7 @@ function ReportsPage() {
                               />
                             </label>
                             <label className="field-control">
-                              Điểm (0–10, tùy chọn)
+                              Điểm (0–10, tối đa 2 chữ số thập phân, tùy chọn)
                               <input
                                 max="10"
                                 min="0"
@@ -655,7 +656,7 @@ function ReportsPage() {
                                     score: event.target.value,
                                   },
                                 }))}
-                                step="0.1"
+                                step="0.01"
                                 type="number"
                                 value={feedbackDrafts[version.id]?.score || ''}
                               />

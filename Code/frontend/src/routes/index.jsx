@@ -13,9 +13,7 @@ import UsersPage from '../features/users/UsersPage.jsx'
 import TeamsPage from '../features/teams/TeamsPage.jsx'
 import TasksPage from '../features/tasks/TasksPage.jsx'
 import ProgressPage from '../features/progress/ProgressPage.jsx'
-import ReportsPage from '../features/reports/ReportsPage.jsx'
-import GradesPage from '../features/grades/GradesPage.jsx'
-import ChatbotPage from '../features/chatbot/ChatbotPage.jsx'
+import ReportsWorkspace from '../features/reports/ReportsWorkspace.jsx'
 import TopicsPage from '../features/topics/TopicsPage.jsx'
 import NotificationsPage from '../features/notifications/NotificationsPage.jsx'
 // Hết khối M2
@@ -59,14 +57,14 @@ function AppRoutes() {
             <Route path="/teams" element={<TeamsPage />} />
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/progress" element={<ProgressPage />} />
-            <Route path="/reports" element={<ReportsPage />} />
-            <Route path="/grades" element={<GradesPage />} />
+            <Route path="/reports" element={<ReportsWorkspace />} />
+            <Route path="/grades" element={<Navigate to="/reports?tab=grades" replace />} />
           </Route>
           <Route
             path="/chatbot"
             element={
               <RoleRoute resource="chatbot">
-                <ChatbotPage />
+                <Navigate to="/dashboard" state={{ openChatbot: true }} replace />
               </RoleRoute>
             }
           />
