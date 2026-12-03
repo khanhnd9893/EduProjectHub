@@ -928,8 +928,8 @@ INSERT INTO chatbot_faqs (question, answer, category, status, created_by) VALUES
  'Vào mục Báo cáo, chọn đợt đang mở và tải tệp PDF hoặc Word lên.',
  'Báo cáo', 'published', 3),
 ('Làm sao để xem điểm đồ án?',
- 'Vào mục Điểm số để xem điểm tổng kết sau khi giảng viên công bố.',
- 'Điểm số', 'published', 3),
+ 'Vào mục Báo cáo, chọn Điểm tổng kết để xem điểm trung bình các đợt báo cáo đã chấm của nhóm.',
+ 'Báo cáo', 'published', 3),
 ('Làm sao để tham gia nhóm đồ án?',
  'Liên hệ trưởng nhóm hoặc giảng viên để được thêm vào nhóm đồ án.',
  'Nhóm', 'published', 3)

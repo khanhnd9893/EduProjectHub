@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/report_scores.php';
+
 const CHATBOT_CONTEXT_LIMIT = 20;
 
 /** Thu gọn văn bản trên một dòng để đưa vào prompt. */
@@ -21,7 +23,7 @@ function chatbotContextRows(PDO $pdo, string $sql, array $params = []): array
 /**
  * Tổng hợp dữ liệu thật mà người dùng hiện tại được phép xem, dưới dạng văn bản cho AI.
  * Phạm vi quyền giữ nguyên quy tắc của các API khác: sinh viên chỉ thấy nhóm của mình,
- * giảng viên chỉ thấy nhóm được phân công (đủ 2 nhóm trở lên), điểm chỉ của chính sinh viên.
+ * giảng viên chỉ thấy nhóm được phân công (đủ 2 nhóm trở lên), điểm theo nhóm được phép xem.
  */
 function chatbotBuildUserContext(PDO $pdo, array $actor): string
 {
@@ -159,17 +161,17 @@ function chatbotBuildUserContext(PDO $pdo, array $actor): string
     }
 
     if ($isStudent) {
-        $grades = chatbotContextRows(
-            $pdo,
-            "SELECT total_score, note FROM final_grades WHERE student_user_id = ? AND status = 'published'",
-            [$actor['id']]
+        $grades = array_filter(
+            reportGroupScores($pdo, $actor),
+            static fn (array $grade): bool => in_array((int) $grade['group_id'], $groupIds, true)
         );
-        $lines[] = "\nĐiểm tổng kết đã công bố của người dùng:";
+        $lines[] = "\nĐiểm trung bình báo cáo theo nhóm (chưa phải điểm bảo vệ):";
         foreach ($grades as $x) {
-            $lines[] = "- {$x['total_score']}/10" . ($x['note'] ? ' — ' . chatbotContextText($x['note']) : '');
+            $score = number_format((float) $x['total_score'], 2, '.', '');
+            $lines[] = '- Nhóm ' . chatbotContextText($x['group_name']) . ": $score/10 ({$x['graded_reports']} đợt đã chấm)";
         }
         if (!$grades) {
-            $lines[] = '- (chưa có điểm được công bố)';
+            $lines[] = '- (chưa có điểm báo cáo)';
         }
     }
 

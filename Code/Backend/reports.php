@@ -11,6 +11,7 @@ session_set_cookie_params([
 ]);
 session_start();
 require_once __DIR__ . '/api_common.php';
+require_once __DIR__ . '/report_scores.php';
 
 /** Kiểm tra và chuyển giá trị thành ID báo cáo nguyên dương. */
 function reportId($value, string $field = 'report_id'): int
@@ -508,6 +509,11 @@ try {
         );
         $statement->execute([$feedbackId, $actor['id'], $content]);
         apiRespond(201, ['data' => ['id' => (int) $pdo->lastInsertId(), 'feedback_id' => $feedbackId]]);
+    }
+
+    if ($method === 'GET' && $action === 'report_scores') {
+        $groupId = isset($_GET['group_id']) ? reportId($_GET['group_id']) : null;
+        apiRespond(200, ['data' => reportGroupScores($pdo, $actor, $groupId)]);
     }
 
     if ($method === 'GET' && $action === 'grades') {

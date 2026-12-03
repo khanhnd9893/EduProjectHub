@@ -13,6 +13,7 @@ import {
   mockReports,
   mockReportVersions,
 } from './mock/reportMock.js'
+import { mockMembers, mockTeams } from './mock/teamMock.js'
 import { isStudentRole } from '../utils/roles.js'
 import { isMockMode } from '../config/runtime.js'
 
@@ -77,6 +78,30 @@ function mapGrade(grade) {
     publishedAt: grade.published_at,
     updatedAt: grade.updated_at,
   }
+}
+
+export function calculateMockReportScores(reports, versions, feedback, teams) {
+  const grouped = new Map()
+  for (const report of reports) {
+    const latest = versions.filter((version) => version.reportId === report.id)
+      .sort((a, b) => b.versionNo - a.versionNo)[0]
+    if (!latest) continue
+    const scores = feedback.filter((entry) => entry.reportVersionId === latest.id && entry.score != null)
+      .map((entry) => Number(entry.score))
+    if (!scores.length) continue
+    const reportScore = scores.reduce((sum, score) => sum + score, 0) / scores.length
+    const team = teams.find((entry) => entry.id === report.groupId)
+    if (!team) throw new Error('Không tìm thấy nhóm của báo cáo.')
+    const group = grouped.get(team.id) || { groupId: team.id, groupName: team.groupName, scores: [] }
+    group.scores.push(reportScore)
+    grouped.set(team.id, group)
+  }
+  return [...grouped.values()].map(({ groupId, groupName, scores }) => ({
+    groupId,
+    groupName,
+    totalScore: scores.reduce((sum, score) => sum + score, 0) / scores.length,
+    gradedReports: scores.length,
+  }))
 }
 
 const reportApi = {
@@ -284,6 +309,27 @@ const reportApi = {
         score: score === '' ? null : Number(score),
       }),
     )
+  },
+
+  async listReportScores() {
+    if (useMock) {
+      const user = getMockUser()
+      const teams = isStudentRole(user.role)
+        ? mockTeams.filter((team) => team.leaderUserId === user.id || mockMembers.some((member) =>
+          member.groupId === team.id && member.userId === user.id && member.status === 'active'))
+        : mockTeams
+      const reports = mockReports.filter((report) => teams.some((team) => team.id === report.groupId))
+      return mockResolve(calculateMockReportScores(reports, mockReportVersions, mockReportFeedback, teams))
+    }
+
+    return (await unwrap(apiClient.get('/reports.php', {
+      params: { action: 'report_scores' },
+    }))).map((grade) => ({
+      groupId: Number(grade.group_id),
+      groupName: grade.group_name,
+      totalScore: Number(grade.total_score),
+      gradedReports: Number(grade.graded_reports),
+    }))
   },
 
   async listGrades({ groupId } = {}) {
