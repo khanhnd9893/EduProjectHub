@@ -616,6 +616,30 @@ const teamApi = {
     return { id: Number(request.id), groupId: Number(teamId) }
   },
 
+  // Sinh viên chưa có nhóm không thấy danh sách nhóm, nên gửi yêu cầu bằng mã nhóm do trưởng nhóm cung cấp.
+  async sendJoinRequestByCode(groupCode, { message }) {
+    const code = groupCode.trim()
+    if (useMock) {
+      const team = mockTeams.find(
+        (entry) =>
+          entry.groupCode.toLowerCase() === code.toLowerCase() &&
+          ['forming', 'active'].includes(entry.status),
+      )
+      if (!team) {
+        throw new Error('Không tìm thấy nhóm đang nhận thành viên với mã này.')
+      }
+      return teamApi.sendJoinRequest(team.id, { message })
+    }
+
+    const request = await unwrap(
+      apiClient.post('/groups.php?action=request', {
+        group_code: code,
+        message,
+      }),
+    )
+    return { id: Number(request.id) }
+  },
+
   async reviewRequest(requestId, { status, reviewNote }) {
     if (useMock) {
       const request = findOrThrow(

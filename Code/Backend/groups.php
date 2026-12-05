@@ -375,7 +375,21 @@ try {
 
     if ($method === 'POST' && $action === 'request') {
         requireValue(apiIsStudentRole($actor), 403, 'Chỉ sinh viên mới được gửi yêu cầu tham gia nhóm.');
-        $groupId = positiveId($body['group_id'] ?? null, 'group_id');
+        // Sinh viên chưa có nhóm không xem được danh sách nhóm, nên cho gửi bằng mã nhóm do trưởng nhóm cung cấp.
+        $groupCode = validateGroupText($body, 'group_code', 30, false);
+        if ($groupCode !== null && $groupCode !== '') {
+            $statement = queryStatement($pdo, "SELECT sg.id
+                 FROM student_groups sg
+                 JOIN project_rounds pr ON pr.id = sg.project_round_id
+                 WHERE sg.group_code = ? AND sg.status IN ('forming', 'active')
+                 ORDER BY pr.status = 'open' DESC, sg.created_at DESC
+                 LIMIT 1", [$groupCode]);
+            $foundGroupId = $statement->fetchColumn();
+            requireValue($foundGroupId !== false, 404, 'Không tìm thấy nhóm đang nhận thành viên với mã này.');
+            $groupId = (int) $foundGroupId;
+        } else {
+            $groupId = positiveId($body['group_id'] ?? null, 'group_id');
+        }
         $message = validateGroupText($body, 'message', 500, false);
         $group = getGroup($pdo, $groupId);
         requireValue(in_array($group['status'], ['forming', 'active'], true), 409, 'Nhóm không còn nhận thành viên.');
