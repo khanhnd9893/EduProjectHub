@@ -23,6 +23,24 @@ function formatDate(value) {
     : date.toLocaleDateString('vi-VN')
 }
 
+function getTodayIsoDate() {
+  const now = new Date()
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function isSemesterExpired(endDate) {
+  return Boolean(endDate && endDate <= getTodayIsoDate())
+}
+
+function getEffectiveSemesterStatus(semester) {
+  return isSemesterExpired(semester.endDate) && ['open', 'in_progress'].includes(semester.status)
+    ? 'closed'
+    : semester.status
+}
+
 function SemestersPage() {
   const { role } = useAuth()
   const canManageSemesters = isAcademicManagerRole(role)
@@ -34,6 +52,8 @@ function SemestersPage() {
   const [isSaving, setIsSaving] = useState(false)
   const [isStatusSaving, setIsStatusSaving] = useState(false)
   const [statusTarget, setStatusTarget] = useState(null)
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [isDeleting, setIsDeleting] = useState(false)
   const [statusFilter, setStatusFilter] = useState(allStatus)
   const [success, setSuccess] = useState('')
 
@@ -85,7 +105,7 @@ function SemestersPage() {
 
   function openEditForm(semester) {
     setEditingSemester(semester)
-    setForm({ ...semester })
+    setForm({ ...semester, status: getEffectiveSemesterStatus(semester) })
     setError('')
     setSuccess('')
     setIsFormOpen(true)
@@ -118,6 +138,10 @@ function SemestersPage() {
     }
     if (form.minMembers < 1 || form.maxMembers < form.minMembers) {
       setError('Số thành viên tối đa phải lớn hơn hoặc bằng số tối thiểu.')
+      return
+    }
+    if (isSemesterExpired(form.endDate) && ['open', 'in_progress'].includes(form.status)) {
+      setError('Không thể đặt trạng thái Đang mở hoặc Đang diễn ra cho đợt đồ án đã hết hạn.')
       return
     }
 
@@ -170,8 +194,28 @@ function SemestersPage() {
     }
   }
 
+  async function handleDelete() {
+    if (!deleteTarget) {
+      return
+    }
+
+    setError('')
+    setSuccess('')
+    setIsDeleting(true)
+    try {
+      await semesterApi.deleteSemester(deleteTarget.id)
+      setSemesters((current) => current.filter((semester) => semester.id !== deleteTarget.id))
+      setSuccess('Đã xóa đợt đồ án thành công.')
+      setDeleteTarget(null)
+    } catch (deleteError) {
+      setError(deleteError.message || 'Không thể xóa đợt đồ án.')
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
   const visibleSemesters = semesters.filter(
-    (semester) => statusFilter === allStatus || semester.status === statusFilter,
+    (semester) => statusFilter === allStatus || getEffectiveSemesterStatus(semester) === statusFilter,
   )
 
   return (
@@ -247,8 +291,8 @@ function SemestersPage() {
               Trạng thái
               <select name="status" value={form.status} onChange={handleChange}>
                 <option value="draft">Bản nháp</option>
-                <option value="open">Đang mở</option>
-                <option value="in_progress">Đang diễn ra</option>
+                <option value="open" disabled={isSemesterExpired(form.endDate)}>Đang mở</option>
+                <option value="in_progress" disabled={isSemesterExpired(form.endDate)}>Đang diễn ra</option>
                 <option value="closed">Đã đóng</option>
               </select>
             </label>
@@ -262,12 +306,17 @@ function SemestersPage() {
         <p role="status">Đang tải học kỳ...</p>
       ) : visibleSemesters.length ? (
         <div className="semester-grid">
-          {visibleSemesters.map((semester) => (
+          {visibleSemesters.map((semester) => {
+            const expired = isSemesterExpired(semester.endDate)
+            const effectiveStatus = getEffectiveSemesterStatus(semester)
+            const isReopenDisabled = effectiveStatus === 'closed' && expired
+
+            return (
             <article className="workspace-panel semester-card" key={semester.id}>
               <p className="eyebrow">{semester.roundCode}</p>
               <h2>{semester.roundName}</h2>
               <span className="status-chip">
-                {semesterStatusLabels[semester.status] || semester.status}
+                {semesterStatusLabels[effectiveStatus] || effectiveStatus}
               </span>
               {canManageSemesters && (
                 <button className="button-secondary" type="button" onClick={() => openEditForm(semester)}>
@@ -278,10 +327,25 @@ function SemestersPage() {
                 <button
                   className="button-secondary"
                   type="button"
-                  disabled={isStatusSaving}
-                  onClick={() => setStatusTarget(semester)}
+                  disabled={isStatusSaving || isReopenDisabled}
+                  title={isReopenDisabled ? 'Đợt đồ án đã hết hạn, hãy gia hạn ngày kết thúc trước khi mở lại.' : undefined}
+                  onClick={() => setStatusTarget({ ...semester, status: effectiveStatus })}
                 >
-                  {semester.status === 'closed' ? 'Mở học kỳ' : 'Đóng học kỳ'}
+                  {effectiveStatus === 'closed' ? 'Mở học kỳ' : 'Đóng học kỳ'}
+                </button>
+              )}
+              {canManageSemesters && (
+                <button
+                  className="button-secondary"
+                  type="button"
+                  style={{ color: '#dc2626' }}
+                  onClick={() => {
+                    setError('')
+                    setSuccess('')
+                    setDeleteTarget(semester)
+                  }}
+                >
+                  Xóa
                 </button>
               )}
               <dl className="semester-metadata">
@@ -299,7 +363,8 @@ function SemestersPage() {
                 </div>
               </dl>
             </article>
-          ))}
+            )
+          })}
         </div>
       ) : (
         <section className="workspace-panel">
@@ -334,6 +399,39 @@ function SemestersPage() {
               </button>
               <button type="button" disabled={isStatusSaving} onClick={handleStatusChange}>
                 {isStatusSaving ? 'Đang lưu...' : 'Xác nhận'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {deleteTarget && (
+        <div className="semester-modal-backdrop" role="presentation">
+          <section
+            className="workspace-panel semester-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="semester-delete-dialog-title"
+          >
+            <h2 id="semester-delete-dialog-title">Xóa đợt đồ án?</h2>
+            <p>
+              Bạn có chắc muốn xóa đợt đồ án <strong>{deleteTarget.roundName}</strong> ({deleteTarget.roundCode}) không? Thao tác này không thể hoàn tác.
+            </p>
+            <div className="semester-modal-actions">
+              <button
+                className="button-secondary"
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setDeleteTarget(null)}
+              >
+                Hủy
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                style={{ backgroundColor: '#dc2626', borderColor: '#dc2626', color: '#fff' }}
+                onClick={handleDelete}
+              >
+                {isDeleting ? 'Đang xóa...' : 'Xác nhận xóa'}
               </button>
             </div>
           </section>

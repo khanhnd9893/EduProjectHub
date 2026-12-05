@@ -77,6 +77,7 @@ function mapMessage(message) {
     sessionId: Number(message.sessionId ?? message.session_id),
     sender: message.sender,
     content: message.content,
+    answerFeedback: message.answerFeedback ?? message.answer_feedback ?? null,
     createdAt: message.createdAt ?? message.created_at,
   }
 }
@@ -143,6 +144,25 @@ const chatbotApi = {
         }),
       )
     ).map(mapMessage)
+  },
+
+  // Chủ hội thoại đánh dấu một câu trả lời của trợ lý là chưa đúng để nhóm xem lại nội dung.
+  async markAnswerIncorrect(messageId) {
+    if (useMock) {
+      const message = mockChatMessages.find(
+        (entry) => entry.id === Number(messageId) && entry.sender === 'assistant',
+      )
+      if (!message) {
+        throw new Error('Không tìm thấy câu trả lời trong hội thoại của bạn.')
+      }
+      message.answerFeedback = 'incorrect'
+      return mockResolve({ messageId: message.id, answerFeedback: 'incorrect' })
+    }
+
+    await unwrap(
+      apiClient.post('/chatbot.php?action=answer_feedback', { message_id: messageId }),
+    )
+    return { messageId: Number(messageId), answerFeedback: 'incorrect' }
   },
 
   // Không truyền sessionId thì tạo phiên hội thoại mới.
