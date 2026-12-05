@@ -173,6 +173,20 @@ function ChatbotPage() {
     }
   }
 
+  async function handleMarkIncorrect(message) {
+    setError('')
+    try {
+      await chatbotApi.markAnswerIncorrect(message.id)
+      setMessages((currentMessages) =>
+        currentMessages.map((entry) =>
+          entry.id === message.id ? { ...entry, answerFeedback: 'incorrect' } : entry,
+        ),
+      )
+    } catch (markError) {
+      setError(markError.message || 'Không thể ghi nhận phản hồi về câu trả lời.')
+    }
+  }
+
   const suggestions = findSuggestedFaqs(faqs, content)
   const normalizedSearch = searchText.trim().toLowerCase()
   const sessionGroups = groupSessions(
@@ -286,6 +300,18 @@ function ChatbotPage() {
                           type="button"
                         >
                           {copiedMessageId === message.id ? 'Đã sao chép' : 'Sao chép'}
+                        </button>
+                      )}
+                      {message.sender !== 'user' && (
+                        <button
+                          className="chat-message-action"
+                          disabled={message.answerFeedback === 'incorrect'}
+                          onClick={() => handleMarkIncorrect(message)}
+                          type="button"
+                        >
+                          {message.answerFeedback === 'incorrect'
+                            ? 'Đã báo chưa đúng'
+                            : 'Câu trả lời chưa đúng'}
                         </button>
                       )}
                     </small>
