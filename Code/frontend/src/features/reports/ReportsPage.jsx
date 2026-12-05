@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import PageHeading from '../../components/PageHeading.jsx'
 import ReportsCalendar from './ReportsCalendar.jsx'
 import reportApi from '../../api/reportApi.js'
+import FeedbackReplies from './FeedbackReplies.jsx'
 import teamApi from '../../api/teamApi.js'
 import { useAuth } from '../../contexts/useAuth.js'
 import { isAcademicManagerRole, isStudentRole } from '../../utils/roles.js'
@@ -90,6 +91,7 @@ function ReportsPage() {
   const [file, setFile] = useState(null)
   const [fileError, setFileError] = useState('')
   const [note, setNote] = useState('')
+  const [attachmentLink, setAttachmentLink] = useState('')
   const [feedbackDrafts, setFeedbackDrafts] = useState({})
   const [downloadingVersionId, setDownloadingVersionId] = useState(null)
   const [downloadError, setDownloadError] = useState(null)
@@ -256,7 +258,11 @@ function ReportsPage() {
     setSuccess('')
     setIsSubmitting(true)
     try {
-      await reportApi.submitVersion(Number(reportId), { file, note: note.trim() })
+      await reportApi.submitVersion(Number(reportId), {
+        file,
+        note: note.trim(),
+        attachmentLink: attachmentLink.trim(),
+      })
     } catch (submitError) {
       setError(submitError.message || 'Không thể nộp báo cáo.')
       setIsSubmitting(false)
@@ -267,6 +273,7 @@ function ReportsPage() {
     ))
     setFile(null)
     setNote('')
+    setAttachmentLink('')
     if (fileInputRef.current) {
       fileInputRef.current.value = ''
     }
@@ -299,6 +306,10 @@ function ReportsPage() {
     } finally {
       setIsSubmittingFeedback(false)
     }
+  }
+
+  async function reloadReport() {
+    setReport(await reportApi.getReport(reportId))
   }
 
   async function handleDownload(version) {
@@ -347,6 +358,7 @@ function ReportsPage() {
     setFile(null)
     setFileError('')
     setNote('')
+    setAttachmentLink('')
     setDetailError('')
     setDownloadError(null)
     setReport(null)
@@ -575,6 +587,16 @@ function ReportsPage() {
                       </p>
                     )}
                     <label className="field-control">
+                      Liên kết kèm theo (tùy chọn)
+                      <input
+                        maxLength={2048}
+                        onChange={(event) => setAttachmentLink(event.target.value)}
+                        placeholder="Link GitHub, bản demo..."
+                        type="url"
+                        value={attachmentLink}
+                      />
+                    </label>
+                    <label className="field-control">
                       Ghi chú
                       <textarea
                         onChange={(event) => setNote(event.target.value)}
@@ -601,6 +623,14 @@ function ReportsPage() {
                             {formatDate(version.submittedAt)} · {formatFileSize(version.fileSize)}
                             {version.note ? ` · ${version.note}` : ''}
                           </p>
+                          {/^https?:\/\//i.test(version.attachmentLink || '') && (
+                            <p className="report-attachment-link">
+                              Liên kết kèm theo:{' '}
+                              <a href={version.attachmentLink} rel="noopener noreferrer" target="_blank">
+                                {version.attachmentLink}
+                              </a>
+                            </p>
+                          )}
                         </div>
                         <div>
                           <button className="report-action report-action-secondary" type="button"
@@ -612,16 +642,23 @@ function ReportsPage() {
                           )}
                         </div>
                         {version.feedback?.map((feedback) => (
-                          <div className="feedback-note report-feedback" key={feedback.id}>
-                            <div>
-                              <strong>{feedback.lecturerName}</strong>
-                              <p>{feedback.content}</p>
+                          <div key={feedback.id}>
+                            <div className="feedback-note report-feedback">
+                              <div>
+                                <strong>{feedback.lecturerName}</strong>
+                                <p>{feedback.content}</p>
+                              </div>
+                              {feedback.score != null && (
+                                <span className="report-feedback-score">
+                                  {Number(feedback.score).toFixed(2)}/10
+                                </span>
+                              )}
                             </div>
-                            {feedback.score != null && (
-                              <span className="report-feedback-score">
-                                {Number(feedback.score).toFixed(2)}/10
-                              </span>
-                            )}
+                            <FeedbackReplies
+                              canReply={isStudentRole(role)}
+                              feedback={feedback}
+                              onReplied={reloadReport}
+                            />
                           </div>
                         ))}
                         {role === 'LECTURER' && (

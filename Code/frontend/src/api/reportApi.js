@@ -28,6 +28,14 @@ function mapFeedback(feedback) {
     content: feedback.content,
     score: feedback.score === null ? null : Number(feedback.score),
     createdAt: feedback.created_at,
+    replies: (feedback.replies || []).map((reply) => ({
+      id: Number(reply.id),
+      feedbackId: Number(reply.feedback_id),
+      studentId: Number(reply.student_user_id),
+      studentName: reply.student_name,
+      content: reply.content,
+      createdAt: reply.created_at,
+    })),
   }
 }
 
@@ -43,6 +51,7 @@ function mapVersion(version) {
     mimeType: version.mime_type,
     fileSize: Number(version.file_size),
     note: version.note,
+    attachmentLink: version.attachment_link ?? null,
     submittedAt: version.submitted_at,
     feedback: version.feedback?.map(mapFeedback),
   }
@@ -230,8 +239,11 @@ const reportApi = {
     return response.data
   },
 
-  async submitVersion(reportId, { file, note }) {
+  async submitVersion(reportId, { file, note, attachmentLink }) {
     if (useMock) {
+      if (attachmentLink && !/^https?:\/\/[^\s]+$/i.test(attachmentLink)) {
+        throw new Error('Liên kết đính kèm phải là URL HTTP hoặc HTTPS hợp lệ.')
+      }
       const report = findOrThrow(
         mockReports,
         reportId,
@@ -258,6 +270,7 @@ const reportApi = {
         fileSize: file.size,
         file,
         note,
+        attachmentLink: attachmentLink || null,
         submittedAt: nowIso(),
       }
       mockReportVersions.push(version)
@@ -269,6 +282,9 @@ const reportApi = {
     formData.append('file', file)
     if (note) {
       formData.append('note', note)
+    }
+    if (attachmentLink) {
+      formData.append('attachment_link', attachmentLink)
     }
 
     const version = await unwrap(
@@ -307,6 +323,35 @@ const reportApi = {
         report_version_id: reportVersionId,
         content,
         score: score === '' ? null : Number(score),
+      }),
+    )
+  },
+
+  // Sinh viên trong nhóm trả lời một nhận xét của giảng viên.
+  async replyFeedback(feedbackId, { content }) {
+    if (useMock) {
+      const user = getMockUser()
+      if (!isStudentRole(user.role)) {
+        throw new Error('Chỉ sinh viên mới được phản hồi nhận xét.')
+      }
+      const feedback = findOrThrow(mockReportFeedback, feedbackId, 'Không tìm thấy nhận xét.')
+      const replies = feedback.replies || []
+      const reply = {
+        id: Math.max(0, ...mockReportFeedback.flatMap((entry) => (entry.replies || []).map((item) => item.id))) + 1,
+        feedbackId: feedback.id,
+        studentId: user.id,
+        studentName: user.fullName,
+        content,
+        createdAt: nowIso(),
+      }
+      feedback.replies = [...replies, reply]
+      return mockResolve(reply)
+    }
+
+    return unwrap(
+      apiClient.post('/reports.php?action=reply_feedback', {
+        feedback_id: feedbackId,
+        content,
       }),
     )
   },
