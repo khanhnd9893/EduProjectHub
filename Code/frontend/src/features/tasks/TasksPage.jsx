@@ -8,6 +8,7 @@ import {
 } from './taskStatus.js'
 import { useAuth } from '../../contexts/useAuth.js'
 import { isStudentRole } from '../../utils/roles.js'
+import TaskEditForm from './TaskEditForm.jsx'
 
 const taskStatuses = ['todo', 'in_progress', 'completed', 'cancelled']
 
@@ -35,6 +36,7 @@ function TasksPage() {
   const [assignedTo, setAssignedTo] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
+  const [editingTaskId, setEditingTaskId] = useState(null)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -152,6 +154,11 @@ function TasksPage() {
     }
   }
 
+  async function handleTaskSaved() {
+    setTasks(await taskApi.listTasks({ groupId: Number(teamId) }))
+    setEditingTaskId(null)
+  }
+
   async function handleDeleteTask(taskId) {
     setError('')
     try {
@@ -181,6 +188,7 @@ function TasksPage() {
               setIsLoading(true)
               setError('')
               setSelectedTeam(null)
+              setEditingTaskId(null)
               setTeamId(event.target.value)
             }}
           >
@@ -285,11 +293,20 @@ function TasksPage() {
                   </div>
                   {task.description && <p className="muted">{task.description}</p>}
                   <div className="task-meta">
-                    <span>Phụ trách: {task.assigneeName || members.find((member) => member.userId === task.assignedTo)?.fullName || 'Chưa phân công'}</span>
+                    <span>Phụ trách: {members.find((member) => member.userId === task.assignedTo)?.fullName || task.assigneeName || 'Chưa phân công'}</span>
                     <span className={isTaskOverdue(task) ? 'task-overdue' : ''}>
                       Hạn: {formatDate(task.dueAt)}
                       {isTaskOverdue(task) ? ' · Quá hạn' : ''}
                     </span>
+                    {canCreateTasks && task.status !== 'cancelled' && editingTaskId !== task.id && (
+                      <button
+                        className="button-secondary"
+                        onClick={() => setEditingTaskId(task.id)}
+                        type="button"
+                      >
+                        Sửa
+                      </button>
+                    )}
                     {canManageTasks && <button
                       className="button-secondary"
                       onClick={() => handleDeleteTask(task.id)}
@@ -298,6 +315,14 @@ function TasksPage() {
                       Xóa
                     </button>}
                   </div>
+                  {editingTaskId === task.id && (
+                    <TaskEditForm
+                      members={members}
+                      onCancel={() => setEditingTaskId(null)}
+                      onSaved={handleTaskSaved}
+                      task={task}
+                    />
+                  )}
                 </article>
               ))
             ) : (

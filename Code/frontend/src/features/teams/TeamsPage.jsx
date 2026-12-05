@@ -7,6 +7,7 @@ import AddMemberForm from './AddMemberForm.jsx'
 import InviteMemberForm from './InviteMemberForm.jsx'
 import JoinRequestsPanel from './JoinRequestsPanel.jsx'
 import LecturerAssignmentPanel from './LecturerAssignmentPanel.jsx'
+import JoinByCodePanel from './JoinByCodePanel.jsx'
 import MyInvitationsPanel from './MyInvitationsPanel.jsx'
 
 const groupStatuses = {
@@ -176,6 +177,9 @@ function TeamsPage() {
     activeTeamId !== null && selectedTeam?.id !== activeTeamId && !error
   const showFilterToolbar =
     canMonitorGroups || teams.some((team) => team.status === 'dissolved')
+  const hasActiveTeam = teams.some((team) =>
+    ['forming', 'active'].includes(team.status),
+  )
 
   async function handleCreateTeam(event) {
     event.preventDefault()
@@ -335,6 +339,7 @@ function TeamsPage() {
       {isStudentRole(role) && (
         <MyInvitationsPanel onAccepted={handleInvitationAccepted} />
       )}
+      {isStudentRole(role) && !isLoadingTeams && !hasActiveTeam && <JoinByCodePanel />}
       {!isLoadingTeams && showFilterToolbar && (
         <div className="teams-toolbar">
           <div className="teams-filters" role="group" aria-label="Lọc nhóm theo trạng thái">
