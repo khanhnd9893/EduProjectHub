@@ -4,6 +4,19 @@ import { useAuth } from '../contexts/useAuth.js'
 import { canAccessPage, roleLabel } from '../utils/roles.js'
 import ChatbotWidget from '../features/chatbot/ChatbotWidget.jsx'
 
+function getInitials(name) {
+  return (
+    name
+      ?.trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(-2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase() || 'U'
+  )
+}
+
 function MainLayout() {
   const { user, role, logout } = useAuth()
   const [error, setError] = useState('')
@@ -21,7 +34,16 @@ function MainLayout() {
     <div className="app-shell">
       <header className="topbar">
         <NavLink className="brand" to="/dashboard">
-          Quản lý đồ án
+          <span className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 7.5 12 4l8 3.5-8 3.5-8-3.5Z" />
+              <path d="M7 9v5.5c2.8 2.4 7.2 2.4 10 0V9M20 8v6" />
+            </svg>
+          </span>
+          <span className="brand-copy">
+            <strong>EduProjectHub</strong>
+            <small>QUẢN LÝ ĐỒ ÁN</small>
+          </span>
         </NavLink>
         <nav className="main-nav" aria-label="Điều hướng chính">
           <NavLink to="/dashboard">Tổng quan</NavLink>
@@ -42,10 +64,20 @@ function MainLayout() {
           )}
         </nav>
         <div className="account-actions">
-          <span>{user?.fullName}</span>
-          <span className="role-label">{roleLabel(role)}</span>
-          <button type="button" onClick={handleLogout}>
-            Đăng xuất
+          <div className="account-identity">
+            <span className="account-avatar" aria-hidden="true">
+              {getInitials(user?.fullName)}
+            </span>
+            <span className="account-copy">
+              <strong>{user?.fullName || 'Tài khoản'}</strong>
+              <small className="role-label">{roleLabel(role)}</small>
+            </span>
+          </div>
+          <button className="logout-button" type="button" onClick={handleLogout}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
+              <path d="M10 5H5.5A1.5 1.5 0 0 0 4 6.5v11A1.5 1.5 0 0 0 5.5 19H10m4-3 4-4-4-4m4 4H9" />
+            </svg>
+            <span>Đăng xuất</span>
           </button>
         </div>
       </header>

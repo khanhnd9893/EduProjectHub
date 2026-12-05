@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import StatCard from '../../components/StatCard.jsx'
 import teamApi from '../../api/teamApi.js'
 import taskApi from '../../api/taskApi.js'
@@ -7,6 +8,7 @@ import semesterApi from '../../api/semesterApi.js'
 import usersApi from '../../api/usersApi.js'
 import { useAuth } from '../../contexts/useAuth.js'
 import { isStudentRole } from '../../utils/roles.js'
+import './dashboard.css'
 
 const openTaskStatuses = ['todo', 'in_progress']
 const activeRoundStatuses = ['open', 'in_progress']
@@ -46,9 +48,23 @@ function formatDeadline(value, now = new Date()) {
   }
 }
 
+function getInitials(name) {
+  return (
+    name
+      ?.trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(-2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase() || '?'
+  )
+}
+
 function DashboardPage() {
   const { user, role } = useAuth()
   const [teams, setTeams] = useState([])
+  const [featuredTeam, setFeaturedTeam] = useState(null)
   const [tasks, setTasks] = useState([])
   const [users, setUsers] = useState([])
   const [topics, setTopics] = useState([])
@@ -72,11 +88,24 @@ function DashboardPage() {
           const teamList = await teamApi.listTeams(
             isLecturer ? { scope: 'assigned' } : undefined,
           )
-          const taskLists = await Promise.all(
-            teamList.map((team) => taskApi.listTasks({ groupId: team.id })),
-          )
+          const [taskLists, teamDetails] = await Promise.all([
+            Promise.all(
+              teamList.map((team) => taskApi.listTasks({ groupId: team.id })),
+            ),
+            teamList[0]
+              ? teamApi.getTeam(teamList[0].id).catch((detailError) => {
+                  if (active) {
+                    setError(
+                      `Không thể tải thành viên nhóm: ${detailError.message || 'Đã xảy ra lỗi.'}`,
+                    )
+                  }
+                  return teamList[0]
+                })
+              : Promise.resolve(null),
+          ])
           if (active) {
             setTeams(teamList)
+            setFeaturedTeam(teamDetails || teamList[0] || null)
             setTasks(taskLists.flat())
           }
         } else if (isManagementRole) {
@@ -120,6 +149,22 @@ function DashboardPage() {
     [openTasks],
   )
   const deadline = formatDeadline(nextTask?.dueAt)
+  const featuredTasks = useMemo(
+    () =>
+      tasks.filter(
+        (task) =>
+          task.groupId === featuredTeam?.id && task.status !== 'cancelled',
+      ),
+    [featuredTeam, tasks],
+  )
+  const completedFeaturedTasks = featuredTasks.filter(
+    (task) => task.status === 'completed',
+  ).length
+  const taskProgress = featuredTasks.length
+    ? Math.round((completedFeaturedTasks / featuredTasks.length) * 100)
+    : 0
+  const activeMembers =
+    featuredTeam?.members?.filter((member) => member.status === 'active') || []
   const openTopics = topics.filter((topic) => topic.status === 'open')
   const activeRounds = semesters.filter((semester) =>
     activeRoundStatuses.includes(semester.status),
@@ -151,19 +196,31 @@ function DashboardPage() {
               teams[0]?.description ||
               'Khi nhóm đồ án được tạo hoặc phân công, thông tin sẽ hiển thị tại đây.',
           }
+  const workspaceAction = isAdmin
+    ? { to: '/users', label: 'Quản lý tài khoản' }
+    : isTrainingManager
+      ? { to: '/semesters', label: 'Điều phối đợt đồ án' }
+      : featuredTeam
+          ? { to: '/tasks', label: 'Vào làm việc' }
+          : { to: '/teams', label: 'Khám phá nhóm' }
 
   return (
     <section className="dashboard-page">
-      <div className="page-heading">
-        <div>
-          <p className="eyebrow">Tổng quan</p>
-          <h1>Xin chào, {user?.fullName}</h1>
-          <p className="muted">{workspace.description}</p>
+      <header className="dashboard-hero">
+          <div className="dashboard-hero-copy">
+            <p className="dashboard-eyebrow">TỔNG QUAN</p>
+            <h1 className="dashboard-greeting">
+              <span>Xin chào,</span>{' '}
+              <strong>{user?.fullName || 'bạn'}</strong>
+              <span className="greeting-wave" aria-hidden="true">👋</span>
+            </h1>
+            <p className="dashboard-intro">{workspace.description}</p>
         </div>
-        <span className="status-chip">
+          <span className="dashboard-context">
+            <span className="dashboard-context-dot" aria-hidden="true" />
           {isLoading ? 'Đang tải dữ liệu' : workspace.eyebrow}
         </span>
-      </div>
+      </header>
       {error && <p className="alert-error" role="alert">{error}</p>}
 
       {isProjectRole ? (
@@ -219,9 +276,119 @@ function DashboardPage() {
       )}
 
       <section className="workspace-panel dashboard-workspace">
-        <p className="eyebrow">{workspace.eyebrow}</p>
-        <h2>{workspace.title}</h2>
-        <p className="muted">{workspace.description}</p>
+        {isLoading ? (
+          <p className="workspace-loading" role="status">Đang tải không gian làm việc…</p>
+        ) : isProjectRole && featuredTeam ? (
+          <>
+            <div className="workspace-main">
+              <div className="workspace-kicker">
+                <span className="workspace-kicker-mark" aria-hidden="true">EP</span>
+                <span>{workspace.eyebrow}</span>
+              </div>
+              <h2>{featuredTeam.groupName || workspace.title}</h2>
+              <p className="workspace-description">
+                {featuredTeam.description || workspace.description}
+              </p>
+              <div className="workspace-meta">
+                <span className="workspace-meta-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none">
+                    <path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20m6-9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm6-6.8a3.5 3.5 0 0 1 0 6.6M20 20v-1.5a3.5 3.5 0 0 0-2.7-3.4" />
+                  </svg>
+                </span>
+                <span>{featuredTeam.activeMemberCount} thành viên</span>
+                {featuredTeam.roundName && (
+                  <>
+                    <span className="workspace-meta-separator" aria-hidden="true" />
+                    <span>{featuredTeam.roundName}</span>
+                  </>
+                )}
+              </div>
+              <Link className="workspace-action" to={workspaceAction.to}>
+                {workspaceAction.label}
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+            <aside className="workspace-progress" aria-label="Tiến độ nhóm">
+              <div className="workspace-progress-heading">
+                <span>Tiến độ nhiệm vụ</span>
+                <strong>{featuredTasks.length ? `${taskProgress}%` : '—'}</strong>
+              </div>
+              <div
+                className="workspace-progress-track"
+                role="progressbar"
+                aria-label="Tỷ lệ nhiệm vụ hoàn thành"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow={taskProgress}
+              >
+                <span style={{ width: `${taskProgress}%` }} />
+              </div>
+              <p className="workspace-progress-caption">
+                {featuredTasks.length
+                  ? `${completedFeaturedTasks} / ${featuredTasks.length} nhiệm vụ hoàn thành`
+                  : 'Chưa có nhiệm vụ trong nhóm'}
+              </p>
+              <div className="workspace-members">
+                <div className="workspace-avatars" aria-label="Thành viên nhóm">
+                  {activeMembers.slice(0, 4).map((member, index) => (
+                    <span
+                      className={`workspace-avatar workspace-avatar--${index % 4}`}
+                      key={member.id}
+                      title={member.fullName}
+                      aria-label={member.fullName}
+                    >
+                      {getInitials(member.fullName)}
+                    </span>
+                  ))}
+                  {activeMembers.length > 4 && (
+                    <span className="workspace-avatar workspace-avatar--more">
+                      +{activeMembers.length - 4}
+                    </span>
+                  )}
+                </div>
+                <span>{featuredTeam.activeMemberCount} thành viên trong nhóm</span>
+              </div>
+            </aside>
+          </>
+        ) : isProjectRole ? (
+          <div className="workspace-empty">
+            <span className="workspace-empty-icon" aria-hidden="true">✦</span>
+            <div>
+              <p className="workspace-kicker">{workspace.eyebrow}</p>
+              <h2>{workspace.title}</h2>
+              <p className="workspace-description">{workspace.description}</p>
+            </div>
+            <Link className="workspace-action" to={workspaceAction.to}>
+              {workspaceAction.label}
+              <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        ) : (
+          <div className="workspace-management">
+            <div className="workspace-management-copy">
+              <div className="workspace-kicker">
+                <span className="workspace-kicker-mark" aria-hidden="true">EP</span>
+                <span>{workspace.eyebrow}</span>
+              </div>
+              <h2>{workspace.title}</h2>
+              <p className="workspace-description">{workspace.description}</p>
+              <Link className="workspace-action" to={workspaceAction.to}>
+                {workspaceAction.label}
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+            <div className="workspace-management-summary">
+              <span className="workspace-summary-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-6" />
+                  <path d="M16 7h3v3" />
+                </svg>
+              </span>
+              <strong>{isAdmin ? users.length : activeRounds.length}</strong>
+              <span>{isAdmin ? 'tài khoản trong hệ thống' : 'đợt đồ án đang hoạt động'}</span>
+            </div>
+          </div>
+        )}
       </section>
     </section>
   )
