@@ -61,6 +61,16 @@ function getInitials(name) {
   )
 }
 
+function formatSemesterLabel(roundName) {
+  const semesterMatch = roundName.match(/(?:học kỳ|HK)\s*(\d+|hè)/i)
+  if (!semesterMatch) {
+    return roundName.replace(/^\s*đồ án\s*/i, '').trim()
+  }
+
+  const yearMatch = roundName.match(/\b(?:năm\s*)?(\d{4})\b/i)
+  return `Học kỳ ${semesterMatch[1]}${yearMatch ? ` • Năm ${yearMatch[1]}` : ''}`
+}
+
 function DashboardPage() {
   const { user, role } = useAuth()
   const [teams, setTeams] = useState([])
@@ -207,18 +217,26 @@ function DashboardPage() {
   return (
     <section className="dashboard-page">
       <header className="dashboard-hero">
-          <div className="dashboard-hero-copy">
-            <p className="dashboard-eyebrow">TỔNG QUAN</p>
-            <h1 className="dashboard-greeting">
-              <span>Xin chào,</span>{' '}
-              <strong>{user?.fullName || 'bạn'}</strong>
-              <span className="greeting-wave" aria-hidden="true">👋</span>
-            </h1>
-            <p className="dashboard-intro">{workspace.description}</p>
+        <div className="dashboard-hero-copy">
+          <p className="dashboard-eyebrow">TỔNG QUAN</p>
+          <h1 className="dashboard-greeting">
+            <span>Xin chào,</span>{' '}
+            <strong>{user?.fullName || 'bạn'}</strong>
+            <span className="greeting-wave" aria-hidden="true">👋</span>
+          </h1>
+          <p className="dashboard-intro">
+            {isProjectRole
+              ? 'Theo dõi tiến độ, nhiệm vụ và hạn nộp đồ án của bạn.'
+              : workspace.description}
+          </p>
         </div>
-          <span className="dashboard-context">
-            <span className="dashboard-context-dot" aria-hidden="true" />
-          {isLoading ? 'Đang tải dữ liệu' : workspace.eyebrow}
+        <span className="dashboard-context">
+          <span className="dashboard-context-dot" aria-hidden="true" />
+          {isLoading
+            ? 'Đang tải dữ liệu'
+            : isProjectRole && featuredTeam?.roundName
+              ? formatSemesterLabel(featuredTeam.roundName)
+              : workspace.eyebrow}
         </span>
       </header>
       {error && <p className="alert-error" role="alert">{error}</p>}
@@ -229,11 +247,13 @@ function DashboardPage() {
             label={isLecturer ? 'Nhóm được phân công' : 'Nhóm đồ án'}
             value={isLoading ? '…' : teams.length}
             detail={isLecturer ? 'Nhóm bạn đang hướng dẫn' : 'Nhóm bạn có thể truy cập'}
+            to="/teams"
           />
           <StatCard
             label="Nhiệm vụ đang mở"
             value={isLoading ? '…' : openTasks.length}
             detail={isLecturer ? 'Trong các nhóm được phân công' : 'Chưa làm hoặc đang thực hiện'}
+            to="/tasks"
           />
           <StatCard
             label="Hạn gần nhất"
@@ -242,10 +262,16 @@ function DashboardPage() {
               isLoading
                 ? 'Đang tải hạn nhiệm vụ'
                 : nextTask?.title
-                  ? `${nextTask.title} · ${deadline.detail}`
+                  ? nextTask.title
                   : deadline.detail
             }
+            detailBadge={isLoading || !nextTask?.title ? undefined : deadline.detail}
             detailTone={isLoading ? 'neutral' : deadline.tone}
+            to={
+              nextTask
+                ? `/tasks?groupId=${encodeURIComponent(nextTask.groupId)}&taskId=${encodeURIComponent(nextTask.id)}`
+                : '/tasks'
+            }
           />
         </div>
       ) : (
@@ -255,22 +281,26 @@ function DashboardPage() {
               label="Tài khoản"
               value={isLoading ? '…' : users.length}
               detail="Tổng số tài khoản trong hệ thống"
+              to="/users"
             />
           )}
           <StatCard
             label="Đề tài đang mở"
             value={isLoading ? '…' : openTopics.length}
             detail="Đề tài hiện nhận đăng ký"
+            to="/topics"
           />
           <StatCard
             label="Đợt đồ án đang hoạt động"
             value={isLoading ? '…' : activeRounds.length}
             detail="Đang mở hoặc đang diễn ra"
+            to="/semesters"
           />
           <StatCard
             label="Tổng số đề tài"
             value={isLoading ? '…' : topics.length}
             detail="Đề tài có thể tra cứu"
+            to="/topics"
           />
         </div>
       )}
@@ -346,7 +376,7 @@ function DashboardPage() {
                     </span>
                   )}
                 </div>
-                <span>{featuredTeam.activeMemberCount} thành viên trong nhóm</span>
+                <span>Thành viên nhóm</span>
               </div>
             </aside>
           </>

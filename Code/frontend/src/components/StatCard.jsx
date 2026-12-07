@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 const statIcons = {
   groups: (
     <svg aria-hidden="true" fill="none" viewBox="0 0 24 24">
@@ -42,13 +44,41 @@ function getIcon(label) {
   return statIcons.topics
 }
 
-function StatCard({ label, value, detail, detailTone = 'neutral' }) {
-  return (
-    <article className="stat-card">
+function StatCard({
+  label,
+  value,
+  detail,
+  detailBadge,
+  detailTone = 'neutral',
+  to,
+}) {
+  const content = (
+    <>
       <span className="stat-icon">{getIcon(label)}</span>
       <span className="stat-label">{label}</span>
       <strong className="stat-value">{value}</strong>
-      <span className={`stat-detail stat-detail--${detailTone}`}>{detail}</span>
+      <span className={`stat-detail stat-detail--${detailTone}`}>
+        {detail}
+        {detailBadge && (
+          <span className={`stat-detail-badge stat-detail-badge--${detailTone}`}>
+            {detailBadge}
+          </span>
+        )}
+      </span>
+    </>
+  )
+
+  if (to) {
+    return (
+      <Link className="stat-card stat-card-link" to={to}>
+        {content}
+      </Link>
+    )
+  }
+
+  return (
+    <article className="stat-card">
+      {content}
     </article>
   )
 }

@@ -21,7 +21,7 @@
 
 .dashboard-greeting {
   margin-bottom: 9px;
-  color: #64727c;
+  color: #263b3d;
   font-size: clamp(1.65rem, 2.7vw, 2.25rem);
   font-weight: 400;
   letter-spacing: -0.045em;
@@ -43,7 +43,7 @@
 .dashboard-intro {
   max-width: 670px;
   margin-bottom: 0;
-  color: #6a7880;
+  color: #263b3d;
   font-size: 0.91rem;
   line-height: 1.55;
 }
@@ -57,8 +57,8 @@
   padding: 9px 13px;
   border: 1px solid #d6e8df;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
-  color: #35685e;
+  background: #d9f4e3;
+  color: #15583f;
   font-size: 0.75rem;
   font-weight: 650;
 }
@@ -84,15 +84,15 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.dashboard-page .stat-card {
+.app-shell .dashboard-page .stat-card {
   position: relative;
   min-width: 0;
-  min-height: 150px;
-  grid-template-columns: 48px minmax(0, 1fr);
-  grid-template-rows: auto auto 1fr;
-  gap: 3px 13px;
+  min-height: 128px;
+  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  gap: 3px 12px;
   overflow: hidden;
-  padding: 20px;
+  padding: 16px;
   border: 1px solid rgba(216, 229, 223, 0.9);
   border-radius: 17px;
   background: linear-gradient(145deg, #fff, #f8fbf9);
@@ -100,30 +100,50 @@
   transition: box-shadow 180ms ease, transform 180ms ease;
 }
 
-.dashboard-page .stat-card:hover {
+.app-shell .dashboard-page .stat-card:hover {
   box-shadow: 0 13px 30px rgba(28, 54, 57, 0.1);
   transform: translateY(-2px);
 }
 
-.dashboard-page .stat-icon {
+.app-shell .dashboard-page .stat-card-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-shell .dashboard-page .stat-card-link:focus-visible {
+  outline: 3px solid #35a580;
+  outline-offset: 3px;
+}
+
+.app-shell .dashboard-page .stat-icon {
   display: grid;
-  width: 46px;
-  height: 46px;
+  width: 56px;
+  height: 56px;
   grid-column: 1;
   grid-row: 1 / span 2;
   place-items: center;
-  border: 1px solid #d9eee5;
-  border-radius: 14px;
-  background: #eaf6f0;
-  color: #17836e;
+  border: 0;
+  border-radius: 50%;
+  background: #d9f4e3;
+  color: #15583f;
 }
 
-.dashboard-page .stat-icon svg {
-  width: 23px;
-  height: 23px;
+.app-shell .dashboard-page .stat-card:nth-child(2) .stat-icon {
+  background: #ccece9;
+  color: #155d59;
 }
 
-.dashboard-page .stat-label {
+.app-shell .dashboard-page .stat-card:nth-child(3) .stat-icon {
+  background: #f9ded4;
+  color: #913e2e;
+}
+
+.app-shell .dashboard-page .stat-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.app-shell .dashboard-page .stat-label {
   align-self: end;
   grid-column: 2;
   grid-row: 1;
@@ -133,7 +153,7 @@
   line-height: 1.35;
 }
 
-.dashboard-page .stat-value {
+.app-shell .dashboard-page .stat-value {
   min-width: 0;
   grid-column: 2;
   grid-row: 2;
@@ -147,31 +167,49 @@
   white-space: nowrap;
 }
 
-.dashboard-page .stat-detail {
-  align-self: end;
-  grid-column: 1 / -1;
+.app-shell .dashboard-page .stat-detail {
+  align-self: start;
+  grid-column: 2;
   grid-row: 3;
-  overflow: hidden;
-  margin-top: 10px;
-  color: #7a878b;
-  font-size: 0.72rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  color: #263b3d;
+  font-size: 0.84rem;
   line-height: 1.4;
-  text-overflow: ellipsis;
 }
 
-.dashboard-page .stat-detail--danger {
-  color: #c25343;
-  font-weight: 750;
+.app-shell .dashboard-page .stat-detail--danger,
+.app-shell .dashboard-page .stat-detail--warning {
+  color: #263b3d;
+  font-weight: 400;
 }
 
-.dashboard-page .stat-detail--warning {
-  color: #b66c20;
-  font-weight: 700;
+.app-shell .dashboard-page .stat-detail-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.app-shell .dashboard-page .stat-detail-badge--danger {
+  background: #fbe2da;
+  color: #923d2c;
+}
+
+.app-shell .dashboard-page .stat-detail-badge--warning {
+  background: #fff0d9;
+  color: #8e5719;
 }
 
 .dashboard-workspace {
   display: grid;
-  min-height: 252px;
+  min-height: 276px;
   grid-template-columns: minmax(0, 1.45fr) minmax(250px, 0.8fr);
   gap: clamp(24px, 5vw, 64px);
   align-items: center;
@@ -221,7 +259,7 @@
 .workspace-empty h2 {
   margin-bottom: 9px;
   color: #173c43;
-  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  font-size: clamp(1.4rem, 2vw, 1.8rem);
   letter-spacing: -0.035em;
 }
 
@@ -293,7 +331,8 @@
 }
 
 .workspace-action span {
-  font-size: 1.05rem;
+  font-size: 1.2rem;
+  font-weight: 900;
   line-height: 1;
 }
 
@@ -523,7 +562,7 @@
     margin-top: 22px;
   }
 
-  .dashboard-page .stat-card {
+  .app-shell .dashboard-page .stat-card {
     min-height: 132px;
   }
 
