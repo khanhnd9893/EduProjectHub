@@ -611,11 +611,15 @@ try {
         requireValue($statement->fetch() !== false, 404, 'Không tìm thấy tài khoản giảng viên đang hoạt động.');
 
         $placeholders = implode(', ', array_fill(0, count($groupIds), '?'));
-        $statement = queryStatement($pdo, "SELECT id FROM student_groups WHERE id IN ($placeholders) ORDER BY id FOR UPDATE", $groupIds);
+        $statement = queryStatement(
+            $pdo,
+            "SELECT id FROM student_groups WHERE id IN ($placeholders) AND status <> 'dissolved' ORDER BY id FOR UPDATE",
+            $groupIds
+        );
         requireValue(
             count($statement->fetchAll(PDO::FETCH_COLUMN)) === count($groupIds),
             400,
-            'Một hoặc nhiều nhóm không tồn tại.'
+            'Một hoặc nhiều nhóm không tồn tại hoặc đã bị giải tán.'
         );
 
         $statement = queryStatement($pdo, 'DELETE FROM group_lecturers WHERE lecturer_user_id = ?', [$lecturerId]);

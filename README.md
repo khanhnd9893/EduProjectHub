@@ -2,7 +2,7 @@
 
 **Student Project Management System with Chatbot**
 
-Hệ thống quản lý đồ án sinh viên là ứng dụng web có giao diện React và backend PHP/MySQL. Phần giao diện hiện có các cổng đăng nhập theo vai trò, hồ sơ cá nhân, quản lý tài khoản cho quản trị viên, tra cứu/đăng ký đề tài, quản lý đợt đồ án theo quyền và dashboard hiển thị số liệu phù hợp với vai trò. Các chức năng nhóm, nhiệm vụ, báo cáo, điểm số và chatbot được mô tả ở các mục tương ứng bên dưới; mức độ hỗ trợ cụ thể cần đối chiếu với giao diện/API hiện có.
+Hệ thống quản lý đồ án sinh viên là ứng dụng web có giao diện React và backend PHP/MySQL. Giao diện và API hiện hỗ trợ các cổng đăng nhập theo vai trò, hồ sơ cá nhân, quản lý tài khoản cho quản trị viên, quản lý đợt đồ án, tra cứu/đăng ký đề tài, quản lý nhóm và phân công giảng viên, giao/sửa nhiệm vụ, theo dõi tiến độ, nộp báo cáo kèm lịch hạn nộp, nhận xét/chấm điểm và phản hồi lại nhận xét, thông báo, dashboard theo vai trò và chatbot trợ lý tích hợp Gemini API dựa trên FAQ đã công bố. Phần hội đồng/lịch bảo vệ đã có API backend ([defense.php](Code/Backend/defense.php)) và xem điểm tổng kết đã công bố, trong khi giao diện quản lý hội đồng/lịch bảo vệ riêng chưa được gắn route.
 
 ---
 
@@ -39,7 +39,7 @@ Nếu các công việc này được thực hiện thủ công hoặc thông qu
 
 Dự án **Student Project Management System with Chatbot** được xây dựng nhằm tập trung các nghiệp vụ quản lý đồ án vào một nền tảng web thống nhất.
 
-Hệ thống có năm vai trò nghiệp vụ: quản trị viên, sinh viên, trưởng nhóm, giảng viên và người đào tạo. Các quyền được kiểm tra ở backend; trưởng nhóm chỉ có quyền quản lý trong nhóm mình phụ trách. Chatbot hiện hỗ trợ tra cứu FAQ theo phạm vi vai trò.
+Hệ thống có năm vai trò nghiệp vụ: quản trị viên, sinh viên, trưởng nhóm, giảng viên và người đào tạo. Các quyền được kiểm tra ở backend; trưởng nhóm chỉ có quyền quản lý trong nhóm mình phụ trách. Chatbot sử dụng FAQ đã công bố kết hợp ngữ cảnh dữ liệu đồ án theo phạm vi vai trò và Gemini API (xem cấu hình tại [Code/frontend/README.md](Code/frontend/README.md)).
 
 ### Thông tin dự án
 
@@ -169,20 +169,20 @@ Sinh viên tham gia nhóm, thực hiện nhiệm vụ và nộp báo cáo.
 
 - Đăng nhập, đăng xuất và xem hồ sơ hiện tại.
 - Xem đề tài đang mở; trưởng nhóm gửi đăng ký đại diện cho nhóm.
-- Tạo nhóm, gửi yêu cầu tham gia, nhận lời mời và xem thông tin thành viên nhóm. Khi tạo nhóm thành công, vai trò tài khoản được nâng từ Sinh viên lên Trưởng nhóm.
+- Tạo nhóm, gửi yêu cầu tham gia (gồm gửi yêu cầu bằng mã nhóm khi chưa thuộc nhóm nào), nhận/phản hồi lời mời, rời nhóm và xem thông tin thành viên nhóm. Khi tạo nhóm thành công, vai trò tài khoản được nâng từ Sinh viên lên Trưởng nhóm.
 - Xem nhiệm vụ, cập nhật trạng thái nhiệm vụ được giao và theo dõi tiến độ nhóm.
-- Nộp phiên bản báo cáo; xem phản hồi, thông báo, lịch bảo vệ và điểm đã công bố.
-- Sử dụng chatbot FAQ và xem lịch sử hội thoại cá nhân.
+- Nộp phiên bản báo cáo (tệp PDF/DOC/DOCX và tùy chọn liên kết đính kèm), phản hồi lại nhận xét của giảng viên; xem thông báo, điểm báo cáo trung bình và điểm bảo vệ đã công bố.
+- Sử dụng chatbot trợ lý (nút nổi góc dưới bên phải), xem lịch sử hội thoại cá nhân và đánh dấu câu trả lời chưa đúng.
 
 ### 5.3. Trưởng nhóm — Team Leader
 
 Trưởng nhóm là tài khoản sinh viên được giao vai trò trưởng của một nhóm cụ thể. Ngoài chức năng sinh viên, trưởng nhóm có thể:
 
-- Cập nhật thông tin nhóm và quản lý thành viên trong nhóm mình.
+- Cập nhật thông tin nhóm, chuyển quyền trưởng nhóm, kích hoạt nhóm hoặc xóa (giải tán) nhóm và quản lý thành viên trong nhóm mình.
 - Gửi lời mời, duyệt/từ chối yêu cầu tham gia và theo dõi lời mời đã gửi.
-- Tạo, phân công, cập nhật và theo dõi nhiệm vụ của nhóm.
+- Tạo, sửa, phân công, xóa/hủy và theo dõi nhiệm vụ của nhóm.
 - Đăng ký đề tài và theo dõi trạng thái đăng ký của nhóm.
-- Nộp báo cáo đại diện nhóm và xem phản hồi, thông báo, lịch bảo vệ của nhóm.
+- Nộp báo cáo đại diện nhóm, phản hồi nhận xét, xem thông báo, điểm báo cáo và điểm bảo vệ đã công bố.
 
 Trưởng nhóm không tự động có quyền quản lý nhóm khác. Backend đối chiếu ID người dùng với trưởng nhóm được ghi nhận trong dữ liệu thành viên/nhóm.
 
@@ -190,21 +190,21 @@ Trưởng nhóm không tự động có quyền quản lý nhóm khác. Backend 
 
 Giảng viên hướng dẫn và đánh giá các nhóm trong phạm vi được phân công.
 
-- Xem nhóm được phân công theo chính sách truy cập hiện tại.
-- Xem tiến độ, nhiệm vụ và báo cáo trong phạm vi được phép.
-- Tạo và cập nhật nhiệm vụ cho nhóm được phân công.
+- Xem toàn bộ danh sách và chi tiết nhóm của sinh viên, trưởng nhóm (bao gồm các nhóm mới tạo và các nhóm đã xóa/giải tán) tại mục **Nhóm** ở chế độ chỉ đọc; riêng các nghiệp vụ nhiệm vụ, tiến độ và báo cáo vẫn giới hạn ở các nhóm được phân công (tối thiểu 2 nhóm).
+- Xem tiến độ, nhiệm vụ và báo cáo trong phạm vi nhóm được phân công.
+- Tạo và chỉnh sửa nhiệm vụ cho nhóm được phân công (không xóa nhiệm vụ và không đổi trạng thái nhiệm vụ).
 - Tạo/cập nhật đề tài và xử lý đăng ký đề tài.
-- Gửi nhận xét, điểm phản hồi báo cáo; tham gia hội đồng và chấm điểm bảo vệ nếu là thành viên hội đồng.
-- Quản lý FAQ chatbot.
+- Tải tệp báo cáo đã nộp, gửi nhận xét và chấm điểm phản hồi (thang 0–10, tối đa 2 chữ số thập phân); tham gia hội đồng và chấm điểm bảo vệ qua API [defense.php](Code/Backend/defense.php) nếu là thành viên hội đồng.
+- Quản lý FAQ chatbot (API `manage_faqs`, `create_faq`, `update_faq` trong [chatbot.php](Code/Backend/chatbot.php)).
 
 ### 5.5. Người đào tạo — Training Manager
 
 Người đào tạo điều phối nghiệp vụ đồ án, không quản trị kỹ thuật tài khoản.
 
-- Xem, tạo và cập nhật đợt đồ án; xem danh sách nhóm và tình hình tiến độ.
+- Xem, tạo, cập nhật và xóa (khi chưa có dữ liệu liên quan) đợt đồ án; xem toàn bộ danh sách nhóm (gồm cả nhóm mới tạo và nhóm đã xóa) và tình hình tiến độ.
 - Quản lý đề tài và xử lý đăng ký đề tài.
-- Phân công giảng viên hướng dẫn.
-- Truy cập các luồng báo cáo, hội đồng và lịch bảo vệ hiện có.
+- Phân công giảng viên hướng dẫn cho các nhóm đang hoạt động/mới tạo (tối thiểu 2 nhóm mỗi giảng viên).
+- Tạo/sửa đợt báo cáo cho các nhóm chưa giải tán; sử dụng API hội đồng và lịch bảo vệ ([defense.php](Code/Backend/defense.php)).
 
 Cấu hình thời hạn đăng ký/nộp báo cáo, xuất báo cáo tổng kết và thống kê chuyên biệt cần được triển khai thêm nếu cần.
 
@@ -224,9 +224,9 @@ Mục này ghi rõ chức năng đang được hỗ trợ bởi API/giao diện 
 
 ### 6.2. Đợt đồ án
 
-- Người đào tạo được tạo và cập nhật đợt đồ án; quản trị viên được xem toàn bộ đợt ở chế độ chỉ đọc; giảng viên được xem danh sách đợt.
+- Người đào tạo được tạo, cập nhật và xóa đợt đồ án chưa có nhóm/đề tài/hội đồng liên quan; hệ thống tự động đóng các đợt `open`/`in_progress` khi đã đến hoặc quá ngày kết thúc. Quản trị viên được xem toàn bộ đợt ở chế độ chỉ đọc; giảng viên được xem danh sách đợt.
 - Sinh viên chỉ xem các đợt đang mở hoặc đang diễn ra.
-- Có thể cập nhật trạng thái đợt; cấu hình riêng hạn đăng ký, hạn nộp báo cáo và lịch bảo vệ chưa có API hoàn chỉnh.
+- Có thể cập nhật trạng thái đợt (có kiểm tra điều kiện khi đóng đợt); cấu hình riêng hạn đăng ký, hạn nộp báo cáo và lịch bảo vệ theo từng đợt chưa có API hoàn chỉnh.
 
 ### 6.3. Đề tài và đăng ký
 
@@ -238,34 +238,33 @@ Mục này ghi rõ chức năng đang được hỗ trợ bởi API/giao diện 
 
 ### 6.4. Nhóm và phân công giảng viên
 
-- Tạo nhóm; khi sinh viên tạo nhóm thành công, hệ thống cập nhật vai trò tài khoản thành Trưởng nhóm. Xem nhóm và thành viên trong phạm vi quyền.
-- Gửi/duyệt yêu cầu tham gia, gửi/nhận lời mời và quản lý thành viên.
+- Tạo nhóm; khi sinh viên tạo nhóm thành công, hệ thống cập nhật vai trò tài khoản thành Trưởng nhóm. Khi chuyển quyền trưởng nhóm hoặc giải tán (xóa) nhóm mà người đó không còn làm trưởng nhóm khác đang hoạt động, vai trò được đưa về Sinh viên.
+- Gửi/duyệt yêu cầu tham gia (gồm gửi yêu cầu bằng mã nhóm khi sinh viên chưa có nhóm), gửi/nhận lời mời, thêm/xóa thành viên, rời nhóm và xóa (giải tán) nhóm.
+- Giảng viên, quản trị viên và người đào tạo có thể xem danh sách và chi tiết **các nhóm mới tạo (`forming`)** cũng như **các nhóm đã xóa (`dissolved`)** của sinh viên/trưởng nhóm (kèm bộ lọc trạng thái, tìm kiếm, thông tin người tạo, trưởng nhóm, thời gian tạo/xóa và lịch sử thành viên trước khi xóa).
 - Ràng buộc trưởng nhóm phải là thành viên đang hoạt động; kiểm tra giới hạn thành viên và không cho sinh viên thuộc nhiều nhóm đang hoạt động trong cùng đợt.
-- Phân công giảng viên cho nhóm do người đào tạo thực hiện; quản trị viên được xem dữ liệu nhóm và phân công ở chế độ chỉ đọc.
-- Người đào tạo phân công tại mục Nhóm bằng cách chọn giảng viên và ít nhất hai nhóm; lưu sẽ thay thế danh sách nhóm được giao cho giảng viên đó.
-- Chỉ trưởng nhóm của nhóm tương ứng mới được quản lý thành viên; quản trị viên không thêm, xóa hoặc đổi trưởng nhóm.
+- Phân công giảng viên cho nhóm do người đào tạo thực hiện tại mục **Nhóm** (chỉ áp dụng với nhóm chưa giải tán, tối thiểu hai nhóm cho mỗi giảng viên; lưu sẽ thay thế danh sách nhóm được giao cho giảng viên đó). Quản trị viên được xem dữ liệu nhóm ở chế độ chỉ đọc.
+- Chỉ trưởng nhóm của nhóm tương ứng mới được quản lý thành viên; quản trị viên và giảng viên không thêm, xóa hoặc đổi trưởng nhóm.
 - Quyền nhóm trưởng được xác thực theo từng nhóm, không chỉ dựa vào giá trị vai trò tài khoản.
 
 ### 6.5. Nhiệm vụ và tiến độ
 
 - Trưởng nhóm và giảng viên được phân công tạo/sửa nhiệm vụ theo quyền; trưởng nhóm có thể xóa hoặc hủy nhiệm vụ. Quản trị viên chỉ xem dữ liệu nhiệm vụ.
-- Sinh viên được giao nhiệm vụ cập nhật trạng thái của mình; quản trị viên không thay đổi trạng thái nhiệm vụ.
+- Sinh viên được giao nhiệm vụ cập nhật trạng thái của mình; quản trị viên và giảng viên không thay đổi trạng thái nhiệm vụ.
 - Xem tổng hợp tiến độ nhiệm vụ theo nhóm và thành viên; hỗ trợ nhận biết nhiệm vụ quá hạn.
 - Trạng thái nhiệm vụ hiện dùng `todo`, `in_progress`, `completed`, `cancelled`.
 - Nhật ký tiến độ tự do và xuất báo cáo tiến độ chưa được triển khai như một chức năng riêng.
 
 ### 6.6. Báo cáo, phản hồi và điểm
 
-- Sinh viên/trưởng nhóm nộp báo cáo dạng tệp; hệ thống lưu các phiên bản và cho phép xem lịch sử nộp.
-- Giảng viên có quyền nhận xét và chấm điểm phản hồi trong thang 0–10.
-- Người học xem phản hồi và điểm tổng kết sau khi được công bố.
+- Sinh viên/trưởng nhóm xem lịch hạn nộp theo ngày/tuần/tháng hoặc danh sách đợt báo cáo và nộp báo cáo dạng tệp (PDF/DOC/DOCX tối đa 10 MB) kèm tùy chọn liên kết đính kèm (`attachment_link`); hệ thống lưu các phiên bản và cho phép tải tệp đã nộp.
+- Giảng viên được phân công có quyền nhận xét và chấm điểm phản hồi trong thang 0–10 (tối đa 2 chữ số thập phân); sinh viên/trưởng nhóm có thể phản hồi lại nhận xét.
+- Người học xem phản hồi, điểm trung bình báo cáo (`report_scores`) và điểm tổng kết bảo vệ đã công bố tại tab **Điểm tổng kết** (`/reports?tab=grades`; `/grades` tự chuyển hướng về tab này).
 - Quy trình xác nhận đủ điều kiện bảo vệ và thông báo yêu cầu chỉnh sửa riêng chưa có luồng nghiệp vụ hoàn chỉnh.
 
 ### 6.7. Hội đồng và lịch bảo vệ
 
-- Người đào tạo quản lý hội đồng, thành viên hội đồng và lịch bảo vệ; quản trị viên được xem dữ liệu hội đồng, lịch và điểm ở chế độ chỉ đọc.
-- Thành viên hội đồng có thể chấm điểm bảo vệ; người học xem lịch và kết quả được công bố.
-- Tự động xếp lịch tối ưu và xuất biên bản/tổng kết chưa được triển khai.
+- Backend API [defense.php](Code/Backend/defense.php) và các bảng `defense_councils`, `defense_council_members`, `defense_schedules`, `final_grades` đã được xây dựng để quản lý hội đồng, lịch bảo vệ và điểm tổng kết; điểm đã công bố hiển thị ở tab **Điểm tổng kết**.
+- Giao diện quản lý hội đồng/lịch bảo vệ riêng trên frontend chưa được gắn route, và chức năng tự động xếp lịch tối ưu hoặc xuất biên bản/tổng kết chưa được triển khai.
 
 ### 6.8. Thông báo
 
@@ -273,12 +272,11 @@ Mục này ghi rõ chức năng đang được hỗ trợ bởi API/giao diện 
 - Database phát thông báo cho các sự kiện hiện được cấu hình như giao/cập nhật nhiệm vụ, nhận xét báo cáo và thay đổi lịch bảo vệ.
 - Nhắc hạn qua email hoặc thông báo đẩy chưa được hỗ trợ.
 
-### 6.9. Chatbot FAQ
+### 6.9. Chatbot FAQ & Gemini AI
 
-- Người dùng gửi câu hỏi, xem các phiên và tin nhắn hội thoại của chính mình.
-- Chatbot tìm câu trả lời trong FAQ đã công bố; nội dung được lọc theo quyền hiển thị.
-- Giảng viên quản lý FAQ; quản trị viên được xem FAQ ở mọi phạm vi hiển thị nhưng không chỉnh sửa. Người đào tạo và trưởng nhóm có phạm vi FAQ riêng, trưởng nhóm cũng xem được FAQ dành cho sinh viên.
-- Kết nối mô hình AI bên ngoài, tra cứu dữ liệu đồ án trực tiếp và cấu hình kết nối chatbot chưa được triển khai.
+- Chatbot hiển thị dưới dạng nút nổi thu gọn ở góc dưới bên phải trên toàn bộ trang sau đăng nhập (`/chatbot` chuyển hướng về `/dashboard` và mở khung chat), cho phép gửi câu hỏi, gợi ý FAQ theo từ khóa đang gõ, xem lịch sử hội thoại theo nhóm thời gian và đánh dấu câu trả lời chưa đúng (`answer_feedback`).
+- Backend [chatbot.php](Code/Backend/chatbot.php) kết hợp FAQ đã công bố (lọc theo `visibility` của từng vai trò), ngữ cảnh dữ liệu đồ án theo đúng phạm vi quyền người dùng ([chatbot_context.php](Code/Backend/chatbot_context.php)) và Gemini API ([gemini_service.php](Code/Backend/gemini_service.php)). Cần cấu hình `GEMINI_API_KEY` hoặc `Code/Backend/config/local.php` (chế độ mock dùng bộ khớp từ khóa nội bộ).
+- API quản lý FAQ (`manage_faqs`, `create_faq`, `update_faq`) có sẵn ở backend cho giảng viên (và quản trị viên chỉ xem); giao diện quản trị FAQ riêng trên frontend chưa được bổ sung.
 
 ### 6.10. Chức năng quản trị chưa triển khai
 
@@ -404,15 +402,24 @@ Cấu trúc mã nguồn hiện tại:
 EduProjectHub/
 │
 ├── Code/
-│   ├── Backend/       # PHP JSON APIs
+│   ├── Backend/       # PHP JSON APIs (auth, users, semesters, topics, groups, tasks, progress, reports, defense, notifications, chatbot)
 │   └── frontend/      # React/Vite application
 ├── database/
-│   ├── filetong/      # Gói SQL để nạp database demo
+│   ├── filetong/      # Gói SQL trọn bộ eduprojecthub-xampp.sql để nạp database demo mới
+│   ├── m4/            # Script SQL bổ sung cho học kỳ và đề tài
 │   ├── Tai_khoan.sql
 │   ├── quan_ly_*.sql
-│   └── schema-*.sql
-├── docs/
-├── tests/
+│   ├── bao_cao_do_an.sql
+│   ├── bao_ve_diem_so.sql
+│   ├── chatbot-faqs.sql
+│   ├── danh_sach_de_tai.sql
+│   ├── kiem_tra_tien_do.sql
+│   ├── phan_cong_giang_vien.sql
+│   ├── tao_view.sql
+│   └── upgrade-*.sql
+├── docs/              # Đặc tả yêu cầu, kiến trúc, thiết kế DB và hướng dẫn sử dụng
+├── tests/             # Kế hoạch và kịch bản kiểm thử thủ công
+├── LICENSE            # Giấy phép MIT
 └── README.md
 ```
 
@@ -422,23 +429,25 @@ EduProjectHub/
 
 Cơ sở dữ liệu được thiết kế để quản lý người dùng, đề tài, nhóm thực hiện, nhiệm vụ, tài liệu và hội thoại chatbot.
 
-### 10.1. Các bảng dữ liệu dự kiến
+### 10.1. Các bảng dữ liệu chính
 
 | Bảng | Mục đích |
 |---|---|
-| `users` | Tài khoản, username và vai trò |
+| `users` | Tài khoản, username, thông tin hồ sơ và vai trò |
 | `project_rounds` | Học kỳ/đợt đồ án |
-| `student_groups`, `group_members` | Nhóm đồ án và thành viên |
+| `project_topics`, `topic_registrations` | Đề tài đồ án và đăng ký đề tài theo nhóm |
+| `student_groups`, `group_members` | Nhóm đồ án (gồm nhóm mới tạo và nhóm đã giải tán) và thành viên |
 | `group_invitations`, `group_requests` | Lời mời và yêu cầu tham gia nhóm |
 | `group_lecturers` | Phân công giảng viên theo nhóm |
 | `tasks` | Nhiệm vụ và tiến độ |
-| `reports`, `report_versions`, `report_feedback` | Đợt báo cáo, phiên bản và phản hồi |
+| `reports`, `report_versions`, `report_feedback`, `report_feedback_replies` | Đợt báo cáo, phiên bản (tệp + liên kết), phản hồi và trao đổi |
 | `defense_*`, `final_grades` | Hội đồng, lịch bảo vệ và điểm |
-| `chatbot_faqs` | Câu hỏi thường gặp |
+| `notifications` | Thông báo người dùng theo sự kiện |
+| `chatbot_faqs` | Câu hỏi thường gặp theo phạm vi vai trò |
 | `chat_sessions` | Quản lý phiên hội thoại chatbot |
-| `chat_messages` | Lưu nội dung tin nhắn hội thoại |
+| `chat_messages` | Lưu nội dung tin nhắn và phản hồi chất lượng câu trả lời |
 
-Các tệp SQL tạo toàn bộ bảng trong một database `eduprojecthub`; xem thứ tự cài đặt chính xác tại `database/README.md`.
+Các tệp SQL tạo toàn bộ bảng trong một database `eduprojecthub`; xem thứ tự cài đặt chính xác tại [database/README.md](database/README.md).
 
 ### 10.2. Quan hệ dữ liệu tổng quát
 
@@ -644,7 +653,14 @@ Dự án cần được kiểm thử theo từng chức năng trước khi phát
 | TC-BOT-03 | Gửi nội dung rỗng | Yêu cầu nhập câu hỏi |
 | TC-BOT-04 | Nhập nội dung bất thường | Xử lý an toàn, không làm hỏng hệ thống |
 
-Các trường hợp trên là danh sách kiểm thử dự kiến. Kết quả đạt hoặc không đạt cần được ghi nhận sau khi chức năng thực tế được triển khai.
+Các trường hợp trên là danh sách kiểm thử dự kiến (chi tiết kế hoạch và kịch bản xem tại [tests/test-cases.md](tests/test-cases.md) và [tests/m2-qa/test-plan.md](tests/m2-qa/test-plan.md)). Về kiểm thử tự động hiện có trong `Code/frontend`, có thể chạy:
+
+```powershell
+cd Code/frontend
+npm run lint
+npm run build
+node --test --test-concurrency=1 src/api/teamApi.test.js src/api/reportApi.test.js src/features/reports/ReportsCalendar.test.js src/features/chatbot/ChatbotWidget.test.js
+```
 
 ---
 
@@ -790,35 +806,30 @@ Repository: `EduProjectHub`
 
 ## 📄 18. GIẤY PHÉP
 
-Dự án có thể sử dụng giấy phép MIT nếu tác giả muốn cho phép người khác sử dụng, sửa đổi và phân phối mã nguồn theo các điều kiện của giấy phép này.
-
-Nếu lựa chọn MIT License, hãy tạo tệp `LICENSE` ở thư mục gốc và sử dụng nội dung giấy phép MIT chính thức. Thay thông tin bản quyền bằng thông tin tác giả và năm phù hợp.
-
-Nếu đây là đồ án học tập có yêu cầu riêng của trường, cần kiểm tra quy định về quyền sở hữu trí tuệ và chia sẻ mã nguồn trước khi công bố giấy phép.
+Dự án sử dụng giấy phép MIT tại tệp [LICENSE](LICENSE) ở thư mục gốc của repository.
 
 ---
 
 ## 📌 TRẠNG THÁI DỰ ÁN
 
-Các hạng mục sẽ được cập nhật theo tiến độ thực hiện.
+Các hạng mục phản ánh trạng thái triển khai thực tế của repository hiện tại:
 
 - [x] Khởi tạo repository GitHub.
-- [ ] Hoàn thiện tài liệu README.
-- [ ] Phân tích yêu cầu chi tiết.
-- [ ] Thiết kế cơ sở dữ liệu.
-- [ ] Xây dựng cấu trúc thư mục.
-- [x] Xây dựng chức năng đăng nhập.
-- [x] Xây dựng chức năng phân quyền.
-- [x] Phát triển quản lý đề tài.
-- [ ] Phát triển quản lý nhóm sinh viên.
-- [ ] Phát triển quản lý tiến độ.
-- [ ] Phát triển chức năng nộp báo cáo.
-- [ ] Phát triển chức năng nhận xét.
-- [ ] Phát triển hệ thống thông báo.
-- [ ] Tích hợp chatbot FAQ.
-- [ ] Kiểm thử hệ thống.
-- [ ] Hoàn thiện tài liệu sử dụng.
-- [ ] Chuẩn bị triển khai.
+- [x] Hoàn thiện tài liệu README.
+- [x] Phân tích yêu cầu chi tiết ([docs/requirements.md](docs/requirements.md)).
+- [x] Thiết kế cơ sở dữ liệu (`database/`).
+- [x] Xây dựng cấu trúc thư mục.
+- [x] Xây dựng chức năng đăng nhập & hồ sơ cá nhân.
+- [x] Xây dựng chức năng phân quyền & quản lý tài khoản.
+- [x] Phát triển quản lý đợt đồ án & đề tài.
+- [x] Phát triển quản lý nhóm sinh viên & phân công giảng viên.
+- [x] Phát triển quản lý nhiệm vụ & tiến độ.
+- [x] Phát triển chức năng nộp báo cáo, nhận xét, chấm điểm & phản hồi.
+- [x] Phát triển hệ thống thông báo.
+- [x] Tích hợp chatbot FAQ & Gemini AI.
+- [ ] Hoàn thiện giao diện quản lý hội đồng/lịch bảo vệ (`defense.php`) và kiểm thử tích hợp toàn hệ thống.
+- [x] Hoàn thiện tài liệu hướng dẫn ([docs/user-manual.md](docs/user-manual.md)).
+- [ ] Chuẩn bị triển khai production.
 
 
 ---

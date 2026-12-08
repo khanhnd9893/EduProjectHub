@@ -81,14 +81,14 @@ The report workspace displays a group-level average from `GET reports.php?action
 |---|---|---|
 | Authentication | `auth.php` | `POST login`, `GET me`, `POST logout` |
 | Account management | `users.php` | Admin-only `GET users`, `POST create`, `PATCH update`, `DELETE delete` (blocked while referenced) |
-| Groups | `groups.php` | groups, group, create/update, member operations, requests, `GET invitations` (received), `GET sent_invitations` (leader/admin/training manager), lecturer assignment |
+| Groups | `groups.php` | `GET groups/group/available_students/requests/invitations/sent_invitations/lecturer_assignments`, `POST create/request/invite/activate/assign_lecturer/add_member`, `PATCH update/review_request/respond_invitation/transfer_leader`, `DELETE remove_member/leave_group/dissolve` |
 | Topics | `topics.php` | `GET topics/registrations`, `POST create/register`, `PATCH update/review` |
 | Notifications | `notifications.php` | `GET notifications`, `PATCH read/read_all` |
 | Tasks | `tasks.php` | tasks, task, create/update/status/delete |
 | Progress | `progress.php` | group progress |
-| Semester rounds | `semesters.php` | `GET semesters` (admin read-only), `POST create`, `PATCH update` (training manager) |
+| Semester rounds | `semesters.php` | `GET semesters/semester` (admin read-only), `POST create`, `PATCH update`, `DELETE/POST delete` (training manager) |
 | Reports and grades | `reports.php` | `GET reports/report/download/report_scores/grades`, `POST submit/feedback/reply_feedback` |
-| Chatbot | `chatbot.php` | `GET faqs/sessions/messages`, `POST send/answer_feedback` |
+| Chatbot | `chatbot.php` | `GET faqs/sessions/messages/manage_faqs`, `POST send/answer_feedback/create_faq`, `PATCH update_faq` |
 
 Report uploads accept PDF/DOC/DOCX up to 10 MB. Files are stored under `Code/Backend/storage/reports`, which denies direct Apache access; only metadata is returned by the API. Configure PHP's `file_uploads` and `upload_max_filesize` to permit files of the desired size.
 
@@ -98,10 +98,10 @@ Report uploads accept PDF/DOC/DOCX up to 10 MB. Files are stored under `Code/Bac
 - The supported account roles are `admin`, `student`, `team_leader`, `lecturer`, and `training_manager`. The frontend uses their uppercase equivalents.
 - Admins can read cross-group data and manage accounts/assign the five fixed roles, but cannot write academic workflows. Training managers manage rounds and other assigned coordination workflows; system settings, audit/login history, backup, and restore APIs are not implemented.
 - Students and team leaders can use student workflows. Access to a specific group still requires active membership or being that group's `leader_user_id`; only that group's leader can perform leader actions. A `team_leader` account role does not grant management rights over unrelated groups.
-- Lecturers can access groups assigned to them only when assigned at least two groups. For those groups, they can create and edit tasks, provide report feedback, manage chatbot FAQs, and use the implemented topic workflows. They cannot cancel or delete tasks, change task status, or create/edit report rounds.
-- Training managers coordinate existing round, topic, group-assignment, report, and defense workflows. Admins can view all semester rounds but cannot create or update them.
-- Students may access only their active groups. Only a group's leader can manage its group and tasks; assigned students can update their own task status. Admins can read all groups and tasks but cannot change them.
-- Lecturers can read assigned groups but cannot change group membership or group information.
+- Lecturers can view all student/leader groups (including newly created `forming` and deleted `dissolved` groups) in `groups.php` in read-only mode. For tasks, progress, reports, topic registrations, and defense schedules, lecturers can only access groups assigned to them when assigned at least two groups; they can create and edit tasks, provide report feedback, manage chatbot FAQs, and use the implemented topic workflows, but cannot cancel or delete tasks, change task status, or create/edit report rounds.
+- Training managers coordinate existing round, topic, group-assignment, report, and defense workflows (lecturer assignment requires at least two non-dissolved groups). Admins can view all semester rounds but cannot create or update them.
+- Students may access only their active groups (and groups they lead). Only a group's leader can manage its group and tasks; assigned students can update their own task status. Admins can read all groups and tasks but cannot change them.
+- Lecturers can read student/leader groups in `groups.php` (without changing group membership or group information) and read/grade assigned groups in task/progress/report workflows.
 - Admins can read all groups and related academic data; account management is their only write access.
 - Students can submit reports only for groups they actively belong to. Users can read report/grade/chat records only within their authorized scope.
 - Chatbot sessions and messages are private to the signed-in user.

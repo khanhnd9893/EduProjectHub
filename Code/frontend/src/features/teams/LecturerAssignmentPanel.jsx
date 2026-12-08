@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import teamApi from '../../api/teamApi.js'
 
+const assignableGroupStatuses = {
+  forming: 'Mới tạo',
+  active: 'Đang hoạt động',
+  completed: 'Đã hoàn thành',
+}
+
 function LecturerAssignmentPanel({ teams }) {
+  const assignableTeams = teams.filter((team) => team.status !== 'dissolved')
+  const assignableGroupIdSet = new Set(assignableTeams.map((team) => team.id))
   const [lecturers, setLecturers] = useState([])
   const [selectedLecturerId, setSelectedLecturerId] = useState('')
   const [selectedGroupIds, setSelectedGroupIds] = useState([])
@@ -38,21 +46,32 @@ function LecturerAssignmentPanel({ teams }) {
     }
   }, [])
 
+  const visibleSelectedGroupIds = selectedGroupIds.filter((groupId) =>
+    assignableGroupIdSet.has(groupId),
+  )
+
   function handleLecturerChange(event) {
     const lecturerId = event.target.value
     const lecturer = lecturers.find((entry) => entry.id === Number(lecturerId))
     setSelectedLecturerId(lecturerId)
-    setSelectedGroupIds(lecturer?.groupIds || [])
+    setSelectedGroupIds(
+      (lecturer?.groupIds || []).filter((groupId) =>
+        assignableGroupIdSet.has(groupId),
+      ),
+    )
     setError('')
     setSuccess('')
   }
 
   function handleGroupChange(groupId, checked) {
-    setSelectedGroupIds((currentIds) =>
-      checked
-        ? [...new Set([...currentIds, groupId])]
-        : currentIds.filter((currentId) => currentId !== groupId),
-    )
+    setSelectedGroupIds((currentIds) => {
+      const validCurrentIds = currentIds.filter((currentId) =>
+        assignableGroupIdSet.has(currentId),
+      )
+      return checked
+        ? [...new Set([...validCurrentIds, groupId])]
+        : validCurrentIds.filter((currentId) => currentId !== groupId)
+    })
     setError('')
     setSuccess('')
   }
@@ -65,7 +84,7 @@ function LecturerAssignmentPanel({ teams }) {
     try {
       const result = await teamApi.assignLecturer(
         Number(selectedLecturerId),
-        selectedGroupIds,
+        visibleSelectedGroupIds,
       )
       setLecturers((current) =>
         current.map((lecturer) =>
@@ -118,29 +137,34 @@ function LecturerAssignmentPanel({ teams }) {
             </label>
             <fieldset className="lecturer-group-options">
               <legend>
-                Nhóm được hướng dẫn ({selectedGroupIds.length} đã chọn; tối thiểu 2)
+                Nhóm được hướng dẫn ({visibleSelectedGroupIds.length} đã chọn; tối thiểu 2)
               </legend>
-              {teams.map((team) => (
-                <label className="lecturer-group-option" key={team.id}>
-                  <input
-                    checked={selectedGroupIds.includes(team.id)}
-                    onChange={(event) => handleGroupChange(team.id, event.target.checked)}
-                    type="checkbox"
-                  />
-                  <span>
-                    <strong>{team.groupCode || `Nhóm ${team.id}`} - {team.groupName}</strong>
-                    <span className="muted">
-                      {team.roundName || `Đợt đồ án ${team.projectRoundId}`}
+              {assignableTeams.length === 0 ? (
+                <p className="muted">Chưa có nhóm đang hoạt động hoặc mới tạo để phân công.</p>
+              ) : (
+                assignableTeams.map((team) => (
+                  <label className="lecturer-group-option" key={team.id}>
+                    <input
+                      checked={visibleSelectedGroupIds.includes(team.id)}
+                      onChange={(event) => handleGroupChange(team.id, event.target.checked)}
+                      type="checkbox"
+                    />
+                    <span>
+                      <strong>{team.groupCode || `Nhóm ${team.id}`} - {team.groupName}</strong>
+                      <span className="muted">
+                        {team.roundName || `Đợt đồ án ${team.projectRoundId}`}
+                        {assignableGroupStatuses[team.status] ? ` · ${assignableGroupStatuses[team.status]}` : ''}
+                      </span>
                     </span>
-                  </span>
-                </label>
-              ))}
+                  </label>
+                ))
+              )}
             </fieldset>
             <p className="muted">
               Lưu sẽ thay thế toàn bộ danh sách nhóm hiện được giao cho giảng viên này.
             </p>
             <button
-              disabled={isSaving || selectedGroupIds.length < 2}
+              disabled={isSaving || visibleSelectedGroupIds.length < 2}
               type="submit"
             >
               {isSaving ? 'Đang lưu...' : 'Lưu phân công'}
