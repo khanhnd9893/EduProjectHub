@@ -1,3 +1,292 @@
+.app-shell {
+  color: var(--ink);
+}
+
+.app-shell .dashboard-page {
+  margin-inline: auto;
+  max-width: 1260px;
+}
+
+.app-shell .page-heading {
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.app-shell .page-heading > div {
+  min-width: 0;
+}
+
+.app-shell .page-heading h1 {
+  color: var(--ink);
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+  margin-bottom: 9px;
+}
+
+.app-shell .page-heading .muted {
+  margin-bottom: 0;
+  max-width: 760px;
+}
+
+.app-shell .page-heading > .status-chip {
+  flex: 0 0 auto;
+  margin-top: 4px;
+}
+
+.app-shell .workspace-panel,
+.app-shell .stat-card {
+  border-color: var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 26px rgba(23, 33, 43, 0.055);
+}
+
+.app-shell .workspace-panel {
+  padding: clamp(18px, 2.5vw, 28px);
+}
+
+.app-shell .data-form {
+  gap: 16px;
+}
+
+.app-shell .field-control {
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.app-shell .field-control input,
+.app-shell .field-control select,
+.app-shell .field-control textarea,
+.app-shell input:not([type='checkbox']):not([type='radio']),
+.app-shell select,
+.app-shell textarea {
+  border: 1px solid #cbd8d3;
+  border-radius: 9px;
+  color: var(--ink);
+  min-height: 42px;
+}
+
+.app-shell .field-control textarea,
+.app-shell textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+
+.app-shell input::placeholder,
+.app-shell textarea::placeholder {
+  color: #64727c;
+  opacity: 1;
+}
+
+.app-shell :is(input, select, textarea):focus-visible {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+  outline: none;
+}
+
+.app-shell button {
+  min-height: 40px;
+}
+
+.app-shell button:focus-visible,
+.app-shell a:focus-visible {
+  outline: 3px solid rgba(233, 138, 69, 0.65);
+  outline-offset: 2px;
+}
+
+.app-shell .alert-error,
+.app-shell .success-message {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  line-height: 1.5;
+  padding: 12px 16px;
+}
+
+.app-shell .alert-error {
+  background: var(--danger-soft);
+  border-color: #f3c7c3;
+  color: var(--danger);
+}
+
+.app-shell .success-message {
+  background: var(--success-soft);
+  border-color: #b9e2c9;
+  color: var(--success);
+}
+
+.app-shell .status-chip {
+  border-radius: 999px;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  padding: 7px 11px;
+}
+
+.app-shell :is(.users-table, .account-table) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.app-shell :is(.users-table th, .account-table th) {
+  background: var(--surface-muted);
+  color: #46545d;
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+}
+
+.app-shell :is(.users-table th, .users-table td, .account-table th, .account-table td) {
+  border-bottom-color: var(--line);
+  padding: 12px 14px;
+}
+
+.app-shell .notification-list li {
+  align-items: flex-start;
+}
+
+.app-shell .notification-deadline {
+  color: var(--accent-dark);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.app-shell .notification-deadline--overdue {
+  color: #b42318;
+}
+
+.app-shell .topic-suggestions > h2 {
+  margin-bottom: 16px;
+}
+
+.app-shell .topic-suggestion-list {
+  display: grid;
+  gap: 14px;
+}
+
+.app-shell .topic-suggestion {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px;
+}
+
+.app-shell .topic-suggestion h3 {
+  margin: 0 0 8px;
+}
+
+.app-shell .topic-suggestion .topic-register-actions {
+  margin-top: 12px;
+}
+
+.app-shell .topic-card,
+.app-shell .semester-card,
+.app-shell .grade-card,
+.app-shell .task-card {
+  min-width: 0;
+}
+
+.student-login,
+.lecturer-login {
+  background: linear-gradient(135deg, #eef5f2, #e8f1ef);
+}
+
+.student-login__intro,
+.lecturer-login__intro {
+  background: linear-gradient(135deg, #102b38, #0b625d);
+}
+
+.student-login .student-login__form input,
+.lecturer-login .lecturer-login__form input {
+  border-color: #cbd8d3;
+}
+
+.student-login .student-login__form input:focus,
+.lecturer-login .lecturer-login__form input:focus {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.student-login .student-login__form > button[type='submit'],
+.lecturer-login .lecturer-login__form > button[type='submit'],
+.admin-login .admin-login__form > button[type='submit'] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.student-login .student-login__form > button[type='submit']:hover:not(:disabled),
+.lecturer-login .lecturer-login__form > button[type='submit']:hover:not(:disabled),
+.admin-login .admin-login__form > button[type='submit']:hover:not(:disabled) {
+  background: var(--accent-dark);
+}
+
+.admin-login {
+  background: linear-gradient(135deg, #eef5f2, #e8f1ef);
+}
+
+.admin-login__card {
+  background: var(--paper);
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+
+.admin-login__card h1,
+.admin-login__form label,
+.admin-login__brand {
+  color: var(--ink);
+}
+
+.admin-login__subtitle,
+.admin-login__hint,
+.admin-login__portal-link {
+  color: var(--muted);
+}
+
+.admin-login__form input {
+  background: var(--paper);
+  border-color: #cbd8d3;
+  color: var(--ink);
+}
+
+.admin-login__form > button[type='submit'] {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.admin-login__form > button[type='submit']:hover:not(:disabled) {
+  background: var(--accent-dark);
+}
+
+.admin-login__error {
+  color: var(--danger);
+}
+
+@media (max-width: 700px) {
+  .app-shell .page-heading {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .app-shell .page-heading > .status-chip {
+    margin-top: 0;
+  }
+
+  .app-shell .form-grid,
+  .app-shell .profile-metadata,
+  .app-shell .team-metadata {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell .users-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app-shell .task-card-heading,
+  .app-shell .task-meta,
+  .app-shell .notification-list li {
+    align-items: flex-start;
+  }
+}
+
 .dashboard-stats-grid--four {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
@@ -148,4 +437,3 @@
   cursor: not-allowed;
   opacity: 0.6;
 }
-

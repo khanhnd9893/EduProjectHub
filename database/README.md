@@ -35,7 +35,8 @@ Import in phpMyAdmin in this order:
 13. `bao_ve_diem_so.sql`
 14. `chatbot-faqs.sql`
 15. Optional demo data: `expam_bao_ve_diem_so.sql` and `exam_chatbot-faqs.sql`. Report periods are created by the training manager in the application.
-16. `danh_sach_de_tai.sql` — topic/registration tables, notifications, FAQ audience scopes, leader integrity triggers, and notification triggers.
+16. `quan_ly_de_tai.sql` — topic, registration, suggestion, and notification tables; demo topic data, task notification triggers, and report-feedback notifications for group members.
+17. `danh_sach_de_tai.sql` — optional additional demo topic data.
 
 The demo accounts are `sv`, `truongnhom`, `gv`, `daotao`, and `admin`; each has password `123456`. The `truongnhom` account leads the demo group `N03`, and the demo lecturer is assigned two groups, as required by the API access policy. Change these passwords before exposing the site outside a local development machine.
 
@@ -55,9 +56,14 @@ For an existing database that already has `group_invitations`, back it up and ru
 
 For an existing database, back it up and run [`upgrade-user-roles.sql`](./upgrade-user-roles.sql) once after `Tai_khoan.sql` and `chatbot-faqs.sql` are installed. Then rerun `kiem_tra_tien_do.sql` so the group-membership triggers accept both student account roles. The migrations expand the account-role and FAQ-visibility enums without changing existing role values.
 
-For existing databases, first ensure the reports, defense schedules, tasks, and chatbot tables are installed, then back up and run [`danh_sach_de_tai.sql`](./danh_sach_de_tai.sql). It creates `project_topics`, `topic_registrations`, and `notifications`, adds FAQ visibility by role, repairs missing group-leader memberships, and installs leader-integrity and notification triggers. Newly created database packages already include these changes.
+For existing databases, first ensure the reports, defense schedules, tasks, and chatbot tables are installed, then back up and run [`quan_ly_de_tai.sql`](./quan_ly_de_tai.sql) to create the topic, registration, suggestion, and notification tables. It also installs task notification triggers. [`danh_sach_de_tai.sql`](./danh_sach_de_tai.sql) contains optional demo topic data. The all-in-one package includes all current schema and trigger changes.
 
 For an existing database, run [`upgrade-m6-wireframe-support.sql`](./upgrade-m6-wireframe-support.sql) after the report and chatbot schemas are installed. It adds report attachment links and student replies, plus chatbot answer-feedback storage. The migration is additive and safe to re-run.
+
+For an existing database, run [`upgrade-report-score-notifications.sql`](./upgrade-report-score-notifications.sql) after the reports, replies, and notifications tables are installed. It updates the triggers so all active group members are notified when report feedback or its score changes, notifies the lecturer with the group name when a student replies, and backfills notifications for existing replies.
+
+For an existing database, run [`upgrade-topic-soft-delete.sql`](./upgrade-topic-soft-delete.sql) once to allow deleted topics to be archived for admin-only visibility. Run [`upgrade-topic-auto-approve.sql`](./upgrade-topic-auto-approve.sql) once to automatically confirm topic registrations that were pending before self-registration was enabled. Run [`upgrade-topic-suggestions.sql`](./upgrade-topic-suggestions.sql) to add the separate review queue for team-leader topic suggestions; installations that have already run the updated `quan_ly_de_tai.sql` do not need this migration.
+
 
 Do not import `xac_thuc.sql`: it is retired because its previous version created a second database, dropped `users`, and used a conflicting role/status schema. Do not import `file examp.sql` more than once.
 
@@ -71,26 +77,28 @@ The frontend uses camelCase models; PHP and MySQL use snake_case fields. `src/ap
 
 `POST groups.php?action=invite` returns the generated `invite_code`. `GET groups.php?action=sent_invitations` lists invitations for the signed-in student's own groups; administrators and training managers can list all sent invitations. Invitation codes are also included in the recipient's `GET groups.php?action=invitations` response.
 
-Topics use `topics.php` actions `GET topics/registrations`, `POST create/register`, and `PATCH update/review`. Notifications use `notifications.php` actions `GET notifications` and `PATCH read/read_all`. `POST reports.php?action=feedback` lets an assigned lecturer submit report feedback; database triggers notify group members when feedback or defense schedules change. FAQ rows default to visibility `all`; set `visibility` to one of the five roles to restrict the audience. Team leaders can also view FAQs scoped to students.
+Topics use `topics.php` actions `GET topics/registrations/suggestions`, `POST create/register`, and `PATCH update/review_suggestion`. A reviewed suggestion accepted by a training manager becomes a public topic; creating and joining a topic directly is a separate leader action. Notifications use `notifications.php` actions `GET notifications` and `PATCH read/read_all`; task notifications include current task due-date and status data. `POST reports.php?action=feedback` lets an assigned lecturer submit report feedback, and `PATCH reports.php?action=update_feedback_score` lets that lecturer update the score on their own feedback. Database triggers notify all active group members when feedback or its score changes, and notify the lecturer when a student replies. Defense schedule changes also notify group members. FAQ rows default to visibility `all`; set `visibility` to one of the five roles to restrict the audience. Team leaders can also view FAQs scoped to students.
 
 Report submission accepts an optional `attachment_link` URL. `GET reports.php?action=report` returns it with each version and includes student replies under each feedback item. `GET reports.php?action=download&version_id=...` checks group access before streaming the file. Chatbot session listings include `message_count`; `POST chatbot.php?action=answer_feedback` records that an assistant answer was marked incorrect by the owner of its conversation.
 
-The report workspace displays a group-level average from `GET reports.php?action=report_scores`: average scored feedback for each report's latest submission, then average the scored reports equally. Unscored latest submissions are excluded. This is separate from the existing defense final grades returned by `action=grades`, which are not overwritten.
+The report workspace displays a group-level average from `GET reports.php?action=report_scores`: each lecturer's latest score for a report round is counted once, then scored report rounds are averaged equally. Scores remain tied to the report round when a newer submission version is uploaded. This is separate from the existing defense final grades returned by `action=grades`, which are not overwritten.
 
 | Feature | PHP endpoint | Actions |
 |---|---|---|
 | Authentication | `auth.php` | `POST login`, `GET me`, `POST logout` |
 | Account management | `users.php` | Admin-only `GET users`, `POST create`, `PATCH update`, `DELETE delete` (blocked while referenced) |
-| Groups | `groups.php` | groups, group, create/update, member operations, requests, `GET invitations` (received), `GET sent_invitations` (leader/admin/training manager), lecturer assignment |
-| Topics | `topics.php` | `GET topics/registrations`, `POST create/register`, `PATCH update/review` |
+| Groups | `groups.php` | `GET groups/group/available_students/requests/invitations/sent_invitations/lecturer_assignments`, `POST create/request/invite/activate/assign_lecturer/add_member`, `PATCH update/review_request/respond_invitation/transfer_leader`, `DELETE remove_member/leave_group/dissolve` |
+| Topics | `topics.php` | `GET topics/registrations/suggestions`, `POST create/register`, `PATCH update/review_suggestion` |
 | Notifications | `notifications.php` | `GET notifications`, `PATCH read/read_all` |
 | Tasks | `tasks.php` | tasks, task, create/update/status/delete |
 | Progress | `progress.php` | group progress |
-| Semester rounds | `semesters.php` | `GET semesters` (admin read-only), `POST create`, `PATCH update` (training manager) |
+| Semester rounds | `semesters.php` | `GET semesters/semester` (admin read-only), `POST create`, `PATCH update`, `DELETE/POST delete` (training manager) |
 | Reports and grades | `reports.php` | `GET reports/report/download/report_scores/grades`, `POST submit/feedback/reply_feedback` |
-| Chatbot | `chatbot.php` | `GET faqs/sessions/messages`, `POST send/answer_feedback` |
+| Chatbot | `chatbot.php` | `GET faqs/sessions/messages/manage_faqs`, `POST send/answer_feedback/create_faq`, `PATCH update_faq` |
 
 Report uploads accept PDF/DOC/DOCX up to 10 MB. Files are stored under `Code/Backend/storage/reports`, which denies direct Apache access; only metadata is returned by the API. Configure PHP's `file_uploads` and `upload_max_filesize` to permit files of the desired size.
+
+Profile avatars accept JPEG, PNG, or WebP images up to 5 MB and 4096 x 4096 pixels. Files are stored under `Code/Backend/storage/avatars` and streamed through the authenticated `auth.php?action=avatar` endpoint.
 
 ## Authorization rules
 
@@ -98,10 +106,10 @@ Report uploads accept PDF/DOC/DOCX up to 10 MB. Files are stored under `Code/Bac
 - The supported account roles are `admin`, `student`, `team_leader`, `lecturer`, and `training_manager`. The frontend uses their uppercase equivalents.
 - Admins can read cross-group data and manage accounts/assign the five fixed roles, but cannot write academic workflows. Training managers manage rounds and other assigned coordination workflows; system settings, audit/login history, backup, and restore APIs are not implemented.
 - Students and team leaders can use student workflows. Access to a specific group still requires active membership or being that group's `leader_user_id`; only that group's leader can perform leader actions. A `team_leader` account role does not grant management rights over unrelated groups.
-- Lecturers can access groups assigned to them only when assigned at least two groups. For those groups, they can create and edit tasks, provide report feedback, manage chatbot FAQs, and use the implemented topic workflows. They cannot cancel or delete tasks, change task status, or create/edit report rounds.
-- Training managers coordinate existing round, topic, group-assignment, report, and defense workflows. Admins can view all semester rounds but cannot create or update them.
-- Students may access only their active groups. Only a group's leader can manage its group and tasks; assigned students can update their own task status. Admins can read all groups and tasks but cannot change them.
-- Lecturers can read assigned groups but cannot change group membership or group information.
+- Lecturers can view all student/leader groups (including newly created `forming` and deleted `dissolved` groups) in `groups.php` in read-only mode. For tasks, progress, reports, topic registrations, and defense schedules, lecturers can only access groups assigned to them; they can create report rounds for assigned groups, provide report feedback, edit scores on their own feedback, manage chatbot FAQs, and use the implemented topic workflows, but cannot cancel or delete tasks or change task status. When a lecturer submits or updates a score with feedback, all active members of that group receive a notification containing the score. When a student replies to feedback, the lecturer who wrote it receives a notification.
+- Training managers coordinate round, topic, group-assignment, and defense workflows, and can edit existing report rounds but cannot create them. Admins can view all semester rounds but cannot create or update them.
+- Students may access only their active groups (and groups they lead). Only a group's leader can manage its group and tasks; assigned students can update their own task status. Admins can read all groups and tasks but cannot change them.
+- Lecturers can read student/leader groups in `groups.php` (without changing group membership or group information) and read/grade assigned groups in task/progress/report workflows.
 - Admins can read all groups and related academic data; account management is their only write access.
 - Students can submit reports only for groups they actively belong to. Users can read report/grade/chat records only within their authorized scope.
 - Chatbot sessions and messages are private to the signed-in user.

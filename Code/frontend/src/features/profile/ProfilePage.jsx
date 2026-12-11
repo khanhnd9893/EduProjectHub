@@ -19,6 +19,8 @@ function ProfilePage() {
   })
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
+  const [avatarFile, setAvatarFile] = useState(null)
+  const [avatarPreviewUrl, setAvatarPreviewUrl] = useState('')
   const [profileError, setProfileError] = useState('')
   const [profileSuccess, setProfileSuccess] = useState('')
   const [passwordForm, setPasswordForm] = useState({
@@ -29,6 +31,14 @@ function ProfilePage() {
   const [isChangingPassword, setIsChangingPassword] = useState(false)
   const [passwordError, setPasswordError] = useState('')
   const [passwordSuccess, setPasswordSuccess] = useState('')
+
+  useEffect(() => {
+    return () => {
+      if (avatarPreviewUrl) {
+        URL.revokeObjectURL(avatarPreviewUrl)
+      }
+    }
+  }, [avatarPreviewUrl])
 
   useEffect(() => {
     let active = true
@@ -66,14 +76,38 @@ function ProfilePage() {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }))
   }
 
+  function handleAvatarChange(event) {
+    const file = event.target.files?.[0] || null
+    setProfileError('')
+    if (file && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setProfileError('Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP.')
+      event.target.value = ''
+      setAvatarFile(null)
+      setAvatarPreviewUrl('')
+      return
+    }
+    if (file && file.size > 5 * 1024 * 1024) {
+      setProfileError('Ảnh đại diện phải có dung lượng tối đa 5 MB.')
+      event.target.value = ''
+      setAvatarFile(null)
+      setAvatarPreviewUrl('')
+      return
+    }
+    setAvatarFile(file)
+    setAvatarPreviewUrl(file ? URL.createObjectURL(file) : '')
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
     setProfileError('')
     setProfileSuccess('')
     setIsSaving(true)
     try {
-      const profile = await profileApi.updateProfile(form)
+      const profile = await profileApi.updateProfile(form, avatarFile)
       updateUser({ ...user, ...profile })
+      setForm((current) => ({ ...current, avatarUrl: profile.avatarUrl }))
+      setAvatarFile(null)
+      setAvatarPreviewUrl('')
       setProfileSuccess('Đã cập nhật hồ sơ.')
     } catch (saveError) {
       setProfileError(getErrorMessage(saveError, 'Không thể cập nhật hồ sơ.'))
@@ -148,8 +182,8 @@ function ProfilePage() {
       {profileSuccess && <p className="success-message" role="status">{profileSuccess}</p>}
       <section className="workspace-panel profile-panel">
         <div className="profile-summary">
-          {form.avatarUrl ? (
-            <img className="profile-avatar profile-avatar-image" src={form.avatarUrl} alt="Ảnh đại diện" />
+          {avatarPreviewUrl || form.avatarUrl ? (
+            <img className="profile-avatar profile-avatar-image" src={avatarPreviewUrl || form.avatarUrl} alt="Ảnh đại diện" />
           ) : (
             <div className="profile-avatar" aria-hidden="true">
               {(form.fullName || user?.fullName || '?').charAt(0).toUpperCase()}
@@ -188,8 +222,8 @@ function ProfilePage() {
                   <input name="fullName" value={form.fullName} onChange={handleChange} required />
                 </label>
                 <label className="field-control">
-                  URL ảnh đại diện
-                  <input name="avatarUrl" type="url" value={form.avatarUrl} onChange={handleChange} placeholder="https://..." />
+                  Tải ảnh đại diện (JPEG, PNG hoặc WebP, tối đa 5 MB)
+                  <input name="avatar" type="file" accept="image/jpeg,image/png,image/webp" onChange={handleAvatarChange} />
                 </label>
                 <label className="field-control">
                   Email

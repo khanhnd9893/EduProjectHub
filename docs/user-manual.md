@@ -76,7 +76,7 @@ Dashboard hiện là phần tổng quan các chỉ số trên, không phải bá
 5. Mở danh sách nhiệm vụ để xem trạng thái và hạn nộp.
 6. Vào Báo cáo để xem lịch hạn nộp theo ngày, tuần hoặc tháng, kể cả khi chưa có đợt báo cáo; lịch ngày/tuần có đủ 24 giờ và có thể cuộn. Tìm hoặc lọc đợt theo trạng thái nộp của nhóm; chọn một hạn trên lịch để chuyển sang **Danh sách** và xem chi tiết. Chọn **Danh sách** để xem các đợt, bao gồm cả báo cáo không có hạn. Với đợt đang mở, chọn hoặc kéo thả tệp PDF, DOC, DOCX (tối đa 10 MB) để nộp.
 7. Ghi chú cho lần nộp nếu cần.
-8. Xem lịch sử nộp, điểm báo cáo và nhận xét của giảng viên; chọn **Tải báo cáo** tại từng phiên bản để tải tệp đã nộp. Chọn **Điểm tổng kết** trong mục Báo cáo để xem điểm trung bình của nhóm: mỗi đợt tính trung bình các điểm của phiên bản nộp mới nhất, sau đó tính trung bình các đợt đã chấm. Đợt chưa có điểm không được tính; điểm xuất hiện ngay và không bao gồm điểm bảo vệ.
+8. Xem lịch sử nộp, điểm báo cáo và nhận xét của giảng viên; có thể phản hồi nhận xét để giảng viên nhận thông báo. Chọn **Tải báo cáo** tại từng phiên bản để tải tệp đã nộp. Chọn **Điểm tổng kết** trong mục Báo cáo để xem điểm trung bình của nhóm: mỗi đợt tính trung bình điểm của các giảng viên đã chấm (mỗi giảng viên một điểm), sau đó tính trung bình các đợt đã chấm. Điểm của đợt vẫn được tính khi nhóm nộp lại phiên bản; đợt chưa có điểm không được tính. Điểm xuất hiện ngay và không bao gồm điểm bảo vệ.
 9. Dùng chatbot để hỏi về quy trình, hướng dẫn và dữ liệu mà mình có quyền xem.
 
 ## 5. Giảng viên
@@ -85,8 +85,8 @@ Dashboard hiện là phần tổng quan các chỉ số trên, không phải bá
 2. Mở danh sách đồ án được phân công.
 3. Xem tiến độ và nhiệm vụ.
 4. Mở bài nộp để kiểm tra và chọn **Tải báo cáo** tại phiên bản cần xem.
-5. Gửi nhận xét và điểm nếu được áp dụng; điểm từ 0 đến 10, có thể nhập tối đa hai chữ số thập phân (ví dụ 0,25).
-6. Theo dõi các lần nộp lại.
+5. Gửi nhận xét và điểm nếu được áp dụng; mỗi giảng viên chỉ nhập một điểm cho mỗi đợt báo cáo. Điểm từ 0 đến 10, có thể nhập tối đa hai chữ số thập phân (ví dụ 0,25); có thể sửa điểm đã nhập. Khi điểm được cập nhật, nhóm nhận thông báo.
+6. Tạo đợt báo cáo cho nhóm được phân công và theo dõi các lần nộp lại.
 
 ## 6. Quản trị viên
 1. Vào **Tài khoản** để tạo tài khoản, tìm kiếm/lọc theo vai trò hoặc trạng thái, sửa thông tin và vai trò, khóa/mở khóa hoặc đặt lại mật khẩu. Khi tạo tài khoản sinh viên/trưởng nhóm, nhập mã sinh viên.
@@ -103,7 +103,7 @@ Dashboard hiện là phần tổng quan các chỉ số trên, không phải bá
    [Ảnh: quản lý đợt đồ án]
 2. Trong **Đề tài**, tìm kiếm và xem chi tiết; người đào tạo có thể tạo/cập nhật đề tài, đổi trạng thái và duyệt/từ chối đăng ký theo quyền hiện có.
    [Ảnh: quản lý đề tài và duyệt đăng ký]
-3. Trong **Báo cáo**, chọn **Tạo đợt báo cáo**, chọn nhóm, nhập thông tin và lưu. Có thể chọn một đợt để chỉnh sửa; sinh viên nộp báo cáo ở đợt đang mở và giảng viên nhận xét phiên bản đã nộp.
+3. Trong **Báo cáo**, người đào tạo có thể chỉnh sửa các đợt báo cáo đã tạo; giảng viên tạo đợt báo cáo cho nhóm được phân công. Sinh viên nộp báo cáo ở đợt đang mở và giảng viên nhận xét phiên bản đã nộp.
 4. Người đào tạo cũng có thể truy cập các luồng phân công, hội đồng và lịch bảo vệ hiện có qua các mục được hiển thị trong menu.
 
 ## 8. Chatbot

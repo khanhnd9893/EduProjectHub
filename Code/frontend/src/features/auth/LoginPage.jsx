@@ -97,7 +97,7 @@ function LoginPage() {
           </button>
           {isMockMode && (
             <small className="student-login__hint">
-              Mock: sv / sv2 / truongnhom · mật khẩu 123456
+              Mock: sv / sv2 · mật khẩu 123456
             </small>
           )}
           <p className="student-login__portal-link">

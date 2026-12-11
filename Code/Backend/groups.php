@@ -72,7 +72,12 @@ function textLength(string $value): int
 function readJsonBody(): array
 {
     $rawBody = file_get_contents('php://input');
-    $body = json_decode($rawBody, true);
+    $body = is_string($rawBody) && trim($rawBody) !== ''
+        ? json_decode($rawBody, true)
+        : $_POST;
+    if (!is_array($body) && is_array($_POST)) {
+        $body = $_POST;
+    }
     requireValue(is_array($body), 400, 'Nội dung yêu cầu phải là JSON hợp lệ.');
     return $body;
 }
@@ -99,7 +104,7 @@ function getGroup(PDO $pdo, int $groupId, bool $forUpdate = false): array
                 FROM student_groups WHERE id = ? FOR UPDATE';
     } else {
         $sql = 'SELECT sg.id, sg.group_code, sg.group_name, sg.description, sg.project_round_id,
-                       pr.round_name, sg.leader_user_id, leader.full_name AS leader_name,
+                       pr.round_code, pr.round_name, sg.leader_user_id, leader.full_name AS leader_name,
                        leader.student_code AS leader_student_code,
                        sg.created_by, creator.full_name AS creator_name,
                        creator.student_code AS creator_student_code,
@@ -129,9 +134,31 @@ function requireGroupManager(array $group, array $actor): void
     );
 }
 
+/** Chỉ cho phép đăng ký thành viên trong 2 ngày kể từ lúc tạo nhóm. */
+function requireGroupRegistrationOpen(PDO $pdo, array $group): void
+{
+    $isOpen = queryStatement(
+        $pdo,
+        'SELECT created_at > DATE_SUB(NOW(), INTERVAL 2 DAY)
+         FROM student_groups WHERE id = ?',
+        [(int) $group['id']]
+    )->fetchColumn();
+    requireValue(
+        $isOpen !== false && (int) $isOpen === 1,
+        409,
+        'Thời hạn đăng ký thành viên đã kết thúc (2 ngày kể từ khi tạo nhóm).'
+    );
+}
+
 /** Kiểm tra người gọi có quyền xem nhóm theo vai trò của họ. */
 function requireGroupViewer(PDO $pdo, array $group, array $actor): void
 {
+    requireValue(
+        $group['status'] !== 'dissolved' || $actor['role'] === 'admin',
+        404,
+        'Không tìm thấy nhóm.'
+    );
+
     if (apiCanViewAllData($actor) || $actor['role'] === 'lecturer') {
         return;
     }
@@ -163,6 +190,7 @@ function validateGroupText(array $body, string $field, int $maxLength, bool $req
         requireValue(!$required, 400, "Thiếu trường $field.");
         return null;
     }
+
 
     if ($field === 'description' && $body[$field] === null) {
         return null;
@@ -210,7 +238,12 @@ try {
             $pdo,
             "SELECT u.id, u.full_name, u.department, gl.group_id
              FROM users u
-             LEFT JOIN group_lecturers gl ON gl.lecturer_user_id = u.id
+             LEFT JOIN (
+                 SELECT gl.lecturer_user_id, gl.group_id
+                 FROM group_lecturers gl
+                 JOIN student_groups sg ON sg.id = gl.group_id
+                 WHERE sg.status <> 'dissolved'
+             ) gl ON gl.lecturer_user_id = u.id
              WHERE u.role = 'lecturer' AND u.account_status = 'active'
              ORDER BY u.full_name, u.id, gl.group_id"
         );
@@ -244,6 +277,10 @@ try {
         $scope = $_GET['scope'] ?? 'all';
         requireValue(in_array($scope, ['all', 'assigned'], true), 400, 'Phạm vi lọc nhóm không hợp lệ.');
 
+        if ($actor['role'] !== 'admin') {
+            $where[] = "sg.status <> 'dissolved'";
+        }
+
         if (apiIsStudentRole($actor)) {
             $where[] = '(sg.leader_user_id = ? OR EXISTS (
                 SELECT 1 FROM group_members gm_access
@@ -258,10 +295,6 @@ try {
                 SELECT 1 FROM group_lecturers gl_access
                 WHERE gl_access.group_id = sg.id
                   AND gl_access.lecturer_user_id = ?
-                  AND (
-                    SELECT COUNT(*) FROM group_lecturers gl_workload
-                    WHERE gl_workload.lecturer_user_id = gl_access.lecturer_user_id
-                  ) >= 2
             )';
             $params[] = $actor['id'];
         }
@@ -278,7 +311,7 @@ try {
         }
 
         $sql = 'SELECT sg.id, sg.group_code, sg.group_name, sg.description,
-                       sg.project_round_id, pr.round_name, sg.leader_user_id, sg.created_by,
+                       sg.project_round_id, pr.round_code, pr.round_name, sg.leader_user_id, sg.created_by,
                        leader.full_name AS leader_name,
                        leader.student_code AS leader_student_code,
                        creator.full_name AS creator_name,
@@ -393,6 +426,7 @@ try {
         $message = validateGroupText($body, 'message', 500, false);
         $group = getGroup($pdo, $groupId);
         requireValue(in_array($group['status'], ['forming', 'active'], true), 409, 'Nhóm không còn nhận thành viên.');
+        requireGroupRegistrationOpen($pdo, $group);
         requireValue((int) $group['leader_user_id'] !== (int) $actor['id'], 409, 'Bạn đã là trưởng nhóm.');
 
         $statement = queryStatement($pdo, "SELECT 1 FROM group_members
@@ -482,6 +516,7 @@ try {
         $group = getGroup($pdo, $groupId);
         requireGroupManager($group, $actor);
         requireValue(in_array($group['status'], ['forming', 'active'], true), 409, 'Nhóm không còn nhận thành viên.');
+        requireGroupRegistrationOpen($pdo, $group);
         $statement = queryStatement($pdo, "SELECT id FROM users
              WHERE id = ? AND role IN ('student', 'team_leader') AND account_status = 'active'", [$invitedUserId]);
         requireValue($statement->fetchColumn() !== false, 404, 'Không tìm thấy tài khoản sinh viên đang hoạt động.');
@@ -518,10 +553,12 @@ try {
              WHERE id = ? AND invited_user_id = ? FOR UPDATE', [$invitationId, $actor['id']]);
         $invitation = $statement->fetch();
         requireValue($invitation !== false, 404, 'Không tìm thấy lời mời nhóm.');
+        $group = getGroup($pdo, (int) $invitation['group_id']);
         requireValue($invitation['status'] === 'pending', 409, 'Lời mời này đã được phản hồi.');
         if ($status === 'accepted') {
             $group = getGroup($pdo, (int) $invitation['group_id'], true);
             requireValue(in_array($group['status'], ['forming', 'active'], true), 409, 'Nhóm không còn nhận thành viên.');
+            requireGroupRegistrationOpen($pdo, $group);
             $groupId = (int) $group['id'];
             $statement = queryStatement(
                 $pdo,
@@ -586,50 +623,109 @@ try {
         respond(200, ['message' => 'Đã phản hồi lời mời nhóm.']);
     }
 
-    if ($method === 'POST' && $action === 'assign_lecturer') {
+    if ($method === 'POST' && $action === 'assign_lecturers_random') {
         requireValue(apiIsTrainingManager($actor), 403, 'Chỉ người đào tạo mới được phân công giảng viên.');
 
-        $lecturerId = positiveId($body['lecturer_user_id'] ?? null, 'lecturer_user_id');
-        requireValue(
-            isset($body['group_ids'])
-                && is_array($body['group_ids'])
-                && array_is_list($body['group_ids']),
-            400,
-            'group_ids phải là danh sách ID nhóm.'
-        );
-        requireValue(count($body['group_ids']) >= 2, 400, 'Mỗi giảng viên phải được phân công ít nhất 2 nhóm.');
-
-        $groupIds = [];
-        foreach ($body['group_ids'] as $value) {
-            $groupIds[] = positiveId($value, 'group_ids');
-        }
-        $groupIds = array_values(array_unique($groupIds));
-        requireValue(count($groupIds) >= 2, 400, 'Cần ít nhất 2 nhóm khác nhau cho mỗi giảng viên.');
-
         $pdo->beginTransaction();
-        $statement = queryStatement($pdo, "SELECT id FROM users WHERE id = ? AND role = 'lecturer' AND account_status = 'active' FOR UPDATE", [$lecturerId]);
-        requireValue($statement->fetch() !== false, 404, 'Không tìm thấy tài khoản giảng viên đang hoạt động.');
+        $maximumGroupsPerLecturer = 3;
+        $lecturerStatement = queryStatement(
+            $pdo,
+            "SELECT id, full_name, department FROM users
+             WHERE role = 'lecturer' AND account_status = 'active'
+             ORDER BY id FOR UPDATE"
+        );
+        $lecturers = $lecturerStatement->fetchAll(PDO::FETCH_ASSOC);
+        $groupStatement = queryStatement(
+            $pdo,
+            "SELECT id FROM student_groups
+             WHERE status <> 'dissolved'
+             ORDER BY id FOR UPDATE"
+        );
+        $groupIds = array_map('intval', $groupStatement->fetchAll(PDO::FETCH_COLUMN));
 
-        $placeholders = implode(', ', array_fill(0, count($groupIds), '?'));
-        $statement = queryStatement($pdo, "SELECT id FROM student_groups WHERE id IN ($placeholders) ORDER BY id FOR UPDATE", $groupIds);
+        queryStatement($pdo, 'DELETE FROM group_lecturers');
+        if ($groupIds !== []) {
+            requireValue($lecturers !== [], 409, 'Chưa có giảng viên đang hoạt động để phân công.');
+        }
         requireValue(
-            count($statement->fetchAll(PDO::FETCH_COLUMN)) === count($groupIds),
-            400,
-            'Một hoặc nhiều nhóm không tồn tại.'
+            count($groupIds) <= count($lecturers) * $maximumGroupsPerLecturer,
+            409,
+            'Số nhóm hiện tại vượt quá khả năng phân công: mỗi giảng viên chỉ được phụ trách tối đa 3 nhóm.'
         );
 
-        $statement = queryStatement($pdo, 'DELETE FROM group_lecturers WHERE lecturer_user_id = ?', [$lecturerId]);
-        $statement = $pdo->prepare(
+        shuffle($lecturers);
+        shuffle($groupIds);
+        $assignments = [];
+        foreach ($lecturers as $lecturer) {
+            $lecturerId = (int) $lecturer['id'];
+            $assignments[$lecturerId] = [
+                'id' => $lecturerId,
+                'full_name' => $lecturer['full_name'],
+                'department' => $lecturer['department'],
+                'group_ids' => [],
+            ];
+        }
+
+        $lecturerIds = array_keys($assignments);
+        $insertStatement = $pdo->prepare(
             'INSERT INTO group_lecturers (group_id, lecturer_user_id, assigned_by)
              VALUES (?, ?, ?)'
         );
-        foreach ($groupIds as $assignedGroupId) {
-            $statement->execute([$assignedGroupId, $lecturerId, $actor['id']]);
+        foreach ($groupIds as $groupIndex => $groupId) {
+            $lecturerId = null;
+            for ($offset = 0; $offset < count($lecturerIds); $offset++) {
+                $candidateId = $lecturerIds[($groupIndex + $offset) % count($lecturerIds)];
+                if (count($assignments[$candidateId]['group_ids']) < $maximumGroupsPerLecturer) {
+                    $lecturerId = $candidateId;
+                    break;
+                }
+            }
+            requireValue($lecturerId !== null, 409, 'Không thể phân công do đã đạt giới hạn 3 nhóm cho mỗi giảng viên.');
+            $insertStatement->execute([$groupId, $lecturerId, $actor['id']]);
+            $assignments[$lecturerId]['group_ids'][] = $groupId;
         }
+
+        $notificationStatement = $pdo->prepare(
+            "INSERT INTO notifications
+                (user_id, type, title, body, entity_type, actor_user_id)
+             VALUES (?, 'lecturer_assignment', 'Bạn được phân công hướng dẫn nhóm', ?, 'lecturer_assignment', ?)"
+        );
+        foreach ($assignments as $lecturerId => $assignment) {
+            if ($assignment['group_ids'] === []) {
+                continue;
+            }
+
+            $placeholders = implode(',', array_fill(0, count($assignment['group_ids']), '?'));
+            $groupDetailsStatement = queryStatement(
+                $pdo,
+                "SELECT sg.group_code, sg.group_name,
+                        GROUP_CONCAT(DISTINCT pt.title ORDER BY pt.title SEPARATOR ', ') AS topic_titles
+                 FROM student_groups sg
+                 LEFT JOIN topic_registrations tr
+                   ON tr.group_id = sg.id AND tr.status = 'approved'
+                 LEFT JOIN project_topics pt ON pt.id = tr.topic_id
+                 WHERE sg.id IN ($placeholders)
+                 GROUP BY sg.id, sg.group_code, sg.group_name
+                 ORDER BY sg.group_name, sg.id",
+                $assignment['group_ids']
+            );
+            $groupDescriptions = [];
+            foreach ($groupDetailsStatement->fetchAll(PDO::FETCH_ASSOC) as $group) {
+                $topicTitles = $group['topic_titles'] ?: 'Chưa có đề tài được duyệt';
+                $groupDescriptions[] = $group['group_code'] . ' - '
+                    . $group['group_name'] . ': ' . $topicTitles;
+            }
+            $notificationStatement->execute([
+                $lecturerId,
+                implode('; ', $groupDescriptions),
+                (int) $actor['id'],
+            ]);
+        }
+
         $pdo->commit();
         respond(200, [
-            'message' => 'Cập nhật phân công giảng viên thành công.',
-            'data' => ['lecturer_user_id' => $lecturerId, 'group_ids' => $groupIds],
+            'message' => 'Phân công ngẫu nhiên giảng viên thành công.',
+            'data' => array_values($assignments),
         ]);
     }
 
@@ -639,11 +735,24 @@ try {
         $groupName = validateGroupText($body, 'group_name', 150, true);
         $description = validateGroupText($body, 'description', 65535, false);
         $roundId = positiveId($body['project_round_id'] ?? null, 'project_round_id');
+        $requestedRound = queryStatement(
+            $pdo,
+            "SELECT id FROM project_rounds
+             WHERE id = ? AND status IN ('open', 'in_progress')
+               AND (end_date IS NULL OR end_date > CURDATE())",
+            [$roundId]
+        )->fetchColumn();
+        requireValue(
+            $requestedRound !== false,
+            409,
+            'Đợt đồ án đã đóng đăng ký hoặc không còn mở. Vui lòng chọn đợt khác.'
+        );
+        $roundId = (int) $requestedRound;
 
         $pdo->beginTransaction();
         $statement = queryStatement(
             $pdo,
-            'SELECT role, account_status FROM users WHERE id = ? FOR UPDATE',
+            'SELECT role, account_status, full_name, student_code FROM users WHERE id = ? FOR UPDATE',
             [$actor['id']]
         );
         $creator = $statement->fetch(PDO::FETCH_ASSOC);
@@ -658,8 +767,20 @@ try {
             'Chỉ sinh viên mới được tạo nhóm.'
         );
 
-        $statement = queryStatement($pdo, "SELECT id FROM project_rounds WHERE id = ? AND status = 'open' FOR UPDATE", [$roundId]);
-        requireValue($statement->fetch() !== false, 409, 'Đợt đồ án không tồn tại hoặc chưa mở đăng ký.');
+        $statement = queryStatement(
+            $pdo,
+            "SELECT id, round_code, round_name, end_date
+             FROM project_rounds
+             WHERE id = ? AND status IN ('open', 'in_progress')
+               AND (end_date IS NULL OR end_date > CURDATE()) FOR UPDATE",
+            [$roundId]
+        );
+        $round = $statement->fetch(PDO::FETCH_ASSOC);
+        requireValue(
+            $round !== false,
+            409,
+            'Đợt đồ án đã đóng đăng ký hoặc không còn mở.'
+        );
 
         $statement = queryStatement($pdo, "SELECT sg.group_name
              FROM student_groups sg
@@ -687,19 +808,16 @@ try {
         $statement = queryStatement($pdo, 'SELECT 1 FROM student_groups WHERE project_round_id = ? AND group_code = ?', [$roundId, $groupCode]);
         requireValue($statement->fetchColumn() === false, 409, 'Mã nhóm đã được sử dụng trong đợt đồ án này.');
 
-        if ($creator['role'] === 'student') {
-            queryStatement(
-                $pdo,
-                "UPDATE users SET role = 'team_leader' WHERE id = ? AND role = 'student'",
-                [$actor['id']]
-            );
-        }
+        queryStatement(
+            $pdo,
+            "UPDATE users SET role = 'team_leader' WHERE id = ? AND role = 'student'",
+            [$actor['id']]
+        );
 
         $statement = queryStatement($pdo, "INSERT INTO student_groups
                 (group_code, group_name, description, project_round_id, leader_user_id, created_by)
              VALUES (?, ?, ?, ?, ?, ?)", [$groupCode, $groupName, $description, $roundId, $actor['id'], $actor['id']]);
         $groupId = (int) $pdo->lastInsertId();
-
         $pdo->commit();
         respond(201, ['message' => 'Tạo nhóm thành công.', 'data' => ['id' => $groupId]]);
     }
@@ -732,6 +850,7 @@ try {
         $group = getGroup($pdo, $groupId, true);
         requireGroupManager($group, $actor);
         requireValue(in_array($group['status'], ['forming', 'active'], true), 409, 'Nhóm không còn nhận thành viên.');
+        requireGroupRegistrationOpen($pdo, $group);
 
         $statement = queryStatement($pdo, 'SELECT pr.max_members,
                     (SELECT COUNT(*) FROM group_members gm
@@ -813,10 +932,11 @@ try {
         $statement = queryStatement($pdo, "UPDATE group_members SET member_role = 'member'
              WHERE group_id = ? AND user_id = ? AND member_role = 'leader' AND status = 'active'", [$groupId, $group['leader_user_id']]);
         $statement = queryStatement($pdo, "UPDATE student_groups SET leader_user_id = ? WHERE id = ?", [$newLeaderId, $groupId]);
-        $statement = queryStatement($pdo, "UPDATE users SET role = 'team_leader' WHERE id = ? AND role = 'student' AND account_status = 'active'", [$newLeaderId]);
+        queryStatement($pdo, "UPDATE users SET role = 'team_leader'
+             WHERE id = ? AND role = 'student' AND account_status = 'active'", [$newLeaderId]);
         $statement = queryStatement($pdo, "SELECT 1 FROM student_groups WHERE leader_user_id = ? AND status IN ('forming', 'active') LIMIT 1", [$group['leader_user_id']]);
         if ($statement->fetchColumn() === false) {
-            $statement = queryStatement($pdo, "UPDATE users SET role = 'student'
+            queryStatement($pdo, "UPDATE users SET role = 'student'
                  WHERE id = ? AND role = 'team_leader' AND account_status = 'active'", [$group['leader_user_id']]);
         }
         $pdo->commit();
@@ -844,7 +964,7 @@ try {
 
         $statement = queryStatement($pdo, "SELECT 1 FROM student_groups WHERE leader_user_id = ? AND status IN ('forming', 'active') LIMIT 1", [(int) $actor['id']]);
         if ($statement->fetchColumn() === false) {
-            $statement = queryStatement($pdo, "UPDATE users SET role = 'student'
+            queryStatement($pdo, "UPDATE users SET role = 'student'
                  WHERE id = ? AND role = 'team_leader' AND account_status = 'active'", [(int) $actor['id']]);
         }
         $pdo->commit();
@@ -882,19 +1002,19 @@ try {
         requireGroupManager($group, $actor);
         requireValue(in_array($group['status'], ['forming', 'active'], true), 409, 'Chỉ nhóm đang thành lập hoặc hoạt động mới có thể giải tán.');
 
-        $statement = queryStatement($pdo, "UPDATE student_groups SET status = 'dissolved', dissolved_at = CURRENT_TIMESTAMP
-             WHERE id = ?", [$groupId]);
-        $statement = queryStatement($pdo, "UPDATE group_members SET status = 'removed', left_at = CURRENT_TIMESTAMP
-             WHERE group_id = ? AND status = 'active'", [$groupId]);
-        $statement = queryStatement($pdo, "UPDATE group_invitations SET status = 'cancelled', responded_at = CURRENT_TIMESTAMP
-             WHERE group_id = ? AND status = 'pending'", [$groupId]);
-        $statement = queryStatement($pdo, "UPDATE group_requests SET status = 'cancelled', reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP
-             WHERE group_id = ? AND status = 'pending'", [$actor['id'], $groupId]);
-        $statement = queryStatement($pdo, "UPDATE users SET role = 'student'
-             WHERE id = ? AND role = 'team_leader' AND account_status = 'active'",
-            [(int) $group['leader_user_id']]);
+        queryStatement($pdo, "UPDATE users SET role = 'student'
+             WHERE id = ? AND role = 'team_leader' AND account_status = 'active'
+               AND NOT EXISTS (
+                   SELECT 1 FROM student_groups other_group
+                   WHERE other_group.leader_user_id = users.id
+                     AND other_group.id <> ?
+                     AND other_group.status IN ('forming', 'active')
+               )",
+            [(int) $group['leader_user_id'], $groupId]);
+        $statement = queryStatement($pdo, 'DELETE FROM student_groups WHERE id = ?', [$groupId]);
+        requireValue($statement->rowCount() === 1, 409, 'Không thể xóa nhóm khỏi cơ sở dữ liệu.');
         $pdo->commit();
-        respond(200, ['message' => 'Giải tán nhóm thành công.']);
+        respond(200, ['message' => 'Đã xóa nhóm và dữ liệu liên quan khỏi cơ sở dữ liệu.']);
     }
 
     throw new ApiException(404, 'Không tìm thấy thao tác API.');
@@ -925,6 +1045,7 @@ try {
             'Khong the roi hoac ha quyen truong nhom truoc khi chuyen quyen' => 'Không thể rời hoặc hạ quyền trưởng nhóm trước khi chuyển quyền cho thành viên khác.',
             'Khong the xoa thanh vien dang la truong nhom' => 'Không thể xóa thành viên đang là trưởng nhóm. Hãy chuyển quyền trưởng nhóm trước.',
             'Truong nhom phai la thanh vien dang hoat dong' => 'Trưởng nhóm phải là thành viên đang hoạt động.',
+            'Moi giang vien chi duoc phan cong toi da 3 nhom' => 'Mỗi giảng viên chỉ được phân công tối đa 3 nhóm.',
         ];
         $triggerMessage = $exception->errorInfo[2] ?? '';
         respond(409, [

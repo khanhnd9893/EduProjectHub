@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS project_topics (
     description TEXT NULL,
     supervisor_user_id BIGINT UNSIGNED NULL,
     max_groups SMALLINT UNSIGNED NOT NULL DEFAULT 1,
-    status ENUM('draft', 'open', 'closed') NOT NULL DEFAULT 'draft',
+    status ENUM('draft', 'open', 'closed', 'deleted') NOT NULL DEFAULT 'draft',
     created_by BIGINT UNSIGNED NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -44,6 +44,46 @@ CREATE TABLE IF NOT EXISTS topic_registrations (
     CONSTRAINT fk_topic_registrations_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS topic_suggestions (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    project_round_id BIGINT UNSIGNED NOT NULL,
+    group_id BIGINT UNSIGNED NOT NULL,
+    suggested_by BIGINT UNSIGNED NOT NULL,
+    topic_code VARCHAR(30) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    description TEXT NULL,
+    status ENUM('pending', 'accepted', 'rejected') NOT NULL DEFAULT 'pending',
+    review_note VARCHAR(1000) NULL,
+    reviewed_by BIGINT UNSIGNED NULL,
+    created_topic_id BIGINT UNSIGNED NULL,
+    reviewed_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_topic_suggestions_round_status (project_round_id, status, created_at),
+    KEY idx_topic_suggestions_group_status (group_id, status),
+    CONSTRAINT fk_topic_suggestions_round FOREIGN KEY (project_round_id) REFERENCES project_rounds(id) ON DELETE CASCADE,
+    CONSTRAINT fk_topic_suggestions_group FOREIGN KEY (group_id) REFERENCES student_groups(id) ON DELETE CASCADE,
+    CONSTRAINT fk_topic_suggestions_user FOREIGN KEY (suggested_by) REFERENCES users(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_topic_suggestions_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_topic_suggestions_topic FOREIGN KEY (created_topic_id) REFERENCES project_topics(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT UNSIGNED NOT NULL,
+    type VARCHAR(50) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    body TEXT NULL,
+    entity_type VARCHAR(50) NULL,
+    entity_id BIGINT UNSIGNED NULL,
+    actor_user_id BIGINT UNSIGNED NULL,
+    is_read TINYINT(1) NOT NULL DEFAULT 0,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_notifications_user_read_created (user_id, is_read, created_at),
+    CONSTRAINT fk_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_notifications_actor FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Dữ liệu mẫu đề tài
 INSERT INTO project_topics (project_round_id, topic_code, title, description, supervisor_user_id, max_groups, status, created_by)
 VALUES
@@ -57,3 +97,87 @@ INSERT INTO topic_registrations (topic_id, group_id, registered_by, status, note
 VALUES
 (1, 1, 4, 'approved', 'Nhóm mong muốn được thầy hướng dẫn đề tài này.', 3, NOW())
 ON DUPLICATE KEY UPDATE note = VALUES(note);
+
+DELIMITER $$
+
+DROP TRIGGER IF EXISTS trg_tasks_notify_insert$$
+CREATE TRIGGER trg_tasks_notify_insert
+AFTER INSERT ON tasks
+FOR EACH ROW
+BEGIN
+    IF NEW.assigned_to IS NOT NULL AND NEW.assigned_to <> NEW.created_by THEN
+        INSERT INTO notifications (user_id, type, title, body, entity_type, entity_id, actor_user_id)
+        VALUES (NEW.assigned_to, 'task_assigned', 'Bạn được giao nhiệm vụ',
+                NEW.title, 'task', NEW.id, NEW.created_by);
+    END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_tasks_notify_update$$
+CREATE TRIGGER trg_tasks_notify_update
+AFTER UPDATE ON tasks
+FOR EACH ROW
+BEGIN
+    IF NEW.status <> OLD.status AND NEW.created_by <> COALESCE(NEW.assigned_to, 0) THEN
+        INSERT INTO notifications (user_id, type, title, body, entity_type, entity_id, actor_user_id)
+        VALUES (NEW.created_by, 'task_updated', 'Nhiệm vụ được cập nhật',
+                CONCAT(NEW.title, ': ', NEW.status), 'task', NEW.id, NEW.assigned_to);
+    END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_report_feedback_notify_insert$$
+DROP TRIGGER IF EXISTS trg_report_feedback_score_notify_update$$
+DROP TRIGGER IF EXISTS trg_report_feedback_replies_notify_insert$$
+CREATE TRIGGER trg_report_feedback_notify_insert
+AFTER INSERT ON report_feedback
+FOR EACH ROW
+BEGIN
+    INSERT INTO notifications (user_id, type, title, body, entity_type, entity_id, actor_user_id)
+    SELECT gm.user_id, 'report_feedback',
+           IF(NEW.score IS NULL, 'Báo cáo có nhận xét mới', 'Báo cáo có điểm mới'),
+           CONCAT(
+               NEW.content,
+               IF(NEW.score IS NULL, '', CONCAT(' · Điểm: ', CAST(NEW.score AS CHAR), '/10'))
+           ),
+           'report_version', NEW.report_version_id, NEW.lecturer_user_id
+    FROM report_versions rv
+    JOIN reports r ON r.id = rv.report_id
+    JOIN group_members gm ON gm.group_id = r.group_id AND gm.status = 'active'
+    WHERE rv.id = NEW.report_version_id
+      AND gm.user_id <> NEW.lecturer_user_id;
+END$$
+
+CREATE TRIGGER trg_report_feedback_score_notify_update
+AFTER UPDATE ON report_feedback
+FOR EACH ROW
+BEGIN
+    IF NEW.score IS NOT NULL AND NOT (NEW.score <=> OLD.score) THEN
+        INSERT INTO notifications (user_id, type, title, body, entity_type, entity_id, actor_user_id)
+        SELECT gm.user_id, 'report_feedback', 'Điểm báo cáo được cập nhật',
+               CONCAT('Điểm mới: ', CAST(NEW.score AS CHAR), '/10'),
+               'report_version', NEW.report_version_id, NEW.lecturer_user_id
+        FROM report_versions rv
+        JOIN reports r ON r.id = rv.report_id
+        JOIN group_members gm ON gm.group_id = r.group_id AND gm.status = 'active'
+        WHERE rv.id = NEW.report_version_id
+          AND gm.user_id <> NEW.lecturer_user_id;
+    END IF;
+END$$
+
+CREATE TRIGGER trg_report_feedback_replies_notify_insert
+AFTER INSERT ON report_feedback_replies
+FOR EACH ROW
+BEGIN
+    INSERT INTO notifications (user_id, type, title, body, entity_type, entity_id, actor_user_id)
+    SELECT rf.lecturer_user_id, 'report_feedback_reply', 'Sinh viên phản hồi nhận xét báo cáo',
+           CONCAT(student.full_name, ' trong nhóm ', g.group_name, ' đã phản hồi: ', NEW.content),
+           'report_feedback', NEW.feedback_id, NEW.student_user_id
+    FROM report_feedback rf
+    JOIN report_versions rv ON rv.id = rf.report_version_id
+    JOIN reports r ON r.id = rv.report_id
+    JOIN student_groups g ON g.id = r.group_id
+    JOIN users student ON student.id = NEW.student_user_id
+    WHERE rf.id = NEW.feedback_id
+      AND rf.lecturer_user_id <> NEW.student_user_id;
+END$$
+
+DELIMITER ;

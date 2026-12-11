@@ -19,6 +19,14 @@ import {
 
 const useMock = isMockMode
 
+function hasOpenGroupRegistration(team) {
+  const createdAt = Date.parse(team.createdAt)
+  return (
+    Number.isFinite(createdAt) &&
+    Date.now() < createdAt + 2 * 24 * 60 * 60 * 1000
+  )
+}
+
 function mapTeam(team) {
   return {
     id: Number(team.id),
@@ -179,6 +187,9 @@ const teamApi = {
             if (roundId !== undefined && team.projectRoundId !== Number(roundId)) {
               return false
             }
+            if (team.status === 'dissolved' && currentUser.role !== 'ADMIN') {
+              return false
+            }
             if (status !== undefined && team.status !== status) {
               return false
             }
@@ -255,47 +266,62 @@ const teamApi = {
     }))
   },
 
-  async assignLecturer(lecturerId, groupIds) {
-    const normalizedGroupIds = [...new Set(groupIds.map(Number))]
-    if (normalizedGroupIds.length < 2) {
-      throw new Error('Mỗi giảng viên phải được phân công ít nhất 2 nhóm.')
-    }
-
+  async assignLecturersRandomly() {
     if (useMock) {
       if (getMockUser().role !== 'TRAINING_MANAGER') {
         throw new Error('Chỉ người đào tạo mới được phân công giảng viên.')
       }
-      if (Number(lecturerId) !== 2) {
-        throw new Error('Không tìm thấy tài khoản giảng viên đang hoạt động.')
+      const lecturers = await teamApi.listLecturerAssignments()
+      const groupIds = mockTeams
+        .filter((team) => team.status !== 'dissolved')
+        .map((team) => team.id)
+      if (groupIds.length && lecturers.length === 0) {
+        throw new Error('Chưa có giảng viên đang hoạt động để phân công.')
       }
-      if (normalizedGroupIds.some((groupId) => !mockTeams.some((team) => team.id === groupId))) {
-        throw new Error('Một hoặc nhiều nhóm không tồn tại.')
+      if (groupIds.length > lecturers.length * 3) {
+        throw new Error('Số nhóm hiện tại vượt quá khả năng phân công: mỗi giảng viên chỉ được phụ trách tối đa 3 nhóm.')
       }
 
-      const assignment = mockLecturerAssignments.find(
-        (entry) => entry.lecturerUserId === Number(lecturerId),
+      const shuffledGroups = [...groupIds]
+      for (let index = shuffledGroups.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(Math.random() * (index + 1))
+        const groupId = shuffledGroups[index]
+        shuffledGroups[index] = shuffledGroups[swapIndex]
+        shuffledGroups[swapIndex] = groupId
+      }
+      const assignments = lecturers.map((lecturer) => ({
+        ...lecturer,
+        groupIds: [],
+      }))
+      shuffledGroups.forEach((groupId, groupIndex) => {
+        for (let offset = 0; offset < assignments.length; offset += 1) {
+          const assignmentIndex = (groupIndex + offset) % assignments.length
+          if (assignments[assignmentIndex].groupIds.length < 3) {
+            assignments[assignmentIndex].groupIds.push(groupId)
+            break
+          }
+        }
+      })
+      mockLecturerAssignments.splice(
+        0,
+        mockLecturerAssignments.length,
+        ...assignments.map(({ id, groupIds: assignedGroupIds }) => ({
+          lecturerUserId: id,
+          groupIds: assignedGroupIds,
+        })),
       )
-      if (assignment) {
-        assignment.groupIds = normalizedGroupIds
-      } else {
-        mockLecturerAssignments.push({
-          lecturerUserId: Number(lecturerId),
-          groupIds: normalizedGroupIds,
-        })
-      }
-      return mockResolve({ lecturerId: Number(lecturerId), groupIds: normalizedGroupIds })
+      return assignments
     }
 
-    const assignment = await unwrap(
-      apiClient.post('/groups.php?action=assign_lecturer', {
-        lecturer_user_id: lecturerId,
-        group_ids: normalizedGroupIds,
-      }),
+    const assignments = await unwrap(
+      apiClient.post('/groups.php?action=assign_lecturers_random', {}),
     )
-    return {
-      lecturerId: Number(assignment.lecturer_user_id),
-      groupIds: assignment.group_ids.map(Number),
-    }
+    return assignments.map((lecturer) => ({
+      id: Number(lecturer.id),
+      fullName: lecturer.full_name,
+      department: lecturer.department,
+      groupIds: lecturer.group_ids.map(Number),
+    }))
   },
 
   async getTeam(teamId) {
@@ -364,7 +390,6 @@ const teamApi = {
     if (projectRoundId === undefined) {
       throw new Error('projectRoundId là bắt buộc khi tạo nhóm bằng backend PHP.')
     }
-
     const result = await unwrap(
       apiClient.post('/groups.php?action=create', {
         group_code: groupCode,
@@ -427,6 +452,9 @@ const teamApi = {
       const currentUser = getMockUser()
       if (!isStudentRole(currentUser.role) || currentUser.id !== team.leaderUserId) {
         throw new Error('Chỉ trưởng nhóm của nhóm này mới được thêm thành viên.')
+      }
+      if (!hasOpenGroupRegistration(team)) {
+        throw new Error('Thời hạn đăng ký thành viên đã kết thúc (2 ngày kể từ khi tạo nhóm).')
       }
       const student = mockStudents.find((entry) => entry.id === Number(userId))
       if (!student) {
@@ -523,28 +551,35 @@ const teamApi = {
       if (!['forming', 'active'].includes(team.status)) {
         throw new Error('Chỉ nhóm đang thành lập hoặc hoạt động mới có thể xóa.')
       }
-      team.status = 'dissolved'
-      team.dissolvedAt = nowIso()
-      team.updatedAt = nowIso()
-      mockMembers.forEach((member) => {
-        if (member.groupId === team.id && member.status === 'active') {
-          member.status = 'removed'
-          member.leftAt = nowIso()
+      const leaderHasOtherActiveTeam = mockTeams.some(
+        (entry) =>
+          entry.id !== team.id &&
+          entry.leaderUserId === team.leaderUserId &&
+          ['forming', 'active'].includes(entry.status),
+      )
+      if (
+        !leaderHasOtherActiveTeam &&
+        currentUser.id === team.leaderUserId &&
+        currentUser.role === 'TEAM_LEADER'
+      ) {
+        currentUser.role = 'STUDENT'
+        localStorage.setItem('user', JSON.stringify(currentUser))
+      }
+
+      mockTeams.splice(mockTeams.indexOf(team), 1)
+      for (const collection of [mockMembers, mockRequests, mockInvitations]) {
+        for (let index = collection.length - 1; index >= 0; index -= 1) {
+          if (collection[index].groupId === team.id) {
+            collection.splice(index, 1)
+          }
         }
+      }
+      mockLecturerAssignments.forEach((assignment) => {
+        assignment.groupIds = assignment.groupIds.filter(
+          (groupId) => groupId !== team.id,
+        )
       })
-      mockRequests.forEach((request) => {
-        if (request.groupId === team.id && request.status === 'pending') {
-          request.status = 'cancelled'
-          request.reviewedAt = nowIso()
-        }
-      })
-      mockInvitations.forEach((invitation) => {
-        if (invitation.groupId === team.id && invitation.status === 'pending') {
-          invitation.status = 'cancelled'
-          invitation.respondedAt = nowIso()
-        }
-      })
-      return mockResolve(team)
+      return mockResolve({ id: team.id })
     }
 
     return unwrap(
@@ -579,6 +614,9 @@ const teamApi = {
       }
       if (!['forming', 'active'].includes(team.status)) {
         throw new Error('Nhóm không còn nhận thành viên.')
+      }
+      if (!hasOpenGroupRegistration(team)) {
+        throw new Error('Thời hạn đăng ký thành viên đã kết thúc (2 ngày kể từ khi tạo nhóm).')
       }
       assertCanAddMockMember(teamId, user.id)
       if (
@@ -726,6 +764,9 @@ const teamApi = {
       if (!isStudentRole(user.role) || user.id !== team.leaderUserId) {
         throw new Error('Chỉ trưởng nhóm của nhóm này mới được mời thành viên.')
       }
+      if (!hasOpenGroupRegistration(team)) {
+        throw new Error('Thời hạn đăng ký thành viên đã kết thúc (2 ngày kể từ khi tạo nhóm).')
+      }
       assertCanAddMockMember(teamId, invitedUserId)
       if (
         mockInvitations.some(
@@ -789,6 +830,10 @@ const teamApi = {
         throw new Error('Trạng thái phản hồi lời mời không hợp lệ.')
       }
       if (status === 'accepted') {
+        const team = findMockTeam(invitation.groupId)
+        if (!hasOpenGroupRegistration(team)) {
+          throw new Error('Thời hạn đăng ký thành viên đã kết thúc (2 ngày kể từ khi tạo nhóm).')
+        }
         assertCanAddMockMember(invitation.groupId, user.id)
         addMockMember(invitation.groupId, user.id, user.fullName)
       }

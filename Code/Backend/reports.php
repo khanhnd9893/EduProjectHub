@@ -84,13 +84,23 @@ function reportDeadline($value): ?string
     return $date->format('Y-m-d H:i:s');
 }
 
-/** Chỉ người đào tạo được tạo hoặc chỉnh sửa đợt báo cáo. */
+/** Chỉ người đào tạo được chỉnh sửa đợt báo cáo. */
 function reportRequireManager(array $actor): void
 {
     apiRequireRole(
         $actor,
         ['training_manager'],
-        'Chỉ người đào tạo mới được quản lý đợt báo cáo.'
+        'Chỉ người đào tạo mới được chỉnh sửa đợt báo cáo.'
+    );
+}
+
+/** Chỉ giảng viên được tạo đợt báo cáo cho nhóm được phân công. */
+function reportRequireLecturer(array $actor): void
+{
+    apiRequireRole(
+        $actor,
+        ['lecturer'],
+        'Chỉ giảng viên mới được tạo đợt báo cáo.'
     );
 }
 
@@ -115,25 +125,30 @@ try {
                 FROM reports r
                 JOIN student_groups g ON g.id = r.group_id';
         $params = [];
+        $conditions = [];
         if (apiIsStudentRole($actor)) {
-            $sql .= " WHERE (g.leader_user_id = ? OR EXISTS (
+            $conditions[] = "(g.leader_user_id = ? OR EXISTS (
                 SELECT 1 FROM group_members gm
                 WHERE gm.group_id = g.id AND gm.user_id = ? AND gm.status = 'active'
             ))";
             $params = [$actor['id'], $actor['id']];
         } elseif ($actor['role'] === 'lecturer') {
-            $sql .= ' WHERE EXISTS (
+            $conditions[] = 'EXISTS (
                 SELECT 1 FROM group_lecturers gl
                 WHERE gl.group_id = g.id AND gl.lecturer_user_id = ?
-                  AND (SELECT COUNT(*) FROM group_lecturers workload
-                       WHERE workload.lecturer_user_id = gl.lecturer_user_id) >= 2
             )';
             $params = [$actor['id']];
         }
+        if ($actor['role'] !== 'admin') {
+            $conditions[] = "g.status <> 'dissolved'";
+        }
         if (isset($_GET['group_id'])) {
             $groupId = reportId($_GET['group_id']);
-            $sql .= $params === [] ? ' WHERE r.group_id = ?' : ' AND r.group_id = ?';
+            $conditions[] = 'r.group_id = ?';
             $params[] = $groupId;
+        }
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
         }
         $sql .= ' ORDER BY r.deadline IS NULL, r.deadline, r.id DESC';
         $statement = $pdo->prepare($sql);
@@ -368,7 +383,7 @@ try {
     if ($method === 'POST' && $action === 'create') {
         $body = apiReadJsonBody();
         apiRequireCsrf($body);
-        reportRequireManager($actor);
+        reportRequireLecturer($actor);
         $groupId = reportId($body['group_id'] ?? null, 'group_id');
         $group = reportCanAccess($pdo, $groupId, $actor);
         apiRequire($group['status'] !== 'dissolved', 409, 'Nhóm đã giải thể, không thể tạo đợt báo cáo.');
@@ -387,8 +402,32 @@ try {
             'INSERT INTO reports (group_id, title, report_type, description, deadline, status, created_by)
              VALUES (?, ?, ?, ?, ?, ?, ?)'
         );
+        $pdo->beginTransaction();
         $statement->execute([$groupId, $title, $reportType, $description, $deadline, $status, $actor['id']]);
-        apiRespond(201, ['data' => ['id' => (int) $pdo->lastInsertId()]]);
+        $reportId = (int) $pdo->lastInsertId();
+        $statement = $pdo->prepare(
+            "INSERT INTO notifications
+                (user_id, type, title, body, entity_type, entity_id, actor_user_id)
+             SELECT recipients.id, 'report_assigned', 'Bạn được giao báo cáo',
+                    ?, 'report', ?, ?
+             FROM users recipients
+             WHERE recipients.id = ?
+                OR EXISTS (
+                    SELECT 1 FROM group_members gm
+                    WHERE gm.group_id = ?
+                      AND gm.user_id = recipients.id
+                      AND gm.status = 'active'
+                )"
+        );
+        $statement->execute([
+            $title,
+            $reportId,
+            (int) $actor['id'],
+            (int) $group['leader_user_id'],
+            $groupId,
+        ]);
+        $pdo->commit();
+        apiRespond(201, ['data' => ['id' => $reportId]]);
     }
 
     if ($method === 'PATCH' && $action === 'update') {
@@ -456,7 +495,7 @@ try {
             'Điểm phải nằm trong khoảng từ 0 đến 10.'
         );
         $statement = $pdo->prepare(
-            'SELECT r.group_id
+            'SELECT r.id AS report_id, r.group_id
              FROM report_versions rv
              JOIN reports r ON r.id = rv.report_id
              WHERE rv.id = ?'
@@ -465,12 +504,106 @@ try {
         $reportVersion = $statement->fetch(PDO::FETCH_ASSOC);
         apiRequire($reportVersion !== false, 404, 'Không tìm thấy phiên bản báo cáo.');
         reportCanAccess($pdo, (int) $reportVersion['group_id'], $actor);
+
+        $reportId = (int) $reportVersion['report_id'];
+        $pdo->beginTransaction();
+        $reportLock = $pdo->prepare('SELECT id FROM reports WHERE id = ? FOR UPDATE');
+        $reportLock->execute([$reportId]);
+        apiRequire($reportLock->fetchColumn() !== false, 404, 'Không tìm thấy đợt báo cáo.');
+        if ($score !== null) {
+            $existingScore = $pdo->prepare(
+                "SELECT rf.id
+                 FROM report_feedback rf
+                 JOIN report_versions rv ON rv.id = rf.report_version_id
+                 WHERE rv.report_id = ? AND rf.lecturer_user_id = ? AND rf.score IS NOT NULL
+                 LIMIT 1"
+            );
+            $existingScore->execute([$reportId, (int) $actor['id']]);
+            apiRequire(
+                $existingScore->fetchColumn() === false,
+                409,
+                'Bạn đã nhập điểm cho đợt báo cáo này. Hãy sửa điểm đã nhập thay vì nhập điểm mới.'
+            );
+        }
+
         $statement = $pdo->prepare(
             'INSERT INTO report_feedback (report_version_id, lecturer_user_id, content, score)
              VALUES (?, ?, ?, ?)'
         );
         $statement->execute([$versionId, $actor['id'], $content, $score === null ? null : (float) $score]);
+        $pdo->commit();
         apiRespond(201, ['data' => ['id' => (int) $pdo->lastInsertId()]]);
+    }
+
+    if ($method === 'PATCH' && $action === 'update_feedback_score') {
+        $body = apiReadJsonBody();
+        apiRequireCsrf($body);
+        apiRequireRole($actor, ['lecturer'], 'Chỉ giảng viên mới được sửa điểm báo cáo.');
+        $feedbackId = reportId($body['feedback_id'] ?? null, 'feedback_id');
+        $score = $body['score'] ?? null;
+        apiRequire(
+            is_numeric($score) && (float) $score >= 0 && (float) $score <= 10,
+            400,
+            'Điểm phải nằm trong khoảng từ 0 đến 10.'
+        );
+
+        $statement = $pdo->prepare(
+            'SELECT rf.lecturer_user_id, rf.score AS current_score,
+                    r.id AS report_id, r.group_id
+             FROM report_feedback rf
+             JOIN report_versions rv ON rv.id = rf.report_version_id
+             JOIN reports r ON r.id = rv.report_id
+             WHERE rf.id = ?'
+        );
+        $statement->execute([$feedbackId]);
+        $feedback = $statement->fetch(PDO::FETCH_ASSOC);
+        apiRequire($feedback !== false, 404, 'Không tìm thấy nhận xét.');
+        apiRequire(
+            (int) $feedback['lecturer_user_id'] === (int) $actor['id'],
+            403,
+            'Chỉ giảng viên đã gửi nhận xét mới được sửa điểm.'
+        );
+        reportCanAccess($pdo, (int) $feedback['group_id'], $actor);
+
+        $reportId = (int) $feedback['report_id'];
+        $pdo->beginTransaction();
+        $reportLock = $pdo->prepare('SELECT id FROM reports WHERE id = ? FOR UPDATE');
+        $reportLock->execute([$reportId]);
+        apiRequire($reportLock->fetchColumn() !== false, 404, 'Không tìm thấy đợt báo cáo.');
+        $feedbackLock = $pdo->prepare(
+            'SELECT score, lecturer_user_id FROM report_feedback WHERE id = ? FOR UPDATE'
+        );
+        $feedbackLock->execute([$feedbackId]);
+        $lockedFeedback = $feedbackLock->fetch(PDO::FETCH_ASSOC);
+        apiRequire($lockedFeedback !== false, 404, 'Không tìm thấy nhận xét.');
+        apiRequire(
+            (int) $lockedFeedback['lecturer_user_id'] === (int) $actor['id'],
+            403,
+            'Chỉ giảng viên đã gửi nhận xét mới được sửa điểm.'
+        );
+        if ($lockedFeedback['score'] === null) {
+            $existingScore = $pdo->prepare(
+                "SELECT rf.id
+                 FROM report_feedback rf
+                 JOIN report_versions rv ON rv.id = rf.report_version_id
+                 WHERE rv.report_id = ? AND rf.lecturer_user_id = ?
+                   AND rf.score IS NOT NULL AND rf.id <> ?
+                 LIMIT 1"
+            );
+            $existingScore->execute([$reportId, (int) $actor['id'], $feedbackId]);
+            apiRequire(
+                $existingScore->fetchColumn() === false,
+                409,
+                'Bạn đã nhập điểm cho đợt báo cáo này. Hãy sửa điểm đã nhập thay vì nhập điểm mới.'
+            );
+        }
+
+        $statement = $pdo->prepare(
+            'UPDATE report_feedback SET score = ? WHERE id = ? AND lecturer_user_id = ?'
+        );
+        $statement->execute([(float) $score, $feedbackId, (int) $actor['id']]);
+        $pdo->commit();
+        apiRespond(200, ['message' => 'Đã cập nhật điểm báo cáo.']);
     }
 
     if ($method === 'POST' && $action === 'reply_feedback') {
@@ -524,8 +657,9 @@ try {
                 JOIN student_groups g ON g.id = fg.group_id
                 JOIN users u ON u.id = fg.student_user_id';
         $params = [];
+        $conditions = [];
         if (apiIsStudentRole($actor)) {
-            $sql .= " WHERE fg.student_user_id = ? AND fg.status = 'published'
+            $conditions[] = "fg.student_user_id = ? AND fg.status = 'published'
                       AND EXISTS (
                           SELECT 1 FROM group_members gm
                           WHERE gm.group_id = fg.group_id AND gm.user_id = fg.student_user_id
@@ -533,18 +667,22 @@ try {
                       )";
             $params[] = $actor['id'];
         } elseif ($actor['role'] === 'lecturer') {
-            $sql .= " WHERE fg.status = 'published' AND EXISTS (
+            $conditions[] = "fg.status = 'published' AND EXISTS (
                 SELECT 1 FROM group_lecturers gl
                 WHERE gl.group_id = fg.group_id AND gl.lecturer_user_id = ?
-                  AND (SELECT COUNT(*) FROM group_lecturers workload
-                       WHERE workload.lecturer_user_id = gl.lecturer_user_id) >= 2
             )";
             $params[] = $actor['id'];
         }
+        if ($actor['role'] !== 'admin') {
+            $conditions[] = "g.status <> 'dissolved'";
+        }
         if (isset($_GET['group_id'])) {
             $groupId = reportId($_GET['group_id']);
-            $sql .= $params === [] ? ' WHERE fg.group_id = ?' : ' AND fg.group_id = ?';
+            $conditions[] = 'fg.group_id = ?';
             $params[] = $groupId;
+        }
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
         }
         $sql .= ' ORDER BY g.group_name, u.full_name';
         $statement = $pdo->prepare($sql);

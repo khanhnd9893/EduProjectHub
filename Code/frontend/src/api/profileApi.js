@@ -43,7 +43,7 @@ const profileApi = {
     return getProfile(data)
   },
 
-  async updateProfile(values) {
+  async updateProfile(values, avatarFile = null) {
     validateProfile(values)
 
     if (isMockMode) {
@@ -51,6 +51,7 @@ const profileApi = {
       const profile = {
         ...getProfile(user),
         ...values,
+        avatarUrl: avatarFile ? URL.createObjectURL(avatarFile) : values.avatarUrl || '',
         fullName: values.fullName.trim(),
         email: values.email.trim(),
         phone: values.phone?.trim() || '',
@@ -66,7 +67,18 @@ const profileApi = {
       email: values.email.trim(),
       phone: values.phone?.trim() || '',
       department: values.department?.trim() || '',
-      avatarUrl: values.avatarUrl?.trim() || '',
+    }
+
+    if (avatarFile) {
+      const formData = new FormData()
+      Object.entries(payload).forEach(([key, value]) => formData.append(key, value))
+      formData.append('avatar', avatarFile)
+      const data = await unwrap(
+        apiClient.post('/auth.php?action=profile_update', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        }),
+      )
+      return getProfile(data)
     }
 
     const data = await unwrap(apiClient.patch('/auth.php?action=profile', payload))

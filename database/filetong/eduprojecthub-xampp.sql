@@ -209,7 +209,7 @@ CREATE TABLE IF NOT EXISTS group_requests (
 USE eduprojecthub;
 
 -- Nhom duoc phan cong cho giang vien. API admin thay the danh sach
--- phan cong trong transaction va chi chap nhan it nhat 2 nhom/giang vien.
+-- phan cong trong transaction va gioi han toi da 3 nhom/giang vien.
 CREATE TABLE IF NOT EXISTS group_lecturers (
     id                  BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     group_id            BIGINT UNSIGNED NOT NULL,
@@ -281,6 +281,8 @@ DROP TRIGGER IF EXISTS trg_group_members_guard_leader_update;
 DROP TRIGGER IF EXISTS trg_group_members_guard_leader_delete;
 DROP TRIGGER IF EXISTS trg_student_groups_create_leader;
 DROP TRIGGER IF EXISTS trg_student_groups_guard_leader_update;
+DROP TRIGGER IF EXISTS trg_group_lecturers_max_three;
+DROP TRIGGER IF EXISTS trg_group_lecturers_max_three_update;
 
 DELIMITER $$
 
@@ -470,6 +472,46 @@ BEGIN
     END IF;
 END$$
 
+CREATE TRIGGER trg_group_lecturers_max_three
+BEFORE INSERT ON group_lecturers
+FOR EACH ROW
+BEGIN
+    DECLARE current_count INT;
+
+    SELECT COUNT(*)
+    INTO current_count
+    FROM group_lecturers gl
+    JOIN student_groups sg ON sg.id = gl.group_id
+    WHERE gl.lecturer_user_id = NEW.lecturer_user_id
+      AND sg.status <> 'dissolved';
+
+    IF current_count >= 3 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Moi giang vien chi duoc phan cong toi da 3 nhom';
+    END IF;
+END$$
+
+CREATE TRIGGER trg_group_lecturers_max_three_update
+BEFORE UPDATE ON group_lecturers
+FOR EACH ROW
+BEGIN
+    DECLARE current_count INT;
+
+    IF NEW.lecturer_user_id <> OLD.lecturer_user_id THEN
+        SELECT COUNT(*)
+        INTO current_count
+        FROM group_lecturers gl
+        JOIN student_groups sg ON sg.id = gl.group_id
+        WHERE gl.lecturer_user_id = NEW.lecturer_user_id
+          AND sg.status <> 'dissolved';
+
+        IF current_count >= 3 THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Moi giang vien chi duoc phan cong toi da 3 nhom';
+        END IF;
+    END IF;
+END$$
+
 DELIMITER ;
 
 -- QUY TAC BO SUNG:
@@ -543,7 +585,7 @@ VALUES
 (6, 'sv4', 'SV004', 'Võ Thanh Hà', 'sv4@example.com', '$2y$12$1WpK276evKl3axMgnB97ke0BQAUCECdTwIp7lPeCtSPt1S/uioKGy', 'student', 'active'),
 (7, 'sv5', 'SV005', 'Trần Minh Phúc', 'sv5@example.com', '$2y$12$1WpK276evKl3axMgnB97ke0BQAUCECdTwIp7lPeCtSPt1S/uioKGy', 'student', 'active'),
 (8, 'sv6', 'SV006', 'Hoàng Gia Bảo', 'sv6@example.com', '$2y$12$1WpK276evKl3axMgnB97ke0BQAUCECdTwIp7lPeCtSPt1S/uioKGy', 'student', 'active'),
-(9, 'truongnhom', 'SV007', 'Trưởng nhóm demo', 'truongnhom@example.com', '$2y$12$1WpK276evKl3axMgnB97ke0BQAUCECdTwIp7lPeCtSPt1S/uioKGy', 'team_leader', 'active'),
+(9, 'sv7', 'SV007', 'Trưởng nhóm demo', 'sv7@example.com', '$2y$12$1WpK276evKl3axMgnB97ke0BQAUCECdTwIp7lPeCtSPt1S/uioKGy', 'student', 'active'),
 (10, 'daotao', NULL, 'Người đào tạo demo', 'daotao@example.com', '$2y$12$1WpK276evKl3axMgnB97ke0BQAUCECdTwIp7lPeCtSPt1S/uioKGy', 'training_manager', 'active');
 
 INSERT INTO project_rounds
@@ -771,7 +813,7 @@ CREATE TABLE IF NOT EXISTS project_topics (
     description TEXT NULL,
     supervisor_user_id BIGINT UNSIGNED NULL,
     max_groups SMALLINT UNSIGNED NOT NULL DEFAULT 1,
-    status ENUM('draft', 'open', 'closed') NOT NULL DEFAULT 'draft',
+    status ENUM('draft', 'open', 'closed', 'deleted') NOT NULL DEFAULT 'draft',
     created_by BIGINT UNSIGNED NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -800,6 +842,30 @@ CREATE TABLE IF NOT EXISTS topic_registrations (
     CONSTRAINT fk_topic_registrations_group FOREIGN KEY (group_id) REFERENCES student_groups(id) ON DELETE CASCADE,
     CONSTRAINT fk_topic_registrations_user FOREIGN KEY (registered_by) REFERENCES users(id) ON DELETE RESTRICT,
     CONSTRAINT fk_topic_registrations_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS topic_suggestions (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    project_round_id BIGINT UNSIGNED NOT NULL,
+    group_id BIGINT UNSIGNED NOT NULL,
+    suggested_by BIGINT UNSIGNED NOT NULL,
+    topic_code VARCHAR(30) NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    description TEXT NULL,
+    status ENUM('pending', 'accepted', 'rejected') NOT NULL DEFAULT 'pending',
+    review_note VARCHAR(1000) NULL,
+    reviewed_by BIGINT UNSIGNED NULL,
+    created_topic_id BIGINT UNSIGNED NULL,
+    reviewed_at DATETIME NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_topic_suggestions_round_status (project_round_id, status, created_at),
+    KEY idx_topic_suggestions_group_status (group_id, status),
+    CONSTRAINT fk_topic_suggestions_round FOREIGN KEY (project_round_id) REFERENCES project_rounds(id) ON DELETE CASCADE,
+    CONSTRAINT fk_topic_suggestions_group FOREIGN KEY (group_id) REFERENCES student_groups(id) ON DELETE CASCADE,
+    CONSTRAINT fk_topic_suggestions_user FOREIGN KEY (suggested_by) REFERENCES users(id) ON DELETE RESTRICT,
+    CONSTRAINT fk_topic_suggestions_reviewer FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL,
+    CONSTRAINT fk_topic_suggestions_topic FOREIGN KEY (created_topic_id) REFERENCES project_topics(id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS notifications (
@@ -842,18 +908,60 @@ BEGIN
     END IF;
 END$$
 
+DROP TRIGGER IF EXISTS trg_report_feedback_notify_insert$$
+DROP TRIGGER IF EXISTS trg_report_feedback_score_notify_update$$
+DROP TRIGGER IF EXISTS trg_report_feedback_replies_notify_insert$$
 CREATE TRIGGER trg_report_feedback_notify_insert
 AFTER INSERT ON report_feedback
 FOR EACH ROW
 BEGIN
     INSERT INTO notifications (user_id, type, title, body, entity_type, entity_id, actor_user_id)
-    SELECT gm.user_id, 'report_feedback', 'Báo cáo có nhận xét mới',
-           NEW.content, 'report_version', NEW.report_version_id, NEW.lecturer_user_id
+    SELECT gm.user_id, 'report_feedback',
+           IF(NEW.score IS NULL, 'Báo cáo có nhận xét mới', 'Báo cáo có điểm mới'),
+           CONCAT(
+               NEW.content,
+               IF(NEW.score IS NULL, '', CONCAT(' · Điểm: ', CAST(NEW.score AS CHAR), '/10'))
+           ),
+           'report_version', NEW.report_version_id, NEW.lecturer_user_id
     FROM report_versions rv
     JOIN reports r ON r.id = rv.report_id
     JOIN group_members gm ON gm.group_id = r.group_id AND gm.status = 'active'
     WHERE rv.id = NEW.report_version_id
       AND gm.user_id <> NEW.lecturer_user_id;
+END$$
+
+CREATE TRIGGER trg_report_feedback_score_notify_update
+AFTER UPDATE ON report_feedback
+FOR EACH ROW
+BEGIN
+    IF NEW.score IS NOT NULL AND NOT (NEW.score <=> OLD.score) THEN
+        INSERT INTO notifications (user_id, type, title, body, entity_type, entity_id, actor_user_id)
+        SELECT gm.user_id, 'report_feedback', 'Điểm báo cáo được cập nhật',
+               CONCAT('Điểm mới: ', CAST(NEW.score AS CHAR), '/10'),
+               'report_version', NEW.report_version_id, NEW.lecturer_user_id
+        FROM report_versions rv
+        JOIN reports r ON r.id = rv.report_id
+        JOIN group_members gm ON gm.group_id = r.group_id AND gm.status = 'active'
+        WHERE rv.id = NEW.report_version_id
+          AND gm.user_id <> NEW.lecturer_user_id;
+    END IF;
+END$$
+
+CREATE TRIGGER trg_report_feedback_replies_notify_insert
+AFTER INSERT ON report_feedback_replies
+FOR EACH ROW
+BEGIN
+    INSERT INTO notifications (user_id, type, title, body, entity_type, entity_id, actor_user_id)
+    SELECT rf.lecturer_user_id, 'report_feedback_reply', 'Sinh viên phản hồi nhận xét báo cáo',
+           CONCAT(student.full_name, ' trong nhóm ', g.group_name, ' đã phản hồi: ', NEW.content),
+           'report_feedback', NEW.feedback_id, NEW.student_user_id
+    FROM report_feedback rf
+    JOIN report_versions rv ON rv.id = rf.report_version_id
+    JOIN reports r ON r.id = rv.report_id
+    JOIN student_groups g ON g.id = r.group_id
+    JOIN users student ON student.id = NEW.student_user_id
+    WHERE rf.id = NEW.feedback_id
+      AND rf.lecturer_user_id <> NEW.student_user_id;
 END$$
 
 CREATE TRIGGER trg_topic_registrations_notify_update
