@@ -78,7 +78,7 @@ function formatFileSize(size) {
 }
 
 function ReportsPage() {
-  const { role } = useAuth()
+  const { role, user } = useAuth()
   const [reports, setReports] = useState([])
   const [reportId, setReportId] = useState('')
   const [report, setReport] = useState(null)
@@ -93,9 +93,12 @@ function ReportsPage() {
   const [note, setNote] = useState('')
   const [attachmentLink, setAttachmentLink] = useState('')
   const [feedbackDrafts, setFeedbackDrafts] = useState({})
+  const [editingScoreFeedbackId, setEditingScoreFeedbackId] = useState(null)
+  const [scoreDraft, setScoreDraft] = useState('')
   const [downloadingVersionId, setDownloadingVersionId] = useState(null)
   const [downloadError, setDownloadError] = useState(null)
   const [isSubmittingFeedback, setIsSubmittingFeedback] = useState(false)
+  const [isSavingFeedbackScore, setIsSavingFeedbackScore] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -107,7 +110,8 @@ function ReportsPage() {
   const [editingReport, setEditingReport] = useState(null)
   const [reportForm, setReportForm] = useState(emptyReportForm)
   const [isSavingReport, setIsSavingReport] = useState(false)
-  const canManageReports = isAcademicManagerRole(role)
+  const canCreateReports = role === 'LECTURER'
+  const canEditReports = isAcademicManagerRole(role)
   const fileInputRef = useRef(null)
   const detailRef = useRef(null)
   const reportFormRef = useRef(null)
@@ -137,11 +141,13 @@ function ReportsPage() {
   }, [])
 
   useEffect(() => {
-    if (!canManageReports) {
+    if (!canCreateReports && !canEditReports) {
       return undefined
     }
     let active = true
-    teamApi.listTeams()
+    teamApi.listTeams({
+      scope: canCreateReports ? 'assigned' : 'all',
+    })
       .then((result) => {
         if (active) {
           setTeams(result.filter((team) => team.status !== 'dissolved'))
@@ -157,7 +163,7 @@ function ReportsPage() {
         if (active) setIsLoadingTeams(false)
       })
     return () => { active = false }
-  }, [canManageReports])
+  }, [canCreateReports, canEditReports])
 
   useEffect(() => {
     if (!reportId) {
@@ -289,7 +295,8 @@ function ReportsPage() {
 
   async function handleFeedbackSubmit(event, versionId) {
     event.preventDefault()
-    const draft = feedbackDrafts[versionId] || { content: '', score: '' }
+    const draft = { content: '', score: '', ...feedbackDrafts[versionId] }
+    const hasScore = draft.score != null && String(draft.score).trim() !== ''
     setError('')
     setSuccess('')
     setIsSubmittingFeedback(true)
@@ -300,11 +307,43 @@ function ReportsPage() {
         ...current,
         [versionId]: { content: '', score: '' },
       }))
-      setSuccess('Đã gửi nhận xét và điểm báo cáo.')
+      setSuccess(
+        hasScore ? 'Đã gửi nhận xét và điểm báo cáo.' : 'Đã gửi nhận xét báo cáo.',
+      )
     } catch (feedbackError) {
       setError(feedbackError.message || 'Không thể gửi nhận xét.')
     } finally {
       setIsSubmittingFeedback(false)
+    }
+  }
+
+  async function handleFeedbackScoreSave(event, feedbackId) {
+    event.preventDefault()
+    const score = Number(scoreDraft)
+    if (scoreDraft.trim() === '' || !Number.isFinite(score) || score < 0 || score > 10) {
+      setError('Điểm phải nằm trong khoảng từ 0 đến 10.')
+      return
+    }
+
+    setError('')
+    setSuccess('')
+    setIsSavingFeedbackScore(true)
+    try {
+      await reportApi.updateFeedbackScore(feedbackId, score)
+    } catch (scoreError) {
+      setError(scoreError.message || 'Không thể cập nhật điểm báo cáo.')
+      setIsSavingFeedbackScore(false)
+      return
+    }
+
+    setEditingScoreFeedbackId(null)
+    setSuccess('Đã cập nhật điểm báo cáo.')
+    try {
+      setReport(await reportApi.getReport(reportId))
+    } catch (loadError) {
+      setDetailError(`Đã cập nhật điểm nhưng không thể tải lại chi tiết: ${loadError.message || 'Lỗi không xác định'}. Bấm Xem chi tiết để thử lại.`)
+    } finally {
+      setIsSavingFeedbackScore(false)
     }
   }
 
@@ -389,6 +428,14 @@ function ReportsPage() {
   const sortedVersions = [...(report?.versions ?? [])].sort(
     (a, b) => b.versionNo - a.versionNo,
   )
+  const hasScoredFeedback = role === 'LECTURER'
+    && report?.id === Number(reportId)
+    && sortedVersions.some((version) =>
+      version.feedback?.some(
+        (feedback) =>
+          feedback.lecturerId === Number(user?.id) && feedback.score != null,
+      ),
+    )
   const isSelectedReportVisible = visibleReports.some((entry) => String(entry.id) === reportId)
   const isLoadingReport = Boolean(reportId) && report?.id !== Number(reportId)
 
@@ -399,17 +446,17 @@ function ReportsPage() {
         description={isStudentRole(role)
           ? 'Nộp báo cáo theo đợt và theo dõi phản hồi của giảng viên.'
           : role === 'LECTURER'
-            ? 'Xem báo cáo của nhóm hướng dẫn và gửi nhận xét.'
-            : canManageReports
-              ? 'Tạo, quản lý các đợt báo cáo và theo dõi bài nộp.'
+            ? 'Tạo đợt báo cáo cho nhóm được phân công, xem bài nộp và gửi nhận xét.'
+            : canEditReports
+              ? 'Chỉnh sửa các đợt báo cáo và theo dõi bài nộp.'
               : 'Xem các đợt báo cáo và bài nộp.'}
         status={isLoading ? 'Đang tải' : `${reports.length} đợt báo cáo`}
       />
       {error && <p className="alert-error" role="alert">{error}</p>}
       {success && <p className="success-message" role="status">{success}</p>}
-      {canManageReports && (view === 'list' || isFormOpen) && (
+      {((canCreateReports && view === 'list') || isFormOpen) && (
         <section className="workspace-panel" ref={reportFormRef}>
-          {view === 'list' ? (
+          {view === 'list' && canCreateReports ? (
           <button className="report-action report-action-primary" type="button" onClick={() => openReportForm()}>
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M12 5v14M5 12h14" />
@@ -505,7 +552,7 @@ function ReportsPage() {
           <>
             {reports.length === 0 && !error && <p className="muted">Chưa có đợt báo cáo.</p>}
             <ReportsCalendar key={focusDeadline?.revision || 0} reports={visibleReports} selectedId={reportId} onSelect={selectCalendarReport}
-              onShowList={() => setView('list')} onCreate={canManageReports ? createCalendarReport : undefined}
+              onShowList={() => setView('list')} onCreate={canCreateReports ? createCalendarReport : undefined}
               disabled={isSubmitting} focusDeadline={focusDeadline} />
           </>
         )}
@@ -560,7 +607,7 @@ function ReportsPage() {
                     : ''}
                 </p>
                 <p><strong>Trạng thái:</strong> {report.status === 'open' ? 'Đang mở' : report.status === 'graded' ? 'Đã chấm' : 'Đã đóng'}</p>
-                {canManageReports && (
+                {canEditReports && (
                   <button className="report-action report-action-secondary" type="button" onClick={() => openReportForm(report)}>
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
@@ -654,6 +701,51 @@ function ReportsPage() {
                                 </span>
                               )}
                             </div>
+                            {role === 'LECTURER'
+                              && feedback.lecturerId === Number(user?.id)
+                              && (editingScoreFeedbackId === feedback.id ? (
+                                <form
+                                  className="data-form report-feedback-form"
+                                  onSubmit={(event) => handleFeedbackScoreSave(event, feedback.id)}
+                                >
+                                  <label className="field-control">
+                                    Điểm (0–10, tối đa 2 chữ số thập phân)
+                                    <input
+                                      max="10"
+                                      min="0"
+                                      onChange={(event) => setScoreDraft(event.target.value)}
+                                      required
+                                      step="0.01"
+                                      type="number"
+                                      value={scoreDraft}
+                                    />
+                                  </label>
+                                  <button disabled={isSavingFeedbackScore} type="submit">
+                                    {isSavingFeedbackScore ? 'Đang lưu...' : 'Lưu điểm'}
+                                  </button>
+                                  <button
+                                    className="button-secondary"
+                                    disabled={isSavingFeedbackScore}
+                                    onClick={() => setEditingScoreFeedbackId(null)}
+                                    type="button"
+                                  >
+                                    Hủy
+                                  </button>
+                                </form>
+                              ) : (
+                                (feedback.score != null || !hasScoredFeedback) && (
+                                  <button
+                                    className="report-action report-action-secondary"
+                                    onClick={() => {
+                                      setEditingScoreFeedbackId(feedback.id)
+                                      setScoreDraft(feedback.score == null ? '' : String(feedback.score))
+                                    }}
+                                    type="button"
+                                  >
+                                    {feedback.score == null ? 'Nhập điểm' : 'Sửa điểm'}
+                                  </button>
+                                )
+                              ))}
                             <FeedbackReplies
                               canReply={isStudentRole(role)}
                               feedback={feedback}
@@ -681,23 +773,30 @@ function ReportsPage() {
                                 value={feedbackDrafts[version.id]?.content || ''}
                               />
                             </label>
-                            <label className="field-control">
-                              Điểm (0–10, tối đa 2 chữ số thập phân, tùy chọn)
-                              <input
-                                max="10"
-                                min="0"
-                                onChange={(event) => setFeedbackDrafts((current) => ({
-                                  ...current,
-                                  [version.id]: {
-                                    ...current[version.id],
-                                    score: event.target.value,
-                                  },
-                                }))}
-                                step="0.01"
-                                type="number"
-                                value={feedbackDrafts[version.id]?.score || ''}
-                              />
-                            </label>
+                            {!hasScoredFeedback ? (
+                              <label className="field-control">
+                                Điểm (0–10, tối đa 2 chữ số thập phân; nhập một lần mỗi đợt, có thể sửa)
+                                <input
+                                  max="10"
+                                  min="0"
+                                  onChange={(event) => setFeedbackDrafts((current) => ({
+                                    ...current,
+                                    [version.id]: {
+                                      content: '',
+                                      ...current[version.id],
+                                      score: event.target.value,
+                                    },
+                                  }))}
+                                  step="0.01"
+                                  type="number"
+                                  value={feedbackDrafts[version.id]?.score || ''}
+                                />
+                              </label>
+                            ) : (
+                              <p className="muted">
+                                Bạn đã nhập điểm cho đợt này. Có thể sửa điểm tại nhận xét đã chấm.
+                              </p>
+                            )}
                             <button disabled={isSubmittingFeedback} type="submit">
                               {isSubmittingFeedback ? 'Đang gửi...' : 'Gửi nhận xét'}
                             </button>

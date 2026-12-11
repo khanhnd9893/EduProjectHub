@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../contexts/useAuth.js'
 import { canAccessPage, roleLabel } from '../utils/roles.js'
 import ChatbotWidget from '../features/chatbot/ChatbotWidget.jsx'
+import notificationApi from '../api/notificationApi.js'
 
 function getInitials(name) {
   return (
@@ -20,6 +21,50 @@ function getInitials(name) {
 function MainLayout() {
   const { user, role, logout } = useAuth()
   const [error, setError] = useState('')
+  const [notificationError, setNotificationError] = useState('')
+  const [hasUnreadNotifications, setHasUnreadNotifications] = useState(false)
+
+  useEffect(() => {
+    let isCurrent = true
+
+    async function refreshUnreadNotifications() {
+      try {
+        const notifications = await notificationApi.list(100)
+        if (isCurrent) {
+          setHasUnreadNotifications(
+            notifications.some((notification) => !notification.isRead),
+          )
+          setNotificationError('')
+        }
+      } catch (loadError) {
+        if (isCurrent) {
+          setNotificationError(
+            loadError.message || 'Không thể kiểm tra thông báo chưa đọc.',
+          )
+        }
+      }
+    }
+
+    function refreshWhenVisible() {
+      if (document.visibilityState === 'visible') {
+        refreshUnreadNotifications()
+      }
+    }
+
+    refreshUnreadNotifications()
+    const intervalId = window.setInterval(refreshUnreadNotifications, 30000)
+    window.addEventListener('focus', refreshUnreadNotifications)
+    window.addEventListener('notifications:updated', refreshUnreadNotifications)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+
+    return () => {
+      isCurrent = false
+      window.clearInterval(intervalId)
+      window.removeEventListener('focus', refreshUnreadNotifications)
+      window.removeEventListener('notifications:updated', refreshUnreadNotifications)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+    }
+  }, [])
 
   async function handleLogout() {
     setError('')
@@ -48,7 +93,15 @@ function MainLayout() {
         <nav className="main-nav" aria-label="Điều hướng chính">
           <NavLink to="/dashboard">Tổng quan</NavLink>
           <NavLink to="/profile">Hồ sơ</NavLink>
-          <NavLink to="/notifications">Thông báo</NavLink>
+          <NavLink
+            aria-label={hasUnreadNotifications ? 'Thông báo, có thông báo chưa đọc' : undefined}
+            to="/notifications"
+          >
+            Thông báo
+            {hasUnreadNotifications && (
+              <span aria-hidden="true" className="notification-unread-dot" />
+            )}
+          </NavLink>
           {canAccessPage(role, 'accounts') && <NavLink to="/users">Tài khoản</NavLink>}
           {canAccessPage(role, 'semesters') && <NavLink to="/semesters">Đợt đồ án</NavLink>}
           {canAccessPage(role, 'topics') && (
@@ -83,6 +136,7 @@ function MainLayout() {
       </header>
       <main className="page-content">
         {error && <p className="alert-error" role="alert">{error}</p>}
+        {notificationError && <p className="alert-error" role="alert">{notificationError}</p>}
         <Outlet />
       </main>
       {canAccessPage(role, 'chatbot') && <ChatbotWidget key={user?.id} />}

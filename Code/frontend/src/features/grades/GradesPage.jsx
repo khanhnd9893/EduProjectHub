@@ -36,7 +36,7 @@ function GradesPage() {
     <section className="dashboard-page">
       <PageHeading
         title="Điểm tổng kết báo cáo"
-        description="Trung bình các đợt đã chấm của nhóm, tính theo phiên bản nộp mới nhất. Không bao gồm điểm bảo vệ."
+        description="Trung bình điểm giảng viên đã nhập cho từng đợt báo cáo. Không bao gồm điểm bảo vệ."
         status={isLoading ? 'Đang tải' : error ? 'Không thể tải' : `${grades.length} kết quả`}
       />
       {error && <p className="alert-error" role="alert">{error}</p>}
@@ -58,7 +58,7 @@ function GradesPage() {
         </div>
       ) : (
         <section className="workspace-panel">
-          Chưa có điểm báo cáo ở phiên bản nộp mới nhất.
+          Chưa có đợt báo cáo nào được chấm điểm.
         </section>
       )}
     </section>

@@ -114,6 +114,12 @@ function apiRequireGroupAccess(PDO $pdo, int $groupId, array $actor): array
     $group = $statement->fetch(PDO::FETCH_ASSOC);
     apiRequire($group !== false, 404, 'Không tìm thấy nhóm.');
 
+    apiRequire(
+        $group['status'] !== 'dissolved' || $actor['role'] === 'admin',
+        404,
+        'Không tìm thấy nhóm.'
+    );
+
     if (apiCanViewAllData($actor)) {
         return $group;
     }
@@ -121,9 +127,7 @@ function apiRequireGroupAccess(PDO $pdo, int $groupId, array $actor): array
     if ($actor['role'] === 'lecturer') {
         $statement = $pdo->prepare(
             'SELECT 1 FROM group_lecturers gl
-             WHERE gl.group_id = ? AND gl.lecturer_user_id = ?
-               AND (SELECT COUNT(*) FROM group_lecturers workload
-                    WHERE workload.lecturer_user_id = gl.lecturer_user_id) >= 2'
+             WHERE gl.group_id = ? AND gl.lecturer_user_id = ?'
         );
         $statement->execute([$groupId, $actor['id']]);
     } else {

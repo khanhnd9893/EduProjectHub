@@ -84,10 +84,11 @@ Xây dựng hệ thống web quản lý đồ án sinh viên xuyên suốt vòng
 - Quản lý đợt đồ án (tạo, sửa, đóng/mở, xóa khi chưa có dữ liệu liên quan, tự động đóng đợt hết hạn).
 - Quản lý đề tài đồ án, tìm kiếm và đăng ký/duyệt đăng ký đề tài theo nhóm.
 - Quản lý nhóm sinh viên: tạo nhóm, xin vào nhóm bằng mã nhóm, mời/duyệt thành viên, chuyển trưởng nhóm, rời nhóm, giải tán nhóm; cho phép giảng viên, quản trị viên và người đào tạo theo dõi các nhóm mới tạo và nhóm đã xóa.
-- Phân công giảng viên hướng dẫn (tối thiểu 2 nhóm chưa giải tán cho mỗi giảng viên).
+- Phân công giảng viên hướng dẫn với giới hạn tối đa 3 nhóm cho mỗi giảng viên.
 - Quản lý nhiệm vụ, theo dõi tiến độ theo nhóm/thành viên và cảnh báo quá hạn.
-- Nộp báo cáo (tệp PDF/DOC/DOCX kèm tùy chọn liên kết đính kèm), lịch hạn nộp, tải tệp đã nộp, nhận xét/chấm điểm và phản hồi lại nhận xét.
-- Gửi thông báo theo sự kiện và tích hợp chatbot trợ lý FAQ + Gemini AI.
+- Nộp báo cáo (tệp PDF/DOC/DOCX kèm tùy chọn liên kết đính kèm), lịch hạn nộp, tải tệp đã nộp, nhận xét/chấm điểm và phản hồi lại nhận xét. Giảng viên tạo đợt báo cáo; người đào tạo chỉ chỉnh sửa đợt đã có.
+- Mỗi giảng viên nhập một điểm cho mỗi đợt báo cáo và có thể sửa điểm đó; thành viên nhóm được thông báo khi có điểm mới/cập nhật.
+- Gửi thông báo phân công, báo cáo, nhiệm vụ và lịch bảo vệ; thông báo chưa đọc được đánh dấu bằng chấm đỏ. Tích hợp chatbot trợ lý FAQ + Gemini AI.
 
 ---
 
@@ -161,7 +162,8 @@ Kế thừa toàn bộ quyền của Sinh viên, đồng thời tại nhóm mìn
 - Đăng nhập qua `/lecturer-login`, đăng xuất, cập nhật hồ sơ và đổi mật khẩu.
 - Tại mục **Nhóm**: xem toàn bộ danh sách và chi tiết **các nhóm mới tạo (`forming`)** và **các nhóm đã xóa (`dissolved`)** của sinh viên/trưởng nhóm ở chế độ chỉ đọc (kèm bộ lọc trạng thái, tìm kiếm, thông tin người tạo và thành viên trước khi xóa).
 - Tại **Đề tài**: xem, tạo, cập nhật đề tài và duyệt/từ chối đăng ký đề tài.
-- Tại **Tổng quan**, **Nhiệm vụ**, **Tiến độ**, **Báo cáo**: truy cập các nhóm được phân công hướng dẫn (khi được phân công **từ 2 nhóm trở lên**); tạo và chỉnh sửa nhiệm vụ (không xóa nhiệm vụ hoặc đổi trạng thái); tải tệp báo cáo đã nộp, gửi nhận xét và chấm điểm phản hồi (thang 0–10, tối đa 2 chữ số thập phân).
+- Tại **Tổng quan**, **Nhiệm vụ**, **Tiến độ**, **Báo cáo**: truy cập các nhóm được phân công hướng dẫn, không yêu cầu số nhóm tối thiểu; tạo và chỉnh sửa nhiệm vụ (không xóa nhiệm vụ hoặc đổi trạng thái); tạo đợt báo cáo cho nhóm được phân công, tải tệp đã nộp, gửi nhận xét và nhập một điểm cho mỗi đợt (thang 0–10, tối đa 2 chữ số thập phân). Có thể sửa điểm của chính mình.
+- Nhận thông báo phân công có tên nhóm và đề tài; khi sinh viên phản hồi nhận xét, thông báo cho giảng viên hiển thị tên nhóm thực hiện.
 - Tham gia hội đồng và chấm điểm bảo vệ qua API [defense.php](Code/Backend/defense.php); quản lý FAQ chatbot qua API [chatbot.php](Code/Backend/chatbot.php).
 
 ### 5.5. Người đào tạo — `training_manager`
@@ -169,8 +171,9 @@ Kế thừa toàn bộ quyền của Sinh viên, đồng thời tại nhóm mìn
 - Đăng nhập qua `/admin-login`, đăng xuất, cập nhật hồ sơ và đổi mật khẩu.
 - Xem, tạo, cập nhật, đóng/mở và xóa (khi chưa có dữ liệu liên quan) đợt đồ án.
 - Xem, tạo, cập nhật đề tài và xử lý đăng ký đề tài.
-- Xem toàn bộ danh sách và chi tiết nhóm (bao gồm nhóm mới tạo và nhóm đã xóa); phân công giảng viên hướng dẫn ngay tại mục **Nhóm** (mỗi giảng viên tối thiểu 2 nhóm chưa giải tán).
-- Xem nhiệm vụ và tiến độ các nhóm; tạo và chỉnh sửa đợt báo cáo cho các nhóm chưa giải tán.
+- Xem toàn bộ danh sách và chi tiết nhóm (bao gồm nhóm mới tạo và nhóm đã xóa); phân công giảng viên hướng dẫn ngay tại mục **Nhóm**, tối đa 3 nhóm cho mỗi giảng viên.
+- Xem nhiệm vụ và tiến độ các nhóm; chỉnh sửa đợt báo cáo đã được giảng viên tạo (không tạo đợt báo cáo).
+- Khi đóng đợt đồ án, hệ thống từ chối nếu còn đơn đăng ký đề tài chờ duyệt hoặc nhóm chưa có điểm bảo vệ chính thức; lỗi liệt kê nhóm chưa được đánh giá và giảng viên phụ trách.
 - Sử dụng API hội đồng và lịch bảo vệ trong [defense.php](Code/Backend/defense.php).
 
 ---
@@ -189,7 +192,7 @@ Kế thừa toàn bộ quyền của Sinh viên, đồng thời tại nhóm mìn
 
 - API: [semesters.php](Code/Backend/semesters.php) (`GET semesters/semester`, `POST create`, `PATCH update`, `DELETE/POST delete`).
 - Giao diện: [SemestersPage.jsx](Code/frontend/src/features/semesters/SemestersPage.jsx).
-- Hỗ trợ lọc theo trạng thái (`draft`, `open`, `in_progress`, `closed`), kiểm tra điều kiện đóng đợt (không còn đăng ký đề tài `pending` hoặc nhóm `forming`/`active` chưa có điểm bảo vệ công bố), xóa đợt chưa có dữ liệu liên quan và tự động chuyển `closed` khi quá ngày kết thúc.
+- Hỗ trợ lọc theo trạng thái (`draft`, `open`, `in_progress`, `closed`), kiểm tra điều kiện đóng đợt (không còn đăng ký đề tài `pending` hoặc nhóm `forming`/`active` chưa có điểm bảo vệ công bố), xóa đợt chưa có dữ liệu liên quan và tự động chuyển `closed` khi quá ngày kết thúc. Nếu còn nhóm chưa được đánh giá, lỗi đóng đợt hiển thị tên nhóm và giảng viên phụ trách (hoặc ghi rõ chưa được phân công).
 
 ### 6.3. Đề tài và đăng ký đề tài
 
@@ -206,7 +209,8 @@ Kế thừa toàn bộ quyền của Sinh viên, đồng thời tại nhóm mìn
   - Mời thành viên kèm mã mời (`invite_code`), thêm trực tiếp, xin vào nhóm bằng mã nhóm (`group_code`) và duyệt yêu cầu.
   - Ràng buộc 1 sinh viên chỉ thuộc 1 nhóm đang hoạt động trong cùng đợt đồ án và không vượt `max_members` của đợt (qua trigger SQL và kiểm tra ở PHP).
   - **Giảng viên, Quản trị viên và Người đào tạo** xem được toàn bộ **nhóm mới tạo (`forming`)** và **nhóm đã xóa (`dissolved`)** kèm bộ lọc trạng thái, tìm kiếm, thông tin người tạo, trưởng nhóm, thời gian tạo/xóa và danh sách thành viên trước khi xóa.
-  - **Người đào tạo** phân công giảng viên theo giao dịch nguyên tử (chỉ chọn các nhóm chưa giải tán, tối thiểu 2 nhóm/giảng viên).
+  - **Người đào tạo** phân công giảng viên theo giao dịch nguyên tử, chỉ chọn nhóm chưa giải tán và giới hạn tối đa 3 nhóm/giảng viên.
+  - Sau khi phân công, giảng viên nhận thông báo tổng hợp các nhóm và đề tài được giao quản lý.
 
 ### 6.5. Nhiệm vụ và tiến độ
 
@@ -218,7 +222,9 @@ Kế thừa toàn bộ quyền của Sinh viên, đồng thời tại nhóm mìn
 
 - API: [reports.php](Code/Backend/reports.php), [report_scores.php](Code/Backend/report_scores.php).
 - Giao diện: [ReportsWorkspace.jsx](Code/frontend/src/features/reports/ReportsWorkspace.jsx), [ReportsPage.jsx](Code/frontend/src/features/reports/ReportsPage.jsx), [ReportsCalendar.jsx](Code/frontend/src/features/reports/ReportsCalendar.jsx), [FeedbackReplies.jsx](Code/frontend/src/features/reports/FeedbackReplies.jsx), [GradesPage.jsx](Code/frontend/src/features/grades/GradesPage.jsx).
-- Hỗ trợ xem lịch hạn nộp (ngày/tuần/tháng), lọc theo trạng thái nộp, tải lên PDF/DOC/DOCX (tối đa 10 MB, lưu ngoài truy cập trực tiếp tại `Code/Backend/storage/reports`), đính kèm URL (`attachment_link`), tải tệp phiên bản (`download`), nhận xét và chấm điểm (0–10), sinh viên trả lời nhận xét (`reply_feedback`), tính điểm trung bình báo cáo (`report_scores`) và xem điểm tổng kết tại `/reports?tab=grades` (`/grades` tự chuyển hướng sang route này).
+- Giảng viên được phân công tạo đợt báo cáo; người đào tạo chỉ chỉnh sửa đợt đã có. Hỗ trợ xem lịch hạn nộp (ngày/tuần/tháng), lọc theo trạng thái nộp, tải lên PDF/DOC/DOCX (tối đa 10 MB, lưu ngoài truy cập trực tiếp tại `Code/Backend/storage/reports`), đính kèm URL (`attachment_link`) và tải tệp phiên bản (`download`).
+- Mỗi giảng viên chỉ nhập một điểm (0–10, tối đa hai chữ số thập phân) cho mỗi đợt báo cáo; có thể sửa điểm đã nhập, kể cả khi nhóm nộp phiên bản mới. Khi gửi/sửa điểm, tất cả thành viên đang hoạt động trong nhóm nhận thông báo. Sinh viên có thể phản hồi nhận xét (`reply_feedback`); giảng viên viết nhận xét nhận thông báo kèm tên nhóm thực hiện.
+- Điểm tổng kết tại `/reports?tab=grades` (`/grades` tự chuyển hướng sang route này) tính trung bình các điểm giảng viên của từng đợt, rồi trung bình các đợt đã chấm; không gộp với điểm bảo vệ.
 
 ### 6.7. Hội đồng và lịch bảo vệ
 
@@ -229,7 +235,7 @@ Kế thừa toàn bộ quyền của Sinh viên, đồng thời tại nhóm mìn
 
 - API: [notifications.php](Code/Backend/notifications.php) (`GET notifications`, `PATCH read/read_all`).
 - Giao diện: [NotificationsPage.jsx](Code/frontend/src/features/notifications/NotificationsPage.jsx).
-- Trigger cơ sở dữ liệu tự động tạo thông báo khi giao/cập nhật nhiệm vụ, nhận xét báo cáo và thay đổi lịch bảo vệ. Email hoặc push notification chưa hỗ trợ.
+- Thông báo được tạo cho phân công giảng viên (liệt kê nhóm và đề tài), nhiệm vụ, nhận xét/điểm báo cáo, phản hồi của sinh viên (hiển thị nhóm) và lịch bảo vệ. Mục **Thông báo** có chấm đỏ khi còn thông báo chưa đọc; có thể đánh dấu từng thông báo hoặc tất cả là đã đọc. Email hoặc push notification chưa hỗ trợ.
 
 ### 6.9. Chatbot FAQ & Gemini AI
 
@@ -393,15 +399,15 @@ Cơ sở dữ liệu `eduprojecthub` dùng charset `utf8mb4` và engine `InnoDB`
 1. Người đào tạo tạo đợt đồ án (`open`), tạo/duyệt đề tài cùng giảng viên.
 2. Sinh viên đăng nhập, tạo nhóm mới (tự nâng vai trò thành Trưởng nhóm) hoặc gửi yêu cầu tham gia bằng mã nhóm / chấp nhận lời mời từ trưởng nhóm.
 3. Giảng viên, quản trị viên và người đào tạo theo dõi các nhóm mới tạo và các nhóm đã giải tán tại mục **Nhóm**.
-4. Người đào tạo phân công giảng viên cho các nhóm chưa giải tán (tối thiểu 2 nhóm/giảng viên).
+4. Người đào tạo phân công giảng viên cho các nhóm chưa giải tán, mỗi giảng viên tối đa 3 nhóm; giảng viên nhận thông báo tên nhóm và đề tài được giao.
 5. Trưởng nhóm đăng ký đề tài cho nhóm; người đào tạo hoặc giảng viên duyệt đăng ký.
 
 ### 11.2. Quy trình thực hiện đồ án và đánh giá
 
 1. Trưởng nhóm hoặc giảng viên được phân công tạo và chỉnh sửa nhiệm vụ cho thành viên nhóm.
 2. Thành viên thực hiện nhiệm vụ và cập nhật trạng thái; nhóm theo dõi tiến độ tổng hợp và nhiệm vụ quá hạn tại mục **Tiến độ**.
-3. Người đào tạo tạo đợt báo cáo; sinh viên/trưởng nhóm xem lịch hạn nộp, tải lên tệp báo cáo hoặc liên kết đính kèm.
-4. Giảng viên được phân công tải tệp, nhận xét và chấm điểm phản hồi; sinh viên có thể phản hồi lại nhận xét.
+3. Giảng viên được phân công tạo đợt báo cáo; người đào tạo có thể chỉnh sửa đợt đã có. Sinh viên/trưởng nhóm xem lịch hạn nộp, tải lên tệp báo cáo hoặc liên kết đính kèm.
+4. Giảng viên nhận xét và nhập một điểm cho mỗi đợt báo cáo; có thể sửa điểm. Nhóm nhận thông báo khi điểm được gửi/cập nhật; sinh viên có thể phản hồi và giảng viên nhận thông báo kèm tên nhóm.
 5. Điểm trung bình báo cáo và điểm tổng kết bảo vệ đã công bố hiển thị tại **Báo cáo → Điểm tổng kết**.
 
 ### 11.3. Quy trình sử dụng chatbot
@@ -524,10 +530,10 @@ Kế hoạch và bộ kịch bản kiểm thử chi tiết theo từng vai trò 
 - [x] Thiết kế và đóng gói CSDL MySQL (`database/` và `database/filetong/eduprojecthub-xampp.sql`).
 - [x] Đăng nhập 3 cổng, hồ sơ cá nhân, đổi mật khẩu và quản lý tài khoản.
 - [x] Quản lý đợt đồ án, đề tài và đăng ký đề tài.
-- [x] Quản lý nhóm sinh viên, xin vào nhóm bằng mã nhóm, theo dõi nhóm mới tạo/đã xóa và phân công giảng viên.
+- [x] Quản lý nhóm sinh viên, xin vào nhóm bằng mã nhóm, theo dõi nhóm mới tạo/đã xóa và phân công giảng viên (tối đa 3 nhóm/giảng viên).
 - [x] Quản lý nhiệm vụ (tạo/sửa/đổi trạng thái/xóa) và theo dõi tiến độ.
-- [x] Lịch báo cáo, nộp tệp + liên kết, tải tệp, nhận xét/chấm điểm, phản hồi nhận xét và xem điểm tổng kết.
-- [x] Hệ thống thông báo theo sự kiện.
+- [x] Lịch báo cáo, nộp tệp + liên kết, tải tệp, nhận xét/chấm điểm (mỗi giảng viên một điểm/đợt, có thể sửa), phản hồi nhận xét và xem điểm tổng kết.
+- [x] Hệ thống thông báo theo sự kiện, chấm đỏ chưa đọc, thông tin nhóm/đề tài phân công và tên nhóm trong thông báo phản hồi báo cáo.
 - [x] Chatbot widget tích hợp FAQ + Gemini API + ngữ cảnh người dùng + phản hồi câu trả lời chưa đúng.
 - [ ] Gắn giao diện React cho quản lý hội đồng/lịch bảo vệ (`defense.php`) và quản trị FAQ (`chatbot.php`).
 - [ ] Hoàn tất chạy toàn bộ bộ kiểm thử thủ công E2E với XAMPP/MySQL và chuẩn bị triển khai production.

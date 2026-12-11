@@ -93,7 +93,6 @@ function chatbotBuildUserContext(PDO $pdo, array $actor): string
              JOIN group_lecturers gl ON gl.group_id = g.id AND gl.lecturer_user_id = ?
              LEFT JOIN project_rounds r ON r.id = g.project_round_id
              WHERE g.status <> 'dissolved'
-               AND (SELECT COUNT(*) FROM group_lecturers w WHERE w.lecturer_user_id = gl.lecturer_user_id) >= 2
              LIMIT $limit",
             [$actor['id']]
         );

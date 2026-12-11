@@ -31,12 +31,13 @@ const emptyForm = {
 }
 
 function UsersPage() {
-  const { user } = useAuth()
+  const { user: currentUser } = useAuth()
   const [users, setUsers] = useState([])
   const [form, setForm] = useState(emptyForm)
   const [editingUser, setEditingUser] = useState(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [statusTarget, setStatusTarget] = useState(null)
+  const [deleteTarget, setDeleteTarget] = useState(null)
   const [query, setQuery] = useState('')
   const [roleFilter, setRoleFilter] = useState('all')
   const [statusFilter, setStatusFilter] = useState('all')
@@ -151,7 +152,7 @@ function UsersPage() {
     setIsSaving(true)
     const nextStatus = statusTarget.accountStatus === 'active' ? 'locked' : 'active'
     if (
-      Number(statusTarget.id) === Number(user?.id) &&
+      Number(statusTarget.id) === Number(currentUser?.id) &&
       nextStatus !== 'active'
     ) {
       setError('Không thể khóa hoặc vô hiệu hóa chính tài khoản đang đăng nhập.')
@@ -181,6 +182,26 @@ function UsersPage() {
     }
   }
 
+  async function handleDeleteUser() {
+    if (!deleteTarget) return
+
+    setError('')
+    setSuccess('')
+    setIsSaving(true)
+    try {
+      await usersApi.deleteUser(deleteTarget.id)
+      setUsers((current) =>
+        current.filter((user) => user.id !== deleteTarget.id),
+      )
+      setSuccess(`Đã xóa tài khoản ${deleteTarget.username}.`)
+      setDeleteTarget(null)
+    } catch (deleteError) {
+      setError(deleteError.message || 'Không thể xóa tài khoản.')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
   return (
     <section className="dashboard-page">
       <PageHeading eyebrow="Quản trị" title="Quản lý tài khoản" description="Tạo và quản lý tài khoản người dùng." status="Chỉ ADMIN" />
@@ -207,7 +228,7 @@ function UsersPage() {
             {isStudentRole(form.role) && (
               <label className="field-control">Mã sinh viên<input name="studentCode" value={form.studentCode} onChange={handleChange} required /></label>
             )}
-            <label className="field-control">Vai trò<select name="role" value={form.role} onChange={handleChange}>{Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label className="field-control">Vai trò<select name="role" value={form.role} onChange={handleChange}>{Object.entries(roleLabels).filter(([value]) => editingUser || value !== 'TEAM_LEADER').map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             {!editingUser && (
               <>
                 <label className="field-control">Mật khẩu ban đầu<input name="password" type="password" value={form.password} onChange={handleChange} minLength={8} autoComplete="new-password" required /></label>
@@ -238,6 +259,15 @@ function UsersPage() {
                   <button className="button-secondary" type="button" onClick={() => openEditForm(user)}>Sửa</button>
                   <button className="button-secondary" type="button" onClick={() => setStatusTarget(user)}>{user.accountStatus === 'active' ? 'Khóa' : 'Mở khóa'}</button>
                   <button className="button-secondary" type="button" onClick={() => handleResetPassword(user)}>Reset mật khẩu</button>
+                  {Number(user.id) !== Number(currentUser?.id) && (
+                    <button
+                      className="button-secondary"
+                      type="button"
+                      onClick={() => setDeleteTarget(user)}
+                    >
+                      Xóa
+                    </button>
+                  )}
                 </div></td>
               </tr>
             ))}</tbody>
@@ -252,6 +282,24 @@ function UsersPage() {
             <div className="users-modal-actions">
               <button className="button-secondary" type="button" disabled={isSaving} onClick={() => setStatusTarget(null)}>Hủy</button>
               <button type="button" disabled={isSaving} onClick={handleStatusChange}>{isSaving ? 'Đang lưu...' : 'Xác nhận'}</button>
+            </div>
+          </section>
+        </div>
+      )}
+      {deleteTarget && (
+        <div className="users-modal-backdrop" role="presentation">
+          <section className="workspace-panel users-modal" role="dialog" aria-modal="true" aria-labelledby="user-delete-title">
+            <h2 id="user-delete-title">Xóa tài khoản?</h2>
+            <p>
+              Bạn có chắc muốn xóa tài khoản <strong>{deleteTarget.username}</strong> ({deleteTarget.fullName})?
+              Thao tác này không thể hoàn tác.
+            </p>
+            <p className="muted">
+              Tài khoản có dữ liệu liên quan sẽ không bị xóa để bảo vệ lịch sử hệ thống.
+            </p>
+            <div className="users-modal-actions">
+              <button className="button-secondary" type="button" disabled={isSaving} onClick={() => setDeleteTarget(null)}>Hủy</button>
+              <button type="button" disabled={isSaving} onClick={handleDeleteUser}>{isSaving ? 'Đang xóa...' : 'Xóa tài khoản'}</button>
             </div>
           </section>
         </div>

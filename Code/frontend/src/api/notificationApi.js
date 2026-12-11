@@ -1,6 +1,9 @@
 import apiClient from './client.js'
 import { unwrap } from './response.js'
-import { daysFromNow, mockResolve } from './mock/helpers.js'
+import { daysFromNow, getMockUser, mockResolve } from './mock/helpers.js'
+import { mockTasks } from './mock/taskMock.js'
+import { mockReports } from './mock/reportMock.js'
+import { mockMembers, mockTeams } from './mock/teamMock.js'
 
 const useMock = import.meta.env.VITE_USE_MOCK === 'true'
 
@@ -45,9 +48,24 @@ const mockNotifications = [
     body: 'Nhiệm vụ Dựng giao diện trang nhóm đã được giao cho bạn.',
     entity_type: 'task',
     entity_id: 4,
+    task_due_at: daysFromNow(3),
+    task_status: 'in_progress',
     actor_user_id: 1,
     is_read: 0,
     created_at: daysFromNow(-4),
+  },
+  {
+    id: 11,
+    type: 'report_assigned',
+    title: 'Bạn được giao báo cáo',
+    body: 'Báo cáo giữa kỳ',
+    entity_type: 'report',
+    entity_id: 2,
+    report_deadline: daysFromNow(10),
+    report_status: 'open',
+    actor_user_id: 2,
+    is_read: 0,
+    created_at: daysFromNow(0),
   },
   {
     id: 5,
@@ -56,6 +74,8 @@ const mockNotifications = [
     body: 'Nhiệm vụ Viết tài liệu API nhóm sẽ đến hạn trong 3 ngày.',
     entity_type: 'task',
     entity_id: 3,
+    task_due_at: daysFromNow(-1),
+    task_status: 'todo',
     actor_user_id: 1,
     is_read: 1,
     created_at: daysFromNow(-5),
@@ -105,6 +125,18 @@ const mockNotifications = [
     created_at: daysFromNow(-9),
   },
   {
+    id: 12,
+    type: 'report_feedback_reply',
+    title: 'Sinh viên phản hồi nhận xét báo cáo',
+    body: 'Nguyễn Văn An trong nhóm EduProjectHub đã phản hồi: Em đã cập nhật nội dung theo góp ý.',
+    entity_type: 'report_feedback',
+    entity_id: 1,
+    feedback_group_name: 'EduProjectHub',
+    actor_user_id: 4,
+    is_read: 0,
+    created_at: daysFromNow(0),
+  },
+  {
     id: 10,
     type: 'system',
     title: 'Cập nhật lịch bảo vệ',
@@ -125,6 +157,11 @@ function mapNotification(notification) {
     body: notification.body,
     entityType: notification.entity_type,
     entityId: notification.entity_id == null ? null : Number(notification.entity_id),
+    taskDueAt: notification.task_due_at ?? null,
+    taskStatus: notification.task_status ?? null,
+    reportDeadline: notification.report_deadline ?? null,
+    reportStatus: notification.report_status ?? null,
+    feedbackGroupName: notification.feedback_group_name ?? null,
     isRead: Boolean(Number(notification.is_read)),
     createdAt: notification.created_at,
   }
@@ -133,12 +170,72 @@ function mapNotification(notification) {
 const notificationApi = {
   async list(limit = 50) {
     if (useMock) {
+      const currentUserId = Number(getMockUser().id)
       return mockResolve(
         mockNotifications
+          .filter((notification) => {
+            if (notification.entity_type !== 'task') {
+              if (notification.entity_type !== 'report') {
+                return true
+              }
+              const report = mockReports.find(
+                (entry) => entry.id === Number(notification.entity_id),
+              )
+              const team = mockTeams.find(
+                (entry) => entry.id === report?.groupId,
+              )
+              return (
+                Number(team?.leaderUserId) === currentUserId ||
+                mockMembers.some(
+                  (member) =>
+                    member.groupId === report?.groupId &&
+                    member.userId === currentUserId &&
+                    member.status === 'active',
+                )
+              )
+            }
+            const task = mockTasks.find(
+              (entry) => entry.id === Number(notification.entity_id),
+            )
+            const group = mockTeams.find(
+              (entry) => entry.id === task?.groupId,
+            )
+            return (
+              Number(group?.leaderUserId) === currentUserId ||
+              mockMembers.some(
+                (member) =>
+                  member.groupId === task?.groupId &&
+                  member.userId === currentUserId &&
+                  member.status === 'active',
+              )
+            )
+          })
           .slice()
           .sort((left, right) => right.id - left.id)
           .slice(0, limit)
-          .map(mapNotification),
+          .map((notification) => {
+            if (notification.entity_type === 'report') {
+              const report = mockReports.find(
+                (entry) => entry.id === Number(notification.entity_id),
+              )
+              return mapNotification({
+                ...notification,
+                report_deadline: report?.deadline ?? null,
+                report_status: report?.status ?? null,
+              })
+            }
+            if (notification.entity_type !== 'task') {
+              return mapNotification(notification)
+            }
+            const task = mockTasks.find(
+              (entry) => entry.id === Number(notification.entity_id),
+            )
+            return mapNotification({
+              ...notification,
+              task_due_at: task?.dueAt ?? null,
+              task_status: task?.status ?? null,
+            })
+          }),
       )
     }
 

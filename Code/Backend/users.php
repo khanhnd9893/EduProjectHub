@@ -32,7 +32,7 @@ function userText(array $body, string $field, int $maxLength, bool $required): ?
     return $value === '' ? null : $value;
 }
 
-/** Validate a role from the supported five account roles. */
+/** Validate a role from the supported account roles. */
 function userRole($value): string
 {
     $roles = ['admin', 'student', 'team_leader', 'lecturer', 'training_manager'];
@@ -203,6 +203,7 @@ try {
         $phone = userText($body, 'phone', 15, false);
         $department = userText($body, 'department', 100, false);
         $role = userRole($body['role'] ?? 'student');
+        apiRequire($role !== 'team_leader', 400, 'Tài khoản trưởng nhóm được tạo từ tài khoản sinh viên khi tạo nhóm.');
         $status = userStatus($body['account_status'] ?? 'active');
         $passwordHash = password_hash(userPassword($body['password'] ?? null), PASSWORD_DEFAULT);
         apiRequire(is_string($passwordHash), 500, 'Không thể tạo mật khẩu cho tài khoản.');

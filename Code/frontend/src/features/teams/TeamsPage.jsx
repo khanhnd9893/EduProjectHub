@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import PageHeading from '../../components/PageHeading.jsx'
 import teamApi from '../../api/teamApi.js'
+import semesterApi from '../../api/semesterApi.js'
 import { useAuth } from '../../contexts/useAuth.js'
 import { canViewAllGroups, isStudentRole } from '../../utils/roles.js'
-import AddMemberForm from './AddMemberForm.jsx'
 import InviteMemberForm from './InviteMemberForm.jsx'
 import JoinRequestsPanel from './JoinRequestsPanel.jsx'
 import LecturerAssignmentPanel from './LecturerAssignmentPanel.jsx'
@@ -35,6 +35,33 @@ function formatDateTime(value) {
     : date.toLocaleString('vi-VN')
 }
 
+function getGroupRegistrationDeadline(createdAt) {
+  if (!createdAt) {
+    return null
+  }
+  const dateValue = createdAt.includes('T')
+    ? createdAt
+    : createdAt.replace(' ', 'T')
+  const createdDate = new Date(dateValue)
+  if (Number.isNaN(createdDate.getTime())) {
+    return null
+  }
+  return new Date(createdDate.getTime() + 2 * 24 * 60 * 60 * 1000)
+}
+
+function isDateClosed(endDate) {
+  if (!endDate) {
+    return false
+  }
+  const today = new Date()
+  const todayKey = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, '0'),
+    String(today.getDate()).padStart(2, '0'),
+  ].join('-')
+  return endDate <= todayKey
+}
+
 function formatPerson(name, studentCode) {
   if (!name) {
     return 'Chưa có thông tin'
@@ -52,11 +79,15 @@ function TeamsPage() {
   const [isLoadingTeams, setIsLoadingTeams] = useState(true)
   const [isCreating, setIsCreating] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
-  const [showAddMemberForm, setShowAddMemberForm] = useState(false)
   const [showInviteForm, setShowInviteForm] = useState(false)
+  const [showJoinByCode, setShowJoinByCode] = useState(false)
   const [groupCode, setGroupCode] = useState('')
   const [groupName, setGroupName] = useState('')
   const [description, setDescription] = useState('')
+  const [projectRounds, setProjectRounds] = useState([])
+  const [selectedRoundId, setSelectedRoundId] = useState('')
+  const [isLoadingRounds, setIsLoadingRounds] = useState(false)
+  const [currentTime, setCurrentTime] = useState(0)
   const [error, setError] = useState('')
   const canMonitorGroups = canViewAllGroups(role)
 
@@ -98,6 +129,46 @@ function TeamsPage() {
       isCurrent = false
     }
   }, [])
+
+  useEffect(() => {
+    if (!isStudentRole(role)) {
+      return undefined
+    }
+
+    let isCurrent = true
+
+    async function loadProjectRounds() {
+      setIsLoadingRounds(true)
+      try {
+        const rounds = await semesterApi.listSemesters()
+        const availableRounds = rounds.filter((round) =>
+          ['open', 'in_progress'].includes(round.status),
+        )
+        if (isCurrent) {
+          setProjectRounds(availableRounds)
+          setSelectedRoundId((currentId) =>
+            availableRounds.some((round) => String(round.id) === currentId)
+              ? currentId
+              : String(availableRounds[0]?.id ?? ''),
+          )
+        }
+      } catch (loadError) {
+        if (isCurrent) {
+          setError(loadError.message || 'Không thể tải danh sách đợt đồ án.')
+        }
+      } finally {
+        if (isCurrent) {
+          setIsLoadingRounds(false)
+        }
+      }
+    }
+
+    loadProjectRounds()
+    return () => {
+      isCurrent = false
+    }
+  }, [role])
+
 
   const statusCounts = useMemo(() => {
     const counts = {
@@ -173,6 +244,24 @@ function TeamsPage() {
       ?.fullName || selectedTeam?.leaderName
   const canManageSelectedTeam =
     isStudentRole(role) && selectedTeam?.leaderUserId === user?.id
+  const groupRegistrationDeadline = getGroupRegistrationDeadline(
+    selectedTeam?.createdAt,
+  )
+  const groupRegistrationDeadlineTimestamp =
+    groupRegistrationDeadline?.getTime() ?? null
+  useEffect(() => {
+    const timeoutId = window.setTimeout(
+      () => setCurrentTime(Date.now()),
+      Math.max(
+        0,
+        (groupRegistrationDeadlineTimestamp ?? 0) - Date.now(),
+      ),
+    )
+    return () => window.clearTimeout(timeoutId)
+  }, [groupRegistrationDeadlineTimestamp])
+  const isGroupRegistrationOpen =
+    groupRegistrationDeadlineTimestamp !== null &&
+    (currentTime === 0 || currentTime < groupRegistrationDeadlineTimestamp)
   const isSelectedTeamLoading =
     activeTeamId !== null && selectedTeam?.id !== activeTeamId && !error
   const showFilterToolbar =
@@ -180,6 +269,10 @@ function TeamsPage() {
   const hasActiveTeam = teams.some((team) =>
     ['forming', 'active'].includes(team.status),
   )
+  const selectedProjectRound = projectRounds.find(
+    (round) => String(round.id) === selectedRoundId,
+  )
+  const isSelectedRoundClosed = isDateClosed(selectedProjectRound?.endDate)
 
   async function handleCreateTeam(event) {
     event.preventDefault()
@@ -190,7 +283,7 @@ function TeamsPage() {
         groupCode: groupCode.trim(),
         groupName: groupName.trim(),
         description: description.trim(),
-        projectRoundId: 1,
+        projectRoundId: Number(selectedRoundId),
       })
       await refreshTeams()
       setStatusFilter('all')
@@ -199,13 +292,7 @@ function TeamsPage() {
       setGroupCode('')
       setGroupName('')
       setDescription('')
-      try {
-        await refreshCurrentUser()
-      } catch (refreshError) {
-        setError(
-          `Nhóm đã được tạo nhưng không thể cập nhật vai trò hiển thị. Vui lòng tải lại trang. ${refreshError.message || ''}`,
-        )
-      }
+      refreshCurrentUser().catch(() => undefined)
     } catch (saveError) {
       setError(saveError.message || 'Không thể tạo nhóm.')
     } finally {
@@ -242,7 +329,7 @@ function TeamsPage() {
   }
 
   async function handleDissolveTeam() {
-    if (!window.confirm('Bạn có chắc chắn muốn xóa nhóm này? Thao tác này không thể hoàn tác.')) {
+    if (!window.confirm('Xóa vĩnh viễn nhóm này khỏi cơ sở dữ liệu? Thành viên, lời mời, yêu cầu tham gia và dữ liệu liên quan đến nhóm cũng sẽ bị xóa. Thao tác này không thể hoàn tác.')) {
       return
     }
     setError('')
@@ -255,11 +342,6 @@ function TeamsPage() {
     } catch (dissolveError) {
       setError(dissolveError.message || 'Không thể xóa nhóm.')
     }
-  }
-
-  async function handleMemberAdded() {
-    setSelectedTeam(await teamApi.getTeam(activeTeamId))
-    await refreshTeams()
   }
 
   async function handleRequestApproved() {
@@ -281,20 +363,35 @@ function TeamsPage() {
       <PageHeading
         title="Nhóm đồ án"
         description={
-          canMonitorGroups
+          role === 'ADMIN'
             ? 'Theo dõi các nhóm mới tạo, nhóm đang hoạt động và nhóm đã xóa của sinh viên, trưởng nhóm.'
             : 'Danh sách nhóm và thông tin thành viên được tải từ API nhóm.'
         }
         status={isLoadingTeams ? 'Đang tải' : `${filteredTeams.length} nhóm`}
       />
       {isStudentRole(role) && (
-        <button
-          className="teams-create-toggle"
-          onClick={() => setIsCreating((current) => !current)}
-          type="button"
-        >
-          {isCreating ? 'Đóng biểu mẫu' : 'Tạo nhóm'}
-        </button>
+        <div className="teams-action-bar">
+          <button
+            className="teams-create-toggle"
+            onClick={() => setIsCreating((current) => !current)}
+            type="button"
+          >
+            {isCreating ? 'Đóng biểu mẫu' : 'Tạo nhóm'}
+          </button>
+          {!isLoadingTeams && !hasActiveTeam && (
+            <button
+              aria-controls="join-existing-team-panel"
+              aria-expanded={showJoinByCode}
+              className="teams-create-toggle teams-create-toggle--secondary"
+              onClick={() => setShowJoinByCode((current) => !current)}
+              type="button"
+            >
+              {showJoinByCode
+                ? 'Ẩn biểu mẫu tham gia nhóm'
+                : 'Tham gia nhóm có sẵn'}
+            </button>
+          )}
+        </div>
       )}
       {error && (
         <p className="alert-error" role="alert">
@@ -307,6 +404,35 @@ function TeamsPage() {
       {isCreating && (
         <form className="workspace-panel data-form" onSubmit={handleCreateTeam}>
           <h2>Tạo nhóm đồ án</h2>
+          <label className="field-control">
+            Đợt đồ án
+            <select
+              onChange={(event) => setSelectedRoundId(event.target.value)}
+              required
+              value={selectedRoundId}
+            >
+              <option value="">
+                {isLoadingRounds ? 'Đang tải đợt đồ án...' : 'Chọn đợt đồ án'}
+              </option>
+              {projectRounds.map((round) => (
+                <option key={round.id} value={round.id}>
+                  {round.roundName || round.roundCode}
+                  {` — ${round.status === 'open' ? 'Đang mở' : 'Đang diễn ra'}`}
+                  {round.roundCode ? ` (${round.roundCode})` : ''}
+                </option>
+              ))}
+            </select>
+            {isSelectedRoundClosed && (
+              <span className="alert-error" role="alert">
+                Đợt đồ án đã đến ngày đóng đăng ký. Không thể tạo nhóm trong đợt này.
+              </span>
+            )}
+            {!isLoadingRounds && projectRounds.length === 0 && (
+              <span className="muted">
+                Hiện không có đợt đồ án đang mở hoặc đang diễn ra.
+              </span>
+            )}
+          </label>
           <label className="field-control">
             Mã nhóm
             <input
@@ -331,7 +457,15 @@ function TeamsPage() {
               value={description}
             />
           </label>
-          <button disabled={isSaving} type="submit">
+          <button
+            disabled={
+              isSaving ||
+              isLoadingRounds ||
+              !selectedProjectRound ||
+              isSelectedRoundClosed
+            }
+            type="submit"
+          >
             {isSaving ? 'Đang tạo...' : 'Tạo nhóm'}
           </button>
         </form>
@@ -339,11 +473,19 @@ function TeamsPage() {
       {isStudentRole(role) && (
         <MyInvitationsPanel onAccepted={handleInvitationAccepted} />
       )}
-      {isStudentRole(role) && !isLoadingTeams && !hasActiveTeam && <JoinByCodePanel />}
+      {isStudentRole(role) &&
+        !isLoadingTeams &&
+        !hasActiveTeam &&
+        showJoinByCode && (
+          <div id="join-existing-team-panel">
+            <JoinByCodePanel />
+          </div>
+        )}
       {!isLoadingTeams && showFilterToolbar && (
         <div className="teams-toolbar">
           <div className="teams-filters" role="group" aria-label="Lọc nhóm theo trạng thái">
             {statusFilters
+              .filter((item) => item.key !== 'dissolved' || role === 'ADMIN')
               .filter(
                 (item) =>
                   item.key === 'all' ||
@@ -356,7 +498,6 @@ function TeamsPage() {
                   key={item.key}
                   onClick={() => {
                     setError('')
-                    setShowAddMemberForm(false)
                     setShowInviteForm(false)
                     setStatusFilter(item.key)
                   }}
@@ -401,7 +542,6 @@ function TeamsPage() {
                 key={team.id}
                 onClick={() => {
                   setError('')
-                  setShowAddMemberForm(false)
                   setShowInviteForm(false)
                   setSelectedTeamId(team.id)
                 }}
@@ -486,6 +626,22 @@ function TeamsPage() {
                     <dt>Ngày tạo</dt>
                     <dd>{formatDateTime(selectedTeam.createdAt)}</dd>
                   </div>
+                  {canManageSelectedTeam &&
+                    ['forming', 'active'].includes(selectedTeam.status) && (
+                      <div>
+                        <dt>Hạn đăng ký thành viên</dt>
+                        <dd>
+                          {formatDateTime(
+                            groupRegistrationDeadline,
+                          )}
+                          <span className="muted">
+                            {isGroupRegistrationOpen
+                              ? 'Đang nhận đăng ký'
+                              : 'Đã đóng đăng ký'}
+                          </span>
+                        </dd>
+                      </div>
+                    )}
                   {(selectedTeam.status === 'dissolved' ||
                     selectedTeam.dissolvedAt) && (
                     <div>
@@ -522,38 +678,27 @@ function TeamsPage() {
                     : 'Thành viên'}
                 </h3>
                 {canManageSelectedTeam &&
-                  ['forming', 'active'].includes(selectedTeam.status) && (
+                  ['forming', 'active'].includes(selectedTeam.status) &&
+                  isGroupRegistrationOpen && (
                     <>
                       <button
                         className="button-secondary"
-                        onClick={() => {
-                          setShowAddMemberForm((current) => !current)
-                          setShowInviteForm(false)
-                        }}
-                        type="button"
-                      >
-                        {showAddMemberForm ? 'Đóng thêm thành viên' : 'Thêm trực tiếp'}
-                      </button>
-                      <button
-                        className="button-secondary"
-                        onClick={() => {
-                          setShowInviteForm((current) => !current)
-                          setShowAddMemberForm(false)
-                        }}
+                        onClick={() => setShowInviteForm((current) => !current)}
                         type="button"
                       >
                         {showInviteForm ? 'Đóng mời thành viên' : 'Mời thành viên'}
                       </button>
-                      {showAddMemberForm && (
-                        <AddMemberForm
-                          onAdded={handleMemberAdded}
-                          teamId={selectedTeam.id}
-                        />
-                      )}
                       {showInviteForm && (
                         <InviteMemberForm teamId={selectedTeam.id} />
                       )}
                     </>
+                  )}
+                {canManageSelectedTeam &&
+                  ['forming', 'active'].includes(selectedTeam.status) &&
+                  !isGroupRegistrationOpen && (
+                    <p className="muted">
+                      Đã hết hạn đăng ký thành viên (2 ngày kể từ khi tạo nhóm).
+                    </p>
                   )}
                 {selectedTeam.members?.length ? (
                   <ul className="team-members">

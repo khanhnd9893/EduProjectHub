@@ -52,6 +52,7 @@ function SemestersPage() {
   const [isSaving, setIsSaving] = useState(false)
   const [isStatusSaving, setIsStatusSaving] = useState(false)
   const [statusTarget, setStatusTarget] = useState(null)
+  const [statusError, setStatusError] = useState('')
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [isDeleting, setIsDeleting] = useState(false)
   const [statusFilter, setStatusFilter] = useState(allStatus)
@@ -170,6 +171,7 @@ function SemestersPage() {
     }
 
     setError('')
+    setStatusError('')
     setSuccess('')
     setIsStatusSaving(true)
     const nextStatus = statusTarget.status === 'closed' ? 'open' : 'closed'
@@ -188,7 +190,7 @@ function SemestersPage() {
       )
       setStatusTarget(null)
     } catch (saveError) {
-      setError(saveError.message || 'Không thể cập nhật trạng thái học kỳ.')
+      setStatusError(saveError.message || 'Không thể cập nhật trạng thái học kỳ.')
     } finally {
       setIsStatusSaving(false)
     }
@@ -329,7 +331,10 @@ function SemestersPage() {
                   type="button"
                   disabled={isStatusSaving || isReopenDisabled}
                   title={isReopenDisabled ? 'Đợt đồ án đã hết hạn, hãy gia hạn ngày kết thúc trước khi mở lại.' : undefined}
-                  onClick={() => setStatusTarget({ ...semester, status: effectiveStatus })}
+                  onClick={() => {
+                    setStatusError('')
+                    setStatusTarget({ ...semester, status: effectiveStatus })
+                  }}
                 >
                   {effectiveStatus === 'closed' ? 'Mở học kỳ' : 'Đóng học kỳ'}
                 </button>
@@ -388,12 +393,20 @@ function SemestersPage() {
               Bạn có chắc muốn {statusTarget.status === 'closed' ? 'mở' : 'đóng'} học kỳ
               <strong> {statusTarget.roundName}</strong> không?
             </p>
+            {statusError && (
+              <p className="alert-error" role="alert" style={{ whiteSpace: 'pre-line' }}>
+                {statusError}
+              </p>
+            )}
             <div className="semester-modal-actions">
               <button
                 className="button-secondary"
                 type="button"
                 disabled={isStatusSaving}
-                onClick={() => setStatusTarget(null)}
+                onClick={() => {
+                  setStatusTarget(null)
+                  setStatusError('')
+                }}
               >
                 Hủy
               </button>

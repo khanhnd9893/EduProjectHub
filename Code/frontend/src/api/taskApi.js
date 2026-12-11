@@ -163,6 +163,10 @@ const taskApi = {
 
   async deleteTask(taskId) {
     if (useMock) {
+      if (getMockUser().role !== 'TRAINING_MANAGER') {
+        throw new Error('Chỉ người đào tạo mới được xóa nhiệm vụ.')
+      }
+
       const taskIndex = mockTasks.findIndex(
         (task) => task.id === Number(taskId),
       )

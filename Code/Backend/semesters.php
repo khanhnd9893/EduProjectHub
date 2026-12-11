@@ -204,22 +204,33 @@ try {
                 'Không thể đóng đợt đồ án: Còn đơn đăng ký đề tài đang ở trạng thái chờ duyệt.'
             );
 
-            // Kiểm tra còn nhóm sinh viên đang thực hiện mà chưa có điểm bảo vệ chính thức
+            // Hiển thị giảng viên phụ trách của từng nhóm chưa có điểm bảo vệ chính thức.
             $stmtCheckGrades = $pdo->prepare(
-                "SELECT COUNT(*) FROM student_groups sg
+                "SELECT sg.group_code, sg.group_name,
+                        GROUP_CONCAT(DISTINCT lecturer.full_name ORDER BY lecturer.full_name SEPARATOR ', ') AS lecturer_names
+                 FROM student_groups sg
+                 LEFT JOIN group_lecturers gl ON gl.group_id = sg.id
+                 LEFT JOIN users lecturer ON lecturer.id = gl.lecturer_user_id
                  WHERE sg.project_round_id = ?
                    AND sg.status IN ('forming', 'active')
                    AND NOT EXISTS (
                        SELECT 1 FROM final_grades fg
                        WHERE fg.group_id = sg.id AND fg.status = 'published'
-                   )"
+                   )
+                 GROUP BY sg.id, sg.group_code, sg.group_name
+                 ORDER BY sg.group_name, sg.id"
             );
             $stmtCheckGrades->execute([(int) $id]);
-            apiRequire(
-                (int) $stmtCheckGrades->fetchColumn() === 0,
-                400,
-                'Không thể đóng đợt đồ án: Còn nhóm sinh viên chưa hoàn tất đánh giá hoặc chưa có điểm bảo vệ chính thức.'
-            );
+            $ungradedGroups = $stmtCheckGrades->fetchAll(PDO::FETCH_ASSOC);
+            if ($ungradedGroups !== []) {
+                $message = 'Không thể đóng đợt đồ án. Các nhóm chưa có điểm bảo vệ chính thức:';
+                foreach ($ungradedGroups as $group) {
+                    $lecturerNames = $group['lecturer_names'] ?: 'Chưa được phân công';
+                    $message .= "\n- {$group['group_code']} - {$group['group_name']}"
+                        . " — Giảng viên phụ trách: {$lecturerNames}";
+                }
+                apiRespond(409, ['error' => $message]);
+            }
         }
 
         $statement = $pdo->prepare(

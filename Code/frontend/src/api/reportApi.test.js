@@ -37,26 +37,22 @@ test('download displays the server error instead of downloading it', async () =>
   }
 })
 
-test('report scores average each latest version equally and ignore unscored versions', () => {
+test('report scores average one score per lecturer across each report round', () => {
   const teams = [{ id: 1, groupName: 'A' }]
-  const reports = [1, 2, 3].map((id) => ({ id, groupId: 1 }))
+  const reports = [1, 2].map((id) => ({ id, groupId: 1 }))
   const versions = [
     { id: 1, reportId: 1, versionNo: 1 },
     { id: 2, reportId: 1, versionNo: 2 },
     { id: 3, reportId: 2, versionNo: 1 },
-    { id: 4, reportId: 3, versionNo: 1 },
-    { id: 5, reportId: 3, versionNo: 2 },
   ]
   const feedback = [
-    { reportVersionId: 1, score: 10 },
-    { reportVersionId: 2, score: 2 },
-    { reportVersionId: 2, score: 8 },
-    { reportVersionId: 2, score: null },
-    { reportVersionId: 3, score: 9 },
-    { reportVersionId: 4, score: 10 },
+    { id: 1, lecturerId: 2, reportVersionId: 1, score: 10 },
+    { id: 2, lecturerId: 2, reportVersionId: 2, score: 6 },
+    { id: 3, lecturerId: 3, reportVersionId: 2, score: 10 },
+    { id: 4, lecturerId: 4, reportVersionId: 3, score: 9 },
   ]
   assert.deepEqual(calculateMockReportScores(reports, versions, feedback, teams), [
-    { groupId: 1, groupName: 'A', totalScore: 7, gradedReports: 2 },
+    { groupId: 1, groupName: 'A', totalScore: 8.5, gradedReports: 2 },
   ])
 })
 
@@ -97,5 +93,19 @@ test('report feedback preserves two decimal places when sent and read', async ()
   } finally {
     apiClient.post = originalPost
     apiClient.get = originalGet
+  }
+})
+
+test('updateFeedbackScore sends the selected feedback ID and score', async () => {
+  const originalPatch = apiClient.patch
+  apiClient.patch = async (path, body) => {
+    assert.equal(path, '/reports.php?action=update_feedback_score')
+    assert.deepEqual(body, { feedback_id: 42, score: 8.5 })
+    return { data: { message: 'Đã cập nhật điểm báo cáo.' } }
+  }
+  try {
+    await reportApi.updateFeedbackScore(42, 8.5)
+  } finally {
+    apiClient.patch = originalPatch
   }
 })
