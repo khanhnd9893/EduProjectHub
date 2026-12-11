@@ -68,7 +68,7 @@ try {
         apiRequire(is_string($password) && $password !== '', 400, 'Vui lòng nhập mật khẩu.');
 
         $statement = $pdo->prepare(
-            "SELECT id, username, full_name, role, password_hash
+            "SELECT id, username, full_name, role, avatar_url, password_hash
              FROM users
              WHERE username = ? AND account_status = 'active'"
         );
@@ -92,6 +92,7 @@ try {
                     'username' => $user['username'],
                     'fullName' => $user['full_name'],
                     'role' => strtoupper($user['role']),
+                    'avatarUrl' => profileAvatarUrl($user['avatar_url'] ?? null),
                 ],
             ],
         ]);
@@ -100,12 +101,16 @@ try {
     // 2. Thông tin tài khoản đăng nhập rút gọn (me)
     if ($method === 'GET' && $action === 'me') {
         $actor = apiRequireActor($pdo);
+        $statement = $pdo->prepare('SELECT avatar_url FROM users WHERE id = ?');
+        $statement->execute([$actor['id']]);
+        $avatarUrl = profileAvatarUrl($statement->fetchColumn());
         apiRespond(200, [
             'data' => [
                 'id' => $actor['id'],
                 'username' => $actor['username'],
                 'fullName' => $actor['full_name'],
                 'role' => strtoupper($actor['role']),
+                'avatarUrl' => $avatarUrl,
             ],
         ]);
     }

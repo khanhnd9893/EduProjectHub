@@ -18,6 +18,20 @@ function getInitials(name) {
   )
 }
 
+function AccountAvatar({ name, avatarUrl }) {
+  const [imageFailed, setImageFailed] = useState(false)
+
+  return (
+    <span className="account-avatar" aria-hidden="true">
+      {avatarUrl && !imageFailed ? (
+        <img alt="" onError={() => setImageFailed(true)} src={avatarUrl} />
+      ) : (
+        getInitials(name)
+      )}
+    </span>
+  )
+}
+
 function MainLayout() {
   const { user, role, logout } = useAuth()
   const [error, setError] = useState('')
@@ -118,9 +132,11 @@ function MainLayout() {
         </nav>
         <div className="account-actions">
           <div className="account-identity">
-            <span className="account-avatar" aria-hidden="true">
-              {getInitials(user?.fullName)}
-            </span>
+            <AccountAvatar
+              key={user?.avatarUrl}
+              avatarUrl={user?.avatarUrl}
+              name={user?.fullName}
+            />
             <span className="account-copy">
               <strong>{user?.fullName || 'Tài khoản'}</strong>
               <small className="role-label">{roleLabel(role)}</small>

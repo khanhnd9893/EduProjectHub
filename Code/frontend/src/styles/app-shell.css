@@ -129,6 +129,7 @@
   display: grid;
   width: 38px;
   height: 38px;
+  overflow: hidden;
   place-items: center;
   border: 1px solid rgba(228, 244, 236, 0.32);
   border-radius: 50%;
@@ -136,6 +137,13 @@
   color: #174e48;
   font-size: 0.76rem;
   font-weight: 800;
+}
+
+.account-actions .account-avatar img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
 }
 
 .account-actions .account-copy {
