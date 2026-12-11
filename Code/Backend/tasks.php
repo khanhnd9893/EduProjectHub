@@ -139,16 +139,12 @@ function taskIsMember(PDO $pdo, int $groupId, int $userId): bool
     return $statement->fetchColumn() !== false;
 }
 
-/** Kiểm tra giảng viên có được phân công hướng dẫn nhóm theo chính sách workload. */
+/** Kiểm tra giảng viên có được phân công hướng dẫn nhóm hay không. */
 function taskIsAssignedLecturer(PDO $pdo, int $groupId, int $userId): bool
 {
     $statement = $pdo->prepare(
         'SELECT 1 FROM group_lecturers gl
-         WHERE gl.group_id = ? AND gl.lecturer_user_id = ?
-           AND (
-             SELECT COUNT(*) FROM group_lecturers workload
-             WHERE workload.lecturer_user_id = gl.lecturer_user_id
-           ) >= 2'
+         WHERE gl.group_id = ? AND gl.lecturer_user_id = ?'
     );
     $statement->execute([$groupId, $userId]);
     return $statement->fetchColumn() !== false;

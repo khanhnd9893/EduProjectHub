@@ -1,7 +1,7 @@
 USE eduprojecthub;
 
--- Nhom duoc phan cong cho giang vien. API admin thay the danh sach
--- phan cong trong transaction va chi chap nhan it nhat 2 nhom/giang vien.
+-- Nhom duoc phan cong cho giang vien. Nguoi dao tao co the phan cong
+-- ngau nhien, can bang tai va moi nhom chi co mot giang vien huong dan.
 CREATE TABLE IF NOT EXISTS group_lecturers (
     id                  BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     group_id            BIGINT UNSIGNED NOT NULL,

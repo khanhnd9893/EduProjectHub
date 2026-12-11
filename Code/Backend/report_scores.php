@@ -33,8 +33,6 @@ function reportGroupScores(PDO $pdo, array $actor, ?int $groupId = null): array
         $conditions[] = 'EXISTS (
             SELECT 1 FROM group_lecturers gl
             WHERE gl.group_id = g.id AND gl.lecturer_user_id = ?
-              AND (SELECT COUNT(*) FROM group_lecturers workload
-                   WHERE workload.lecturer_user_id = gl.lecturer_user_id) >= 2
         )';
         $params[] = $actor['id'];
     } else {

@@ -543,7 +543,7 @@ VALUES
 (6, 'sv4', 'SV004', 'Võ Thanh Hà', 'sv4@example.com', '$2y$12$1WpK276evKl3axMgnB97ke0BQAUCECdTwIp7lPeCtSPt1S/uioKGy', 'student', 'active'),
 (7, 'sv5', 'SV005', 'Trần Minh Phúc', 'sv5@example.com', '$2y$12$1WpK276evKl3axMgnB97ke0BQAUCECdTwIp7lPeCtSPt1S/uioKGy', 'student', 'active'),
 (8, 'sv6', 'SV006', 'Hoàng Gia Bảo', 'sv6@example.com', '$2y$12$1WpK276evKl3axMgnB97ke0BQAUCECdTwIp7lPeCtSPt1S/uioKGy', 'student', 'active'),
-(9, 'truongnhom', 'SV007', 'Trưởng nhóm demo', 'truongnhom@example.com', '$2y$12$1WpK276evKl3axMgnB97ke0BQAUCECdTwIp7lPeCtSPt1S/uioKGy', 'team_leader', 'active'),
+(9, 'sv3', 'SV007', 'Trưởng nhóm demo', 'sv3@example.com', '$2y$12$1WpK276evKl3axMgnB97ke0BQAUCECdTwIp7lPeCtSPt1S/uioKGy', 'student', 'active'),
 (10, 'daotao', NULL, 'Người đào tạo demo', 'daotao@example.com', '$2y$12$1WpK276evKl3axMgnB97ke0BQAUCECdTwIp7lPeCtSPt1S/uioKGy', 'training_manager', 'active');
 
 INSERT INTO project_rounds
@@ -771,7 +771,7 @@ CREATE TABLE IF NOT EXISTS project_topics (
     description TEXT NULL,
     supervisor_user_id BIGINT UNSIGNED NULL,
     max_groups SMALLINT UNSIGNED NOT NULL DEFAULT 1,
-    status ENUM('draft', 'open', 'closed') NOT NULL DEFAULT 'draft',
+    status ENUM('draft', 'open', 'closed', 'deleted') NOT NULL DEFAULT 'draft',
     created_by BIGINT UNSIGNED NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

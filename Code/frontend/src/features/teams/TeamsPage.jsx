@@ -281,7 +281,7 @@ function TeamsPage() {
       <PageHeading
         title="Nhóm đồ án"
         description={
-          canMonitorGroups
+          role === 'ADMIN'
             ? 'Theo dõi các nhóm mới tạo, nhóm đang hoạt động và nhóm đã xóa của sinh viên, trưởng nhóm.'
             : 'Danh sách nhóm và thông tin thành viên được tải từ API nhóm.'
         }
@@ -344,6 +344,7 @@ function TeamsPage() {
         <div className="teams-toolbar">
           <div className="teams-filters" role="group" aria-label="Lọc nhóm theo trạng thái">
             {statusFilters
+              .filter((item) => item.key !== 'dissolved' || role === 'ADMIN')
               .filter(
                 (item) =>
                   item.key === 'all' ||

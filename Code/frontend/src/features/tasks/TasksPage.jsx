@@ -40,6 +40,7 @@ function TasksPage() {
   const [assignedTo, setAssignedTo] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
+  const [updatingTaskId, setUpdatingTaskId] = useState(null)
   const [editingTaskId, setEditingTaskId] = useState(null)
   const [error, setError] = useState('')
 
@@ -172,6 +173,7 @@ function TasksPage() {
 
   async function handleStatusChange(taskId, status) {
     setError('')
+    setUpdatingTaskId(taskId)
     try {
       await taskApi.updateTaskStatus(taskId, status)
       setTasks((currentTasks) =>
@@ -181,6 +183,8 @@ function TasksPage() {
       )
     } catch (updateError) {
       setError(updateError.message || 'Không thể cập nhật trạng thái.')
+    } finally {
+      setUpdatingTaskId(null)
     }
   }
 
@@ -306,21 +310,35 @@ function TasksPage() {
                       </p>
                       <h2>{task.title}</h2>
                     </div>
-                    {canUpdateTaskStatus(task) && task.status !== 'cancelled' ? <select
-                      aria-label={`Trạng thái ${task.title}`}
-                      onChange={(event) =>
-                        handleStatusChange(task.id, event.target.value)
-                      }
-                      value={task.status}
-                    >
-                      {taskStatuses
-                        .filter((status) => canManageTasks || status !== 'cancelled')
-                        .map((status) => (
-                        <option key={status} value={status}>
-                          {getTaskStatusLabel(status)}
-                        </option>
-                      ))}
-                    </select> : (
+                    {isStudentRole(role) &&
+                    canUpdateTaskStatus(task) &&
+                    !['completed', 'cancelled'].includes(task.status) ? (
+                      <button
+                        aria-label={`Đánh dấu nhiệm vụ ${task.title} hoàn thành`}
+                        disabled={updatingTaskId === task.id}
+                        onClick={() => handleStatusChange(task.id, 'completed')}
+                        type="button"
+                      >
+                        {updatingTaskId === task.id ? 'Đang cập nhật...' : 'Hoàn thành'}
+                      </button>
+                    ) : canUpdateTaskStatus(task) &&
+                      task.status !== 'cancelled' &&
+                      !isStudentRole(role) ? (
+                      <select
+                        aria-label={`Trạng thái ${task.title}`}
+                        disabled={updatingTaskId === task.id}
+                        onChange={(event) =>
+                          handleStatusChange(task.id, event.target.value)
+                        }
+                        value={task.status}
+                      >
+                        {taskStatuses.map((status) => (
+                          <option key={status} value={status}>
+                            {getTaskStatusLabel(status)}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
                       <span className="status-chip">
                         {getTaskStatusLabel(task.status)}
                       </span>

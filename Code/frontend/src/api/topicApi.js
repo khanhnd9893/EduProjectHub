@@ -54,7 +54,7 @@ const mockRegistrations = [
     leader_user_id: 1,
     registered_by: 1,
     registered_by_name: 'Nguyễn Văn A',
-    status: 'pending',
+    status: 'approved',
     note: '',
     reviewer_name: null,
     reviewed_at: null,
@@ -104,7 +104,10 @@ const topicApi = {
       const topics = roundId
         ? mockTopics.filter((topic) => topic.project_round_id === Number(roundId))
         : mockTopics
-      return mockResolve(topics.map(mapTopic))
+      const visibleTopics = getMockUser().role === 'ADMIN'
+        ? topics
+        : topics.filter((topic) => topic.status !== 'deleted')
+      return mockResolve(visibleTopics.map(mapTopic))
     }
 
     const topics = await unwrap(
@@ -138,6 +141,10 @@ const topicApi = {
 
   async createTopic(values) {
     if (useMock) {
+      if (getMockUser().role !== 'TRAINING_MANAGER') {
+        throw new Error('Chỉ người đào tạo mới có quyền tạo đề tài.')
+      }
+
       const topic = {
         id: nextId(mockTopics),
         project_round_id: Number(values.project_round_id),
@@ -165,7 +172,14 @@ const topicApi = {
 
   async updateTopic(id, values) {
     if (useMock) {
+      if (getMockUser().role !== 'TRAINING_MANAGER') {
+        throw new Error('Chỉ người đào tạo mới được cập nhật đề tài.')
+      }
+
       const topic = findOrThrow(mockTopics, id, 'Không tìm thấy đề tài.')
+      if (topic.status === 'deleted') {
+        throw new Error('Không tìm thấy đề tài.')
+      }
       Object.assign(topic, {
         ...values,
         project_round_id: values.project_round_id
@@ -180,6 +194,29 @@ const topicApi = {
     }
 
     await unwrap(apiClient.patch('/topics.php?action=update', { id, ...values }))
+  },
+
+  async deleteTopic(id) {
+    if (useMock) {
+      if (getMockUser().role !== 'TRAINING_MANAGER') {
+        throw new Error('Chỉ người đào tạo mới được xóa đề tài.')
+      }
+
+      const topic = findOrThrow(mockTopics, id, 'Không tìm thấy đề tài.')
+      if (topic.status !== 'draft') {
+        throw new Error('Chỉ được xóa đề tài đang ở trạng thái bản nháp (draft).')
+      }
+      if (mockRegistrations.some((registration) => registration.topic_id === Number(id))) {
+        throw new Error('Không thể xóa đề tài đã có nhóm sinh viên đăng ký.')
+      }
+      topic.status = 'deleted'
+      topic.updated_at = nowIso()
+      return mockResolve(undefined)
+    }
+
+    await unwrap(
+      apiClient.delete('/topics.php?action=delete', { data: { id } }),
+    )
   },
 
   async register(groupId, topicId, note = '') {
@@ -197,6 +234,9 @@ const topicApi = {
       if (existing) {
         throw new Error('Nhóm đã có đề tài đang đăng ký hoặc được duyệt.')
       }
+      if (topic.approved_groups >= topic.max_groups) {
+        throw new Error('Đề tài đã đủ số nhóm đăng ký.')
+      }
 
       const user = getMockUser()
       const registration = {
@@ -210,13 +250,14 @@ const topicApi = {
         leader_user_id: Number(user.id),
         registered_by: Number(user.id),
         registered_by_name: user.fullName || user.full_name || 'Sinh viên',
-        status: 'pending',
+        status: 'approved',
         note,
         reviewer_name: null,
         reviewed_at: null,
         created_at: nowIso(),
       }
       mockRegistrations.push(registration)
+      topic.approved_groups += 1
       return mockResolve({ id: registration.id, status: registration.status })
     }
 
@@ -224,40 +265,6 @@ const topicApi = {
       apiClient.post('/topics.php?action=register', {
         group_id: groupId,
         topic_id: topicId,
-        note,
-      }),
-    )
-  },
-
-  async review(registrationId, status, note = '') {
-    if (useMock) {
-      const registration = findOrThrow(
-        mockRegistrations,
-        registrationId,
-        'Không tìm thấy đăng ký đề tài.',
-      )
-      if (!['approved', 'rejected'].includes(status)) {
-        throw new Error('Trạng thái duyệt không hợp lệ.')
-      }
-      if (registration.status !== 'pending') {
-        throw new Error('Đăng ký này đã được xử lý.')
-      }
-
-      registration.status = status
-      registration.note = note || registration.note
-      registration.reviewer_name = getMockUser().fullName || 'Người duyệt'
-      registration.reviewed_at = nowIso()
-      if (status === 'approved') {
-        const topic = findOrThrow(mockTopics, registration.topic_id, 'Không tìm thấy đề tài.')
-        topic.approved_groups += 1
-      }
-      return mockResolve(undefined)
-    }
-
-    await unwrap(
-      apiClient.patch('/topics.php?action=review', {
-        registration_id: registrationId,
-        status,
         note,
       }),
     )

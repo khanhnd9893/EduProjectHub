@@ -10,6 +10,7 @@ const topicStatuses = {
   draft: 'Bản nháp',
   open: 'Đang nhận đăng ký',
   closed: 'Đã đóng',
+  deleted: 'Đã xóa',
 }
 
 const registrationStatuses = {
@@ -134,6 +135,22 @@ function TopicsPage() {
     }
   }
 
+  async function handleDelete(topic) {
+    if (!window.confirm(`Bạn có chắc chắn muốn xóa đề tài "${topic.title}"?`)) {
+      return
+    }
+
+    setError('')
+    setNotice('')
+    try {
+      await topicApi.deleteTopic(topic.id)
+      await loadData()
+      setNotice('Đã xóa đề tài. Đề tài chỉ còn hiển thị với quản trị viên.')
+    } catch (deleteError) {
+      setError(deleteError.message || 'Không thể xóa đề tài.')
+    }
+  }
+
   async function handleRegister(topic, groupId) {
     setError('')
     setNotice('')
@@ -141,7 +158,7 @@ function TopicsPage() {
     try {
       await topicApi.register(groupId, topic.id)
       await loadData()
-      setNotice('Đã gửi đăng ký đề tài, đang chờ duyệt.')
+      setNotice('Nhóm đã tham gia đề tài thành công.')
     } catch (registerError) {
       setError(registerError.message || 'Không thể đăng ký đề tài.')
     } finally {
@@ -149,20 +166,8 @@ function TopicsPage() {
     }
   }
 
-  async function handleReview(registration, status) {
-    setError('')
-    try {
-      await topicApi.review(registration.id, status)
-      await loadData()
-      setNotice('Đã cập nhật đăng ký đề tài.')
-    } catch (reviewError) {
-      setError(reviewError.message || 'Không thể xử lý đăng ký.')
-    }
-  }
-
-  const canCreate = topicManagerRoles.includes(role)
-  const canEdit = topicManagerRoles.includes(role)
-  const canReview = topicManagerRoles.includes(role)
+  const canCreate = role === 'TRAINING_MANAGER'
+  const canEdit = role === 'TRAINING_MANAGER'
   const filteredTopics = useMemo(() => {
     const normalizedKeyword = keyword.trim().toLowerCase()
     if (!normalizedKeyword) {
@@ -281,19 +286,31 @@ function TopicsPage() {
                   <p className="muted">Giảng viên hướng dẫn: {topic.supervisorName || 'Chưa phân công'}</p>
                   <p className="muted">Số nhóm tối đa: {topic.maxGroups}</p>
                 </details>
-                {canEdit && (
-                  <label className="field-control topic-status-control">
-                    Trạng thái
-                    <select
-                      aria-label={`Sửa trạng thái ${topic.title}`}
-                      onChange={(event) => handleStatusChange(topic, event.target.value)}
-                      value={topic.status}
-                    >
-                      <option value="draft">Bản nháp</option>
-                      <option value="open">Đang nhận đăng ký</option>
-                      <option value="closed">Đã đóng</option>
-                    </select>
-                  </label>
+                {canEdit && topic.status !== 'deleted' && (
+                  <>
+                    <label className="field-control topic-status-control">
+                      Trạng thái
+                      <select
+                        aria-label={`Sửa trạng thái ${topic.title}`}
+                        onChange={(event) => handleStatusChange(topic, event.target.value)}
+                        value={topic.status}
+                      >
+                        <option value="draft">Bản nháp</option>
+                        <option value="open">Đang nhận đăng ký</option>
+                        <option value="closed">Đã đóng</option>
+                      </select>
+                    </label>
+                    {topic.status === 'draft' &&
+                      !registrations.some((registration) => registration.topicId === topic.id) && (
+                        <button
+                          className="button-secondary"
+                          onClick={() => handleDelete(topic)}
+                          type="button"
+                        >
+                          Xóa đề tài
+                        </button>
+                      )}
+                  </>
                 )}
                 {isStudentRole(role) && (
                   <div className="topic-register-actions">
@@ -311,7 +328,7 @@ function TopicsPage() {
                           return (
                             <span key={group.id} className="status-chip">
                               {group.groupName}: {isThisTopic
-                                ? (existingRegistration.status === 'approved' ? 'Đã được duyệt' : 'Đang chờ duyệt')
+                                ? (existingRegistration.status === 'approved' ? 'Đã tham gia đề tài' : 'Đang chờ xử lý')
                                 : `Đã đăng ký đề tài khác (${registrationStatuses[existingRegistration.status] || existingRegistration.status})`}
                             </span>
                           )
@@ -335,7 +352,7 @@ function TopicsPage() {
                                 ? `${group.groupName}: Đã hết chỉ tiêu`
                                 : registeringKey === `${topic.id}-${group.id}`
                                   ? 'Đang đăng ký...'
-                                  : `Đăng ký đề tài cho ${group.groupName}`}
+                                  : `Tham gia đề tài cho ${group.groupName}`}
                           </button>
                         )
                       })
@@ -374,32 +391,6 @@ function TopicsPage() {
         </nav>
       )}
 
-      {canReview && (
-        <section className="workspace-panel topic-registrations">
-          <h2>Duyệt đăng ký đề tài</h2>
-          {registrations.length === 0 ? (
-            <p className="muted">Chưa có đăng ký cần hiển thị.</p>
-          ) : (
-            <ul className="notification-list">
-              {registrations.map((registration) => (
-                <li key={registration.id}>
-                  <div>
-                    <strong>{registration.topicTitle}</strong>
-                    <p className="muted">{registration.groupName} · {registration.registeredByName}</p>
-                    <span className="status-chip">{registrationStatuses[registration.status]}</span>
-                  </div>
-                  {registration.status === 'pending' && (
-                    <div className="topic-review-actions">
-                      <button onClick={() => handleReview(registration, 'approved')} type="button">Duyệt</button>
-                      <button className="button-secondary" onClick={() => handleReview(registration, 'rejected')} type="button">Từ chối</button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
     </section>
   )
 }

@@ -179,6 +179,9 @@ const teamApi = {
             if (roundId !== undefined && team.projectRoundId !== Number(roundId)) {
               return false
             }
+            if (team.status === 'dissolved' && currentUser.role !== 'ADMIN') {
+              return false
+            }
             if (status !== undefined && team.status !== status) {
               return false
             }
@@ -255,47 +258,53 @@ const teamApi = {
     }))
   },
 
-  async assignLecturer(lecturerId, groupIds) {
-    const normalizedGroupIds = [...new Set(groupIds.map(Number))]
-    if (normalizedGroupIds.length < 2) {
-      throw new Error('Mỗi giảng viên phải được phân công ít nhất 2 nhóm.')
-    }
-
+  async assignLecturersRandomly() {
     if (useMock) {
       if (getMockUser().role !== 'TRAINING_MANAGER') {
         throw new Error('Chỉ người đào tạo mới được phân công giảng viên.')
       }
-      if (Number(lecturerId) !== 2) {
-        throw new Error('Không tìm thấy tài khoản giảng viên đang hoạt động.')
-      }
-      if (normalizedGroupIds.some((groupId) => !mockTeams.some((team) => team.id === groupId))) {
-        throw new Error('Một hoặc nhiều nhóm không tồn tại.')
+      const lecturers = await teamApi.listLecturerAssignments()
+      const groupIds = mockTeams
+        .filter((team) => team.status !== 'dissolved')
+        .map((team) => team.id)
+      if (groupIds.length && lecturers.length === 0) {
+        throw new Error('Chưa có giảng viên đang hoạt động để phân công.')
       }
 
-      const assignment = mockLecturerAssignments.find(
-        (entry) => entry.lecturerUserId === Number(lecturerId),
+      const shuffledGroups = [...groupIds]
+      for (let index = shuffledGroups.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(Math.random() * (index + 1))
+        const groupId = shuffledGroups[index]
+        shuffledGroups[index] = shuffledGroups[swapIndex]
+        shuffledGroups[swapIndex] = groupId
+      }
+      const assignments = lecturers.map((lecturer) => ({
+        ...lecturer,
+        groupIds: [],
+      }))
+      shuffledGroups.forEach((groupId, index) => {
+        assignments[index % assignments.length].groupIds.push(groupId)
+      })
+      mockLecturerAssignments.splice(
+        0,
+        mockLecturerAssignments.length,
+        ...assignments.map(({ id, groupIds: assignedGroupIds }) => ({
+          lecturerUserId: id,
+          groupIds: assignedGroupIds,
+        })),
       )
-      if (assignment) {
-        assignment.groupIds = normalizedGroupIds
-      } else {
-        mockLecturerAssignments.push({
-          lecturerUserId: Number(lecturerId),
-          groupIds: normalizedGroupIds,
-        })
-      }
-      return mockResolve({ lecturerId: Number(lecturerId), groupIds: normalizedGroupIds })
+      return assignments
     }
 
-    const assignment = await unwrap(
-      apiClient.post('/groups.php?action=assign_lecturer', {
-        lecturer_user_id: lecturerId,
-        group_ids: normalizedGroupIds,
-      }),
+    const assignments = await unwrap(
+      apiClient.post('/groups.php?action=assign_lecturers_random', {}),
     )
-    return {
-      lecturerId: Number(assignment.lecturer_user_id),
-      groupIds: assignment.group_ids.map(Number),
-    }
+    return assignments.map((lecturer) => ({
+      id: Number(lecturer.id),
+      fullName: lecturer.full_name,
+      department: lecturer.department,
+      groupIds: lecturer.group_ids.map(Number),
+    }))
   },
 
   async getTeam(teamId) {

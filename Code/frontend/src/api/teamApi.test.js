@@ -17,7 +17,6 @@ test('canViewAllGroups allows lecturer, admin, and training manager only', () =>
   assert.equal(canViewAllGroups('ADMIN'), true)
   assert.equal(canViewAllGroups('TRAINING_MANAGER'), true)
   assert.equal(canViewAllGroups('STUDENT'), false)
-  assert.equal(canViewAllGroups('TEAM_LEADER'), false)
 })
 
 test('listTeams forwards scope and maps creator, leader, and dissolved fields', async () => {
@@ -46,7 +45,7 @@ test('listTeams forwards scope and maps creator, leader, and dissolved fields', 
             created_by: '9',
             creator_name: 'Trưởng nhóm demo',
             creator_student_code: 'SV007',
-            creator_role: 'team_leader',
+            creator_role: 'student',
             status: 'dissolved',
             active_member_count: '0',
             total_member_count: '2',
@@ -77,7 +76,7 @@ test('listTeams forwards scope and maps creator, leader, and dissolved fields', 
       createdBy: 9,
       creatorName: 'Trưởng nhóm demo',
       creatorStudentCode: 'SV007',
-      creatorRole: 'team_leader',
+      creatorRole: 'student',
       status: 'dissolved',
       activeMemberCount: 0,
       totalMemberCount: 2,
@@ -111,7 +110,7 @@ test('getTeam maps member studentCode and dissolved membership metadata', async 
           created_by: 9,
           creator_name: 'Trưởng nhóm demo',
           creator_student_code: 'SV007',
-          creator_role: 'team_leader',
+          creator_role: 'student',
           status: 'dissolved',
           created_at: '2026-11-20 08:00:00',
           updated_at: '2026-11-21 09:00:00',
@@ -175,33 +174,34 @@ test('listLecturerAssignments maps lecturer details and assigned group IDs', asy
   }
 })
 
-test('assignLecturer sends the selected lecturer and group IDs', async () => {
+test('assignLecturersRandomly returns the randomized lecturer assignments', async () => {
   const originalPost = apiClient.post
   apiClient.post = async (path, payload) => {
-    assert.equal(path, '/groups.php?action=assign_lecturer')
-    assert.deepEqual(payload, { lecturer_user_id: 2, group_ids: [1, 3] })
+    assert.equal(path, '/groups.php?action=assign_lecturers_random')
+    assert.deepEqual(payload, {})
     return {
       data: {
-        data: {
-          lecturer_user_id: 2,
-          group_ids: [1, 3],
-        },
+        data: [
+          {
+            id: '2',
+            full_name: 'TS. Trần Thị B',
+            department: 'Công nghệ thông tin',
+            group_ids: ['1', '3'],
+          },
+        ],
       },
     }
   }
   try {
-    assert.deepEqual(await teamApi.assignLecturer(2, [1, 3]), {
-      lecturerId: 2,
-      groupIds: [1, 3],
-    })
+    assert.deepEqual(await teamApi.assignLecturersRandomly(), [
+      {
+        id: 2,
+        fullName: 'TS. Trần Thị B',
+        department: 'Công nghệ thông tin',
+        groupIds: [1, 3],
+      },
+    ])
   } finally {
     apiClient.post = originalPost
   }
-})
-
-test('assignLecturer rejects fewer than two distinct groups', async () => {
-  await assert.rejects(
-    teamApi.assignLecturer(2, [1, 1]),
-    /ít nhất 2 nhóm/,
-  )
 })

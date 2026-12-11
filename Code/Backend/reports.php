@@ -125,8 +125,6 @@ try {
             $sql .= ' WHERE EXISTS (
                 SELECT 1 FROM group_lecturers gl
                 WHERE gl.group_id = g.id AND gl.lecturer_user_id = ?
-                  AND (SELECT COUNT(*) FROM group_lecturers workload
-                       WHERE workload.lecturer_user_id = gl.lecturer_user_id) >= 2
             )';
             $params = [$actor['id']];
         }
@@ -536,8 +534,6 @@ try {
             $sql .= " WHERE fg.status = 'published' AND EXISTS (
                 SELECT 1 FROM group_lecturers gl
                 WHERE gl.group_id = fg.group_id AND gl.lecturer_user_id = ?
-                  AND (SELECT COUNT(*) FROM group_lecturers workload
-                       WHERE workload.lecturer_user_id = gl.lecturer_user_id) >= 2
             )";
             $params[] = $actor['id'];
         }

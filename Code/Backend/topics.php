@@ -64,13 +64,19 @@ try {
                 LEFT JOIN users supervisor ON supervisor.id = t.supervisor_user_id';
         $params = [];
         $canViewAllTopics = apiCanViewAllData($actor) || $actor['role'] === 'lecturer';
+        $conditions = [];
         if (!$canViewAllTopics) {
-            $sql .= " WHERE t.status = 'open'";
+            $conditions[] = "t.status = 'open'";
+        }
+        if ($actor['role'] !== 'admin') {
+            $conditions[] = "t.status <> 'deleted'";
         }
         if (isset($_GET['round_id'])) {
-            $sql .= $canViewAllTopics ? ' WHERE' : ' AND';
-            $sql .= ' t.project_round_id = ?';
+            $conditions[] = 't.project_round_id = ?';
             $params[] = topicId($_GET['round_id'], 'round_id');
+        }
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
         }
         $sql .= ' ORDER BY t.project_round_id DESC, t.title';
         $statement = $pdo->prepare($sql);
@@ -97,6 +103,11 @@ try {
         $statement->execute([$id]);
         $topic = $statement->fetch(PDO::FETCH_ASSOC);
         apiRequire($topic !== false, 404, 'Không tìm thấy đề tài.');
+        apiRequire(
+            $topic['status'] !== 'deleted' || $actor['role'] === 'admin',
+            404,
+            'Không tìm thấy đề tài.'
+        );
         $canViewAllTopics = apiCanViewAllData($actor) || $actor['role'] === 'lecturer';
         if (!$canViewAllTopics) {
             apiRequire($topic['status'] === 'open', 403, 'Bạn không có quyền xem đề tài này.');
@@ -155,8 +166,8 @@ try {
     if ($method === 'POST' && $action === 'create') {
         apiRequireRole(
             $actor,
-            ['training_manager', 'lecturer'],
-            'Chỉ quản lý đào tạo hoặc giảng viên mới có quyền tạo đề tài.'
+            ['training_manager'],
+            'Chỉ người đào tạo mới có quyền tạo đề tài.'
         );
         $roundId = topicId($body['project_round_id'] ?? null, 'project_round_id');
         $code = topicText($body, 'topic_code', 30);
@@ -187,28 +198,20 @@ try {
         apiRespond(201, ['data' => ['id' => (int) $pdo->lastInsertId()]]);
     }
 
-    // 5. Cập nhật đề tài (có kiểm tra quyền phụ trách/tạo đề tài cho giảng viên)
+    // 5. Cập nhật đề tài
     if ($method === 'PATCH' && $action === 'update') {
         apiRequireRole(
             $actor,
-            ['training_manager', 'lecturer'],
-            'Chỉ quản lý đào tạo hoặc giảng viên mới được cập nhật đề tài.'
+            ['training_manager'],
+            'Chỉ người đào tạo mới được cập nhật đề tài.'
         );
         $id = topicId($body['id'] ?? ($_GET['id'] ?? null), 'id');
 
-        $statement = $pdo->prepare('SELECT id, created_by, supervisor_user_id FROM project_topics WHERE id = ?');
+        $statement = $pdo->prepare('SELECT id, status FROM project_topics WHERE id = ?');
         $statement->execute([$id]);
         $existingTopic = $statement->fetch(PDO::FETCH_ASSOC);
         apiRequire($existingTopic !== false, 404, 'Không tìm thấy đề tài.');
-
-        // Giảng viên chỉ được cập nhật đề tài do chính mình tạo hoặc được phân công hướng dẫn
-        if ($actor['role'] === 'lecturer') {
-            apiRequire(
-                (int) $existingTopic['created_by'] === $actor['id'] || (int) $existingTopic['supervisor_user_id'] === $actor['id'],
-                403,
-                'Giảng viên chỉ được chỉnh sửa đề tài do chính mình tạo hoặc phụ trách.'
-            );
-        }
+        apiRequire($existingTopic['status'] !== 'deleted', 404, 'Không tìm thấy đề tài.');
 
         $updates = [];
         $params = [];
@@ -266,27 +269,20 @@ try {
         apiRespond(200, ['message' => 'Đã cập nhật đề tài.']);
     }
 
-    // 6. Xóa đề tài (chỉ xóa được bản nháp chưa có nhóm đăng ký)
+    // 6. Lưu trữ đề tài (chỉ lưu trữ được bản nháp chưa có nhóm đăng ký)
     if (($method === 'DELETE' || $method === 'POST') && $action === 'delete') {
         apiRequireRole(
             $actor,
-            ['training_manager', 'lecturer'],
-            'Chỉ quản lý đào tạo hoặc giảng viên mới được xóa đề tài.'
+            ['training_manager'],
+            'Chỉ người đào tạo mới được xóa đề tài.'
         );
         $id = topicId($_GET['id'] ?? ($body['id'] ?? null), 'id');
 
-        $statement = $pdo->prepare('SELECT id, status, created_by, supervisor_user_id FROM project_topics WHERE id = ?');
+        $statement = $pdo->prepare('SELECT id, status FROM project_topics WHERE id = ?');
         $statement->execute([$id]);
         $topic = $statement->fetch(PDO::FETCH_ASSOC);
         apiRequire($topic !== false, 404, 'Không tìm thấy đề tài.');
-
-        if ($actor['role'] === 'lecturer') {
-            apiRequire(
-                (int) $topic['created_by'] === $actor['id'] || (int) $topic['supervisor_user_id'] === $actor['id'],
-                403,
-                'Giảng viên chỉ được xóa đề tài do chính mình tạo hoặc phụ trách.'
-            );
-        }
+        apiRequire($topic['status'] !== 'deleted', 404, 'Không tìm thấy đề tài.');
 
         apiRequire($topic['status'] === 'draft', 409, 'Chỉ được xóa đề tài đang ở trạng thái bản nháp (draft).');
 
@@ -295,9 +291,9 @@ try {
         $registrationCount = (int) $statement->fetchColumn();
         apiRequire($registrationCount === 0, 409, 'Không thể xóa đề tài đã có nhóm sinh viên đăng ký.');
 
-        $statement = $pdo->prepare('DELETE FROM project_topics WHERE id = ?');
+        $statement = $pdo->prepare("UPDATE project_topics SET status = 'deleted' WHERE id = ?");
         $statement->execute([$id]);
-        apiRespond(200, ['message' => 'Đã xóa đề tài thành công.']);
+        apiRespond(200, ['message' => 'Đã lưu trữ đề tài.']);
     }
 
     // 7. Đăng ký đề tài (kiểm tra trưởng nhóm, đợt đồ án đang mở, chỉ tiêu còn lại)
@@ -347,85 +343,22 @@ try {
         $statement->execute([$groupId, (int) $topic['project_round_id']]);
         apiRequire($statement->fetchColumn() === false, 409, 'Nhóm đã có đăng ký đề tài đang chờ hoặc được duyệt trong đợt này.');
 
-        // Kiểm tra chỉ tiêu còn lại
+        // Đăng ký được xác nhận ngay nên tính cả các yêu cầu đang chờ cũ chưa được nâng cấp.
         $statement = $pdo->prepare(
-            "SELECT COUNT(*) FROM topic_registrations WHERE topic_id = ? AND status = 'approved'"
+            "SELECT COUNT(*) FROM topic_registrations WHERE topic_id = ? AND status IN ('pending', 'approved')"
         );
         $statement->execute([$topicId]);
         apiRequire((int) $statement->fetchColumn() < (int) $topic['max_groups'], 409, 'Đề tài đã đủ số nhóm đăng ký.');
 
         $statement = $pdo->prepare(
-            'INSERT INTO topic_registrations (topic_id, group_id, registered_by, note)
-             VALUES (?, ?, ?, ?)'
+            "INSERT INTO topic_registrations
+                (topic_id, group_id, registered_by, note, status, reviewed_by, reviewed_at)
+             VALUES (?, ?, ?, ?, 'approved', ?, CURRENT_TIMESTAMP)"
         );
-        $statement->execute([$topicId, $groupId, $actor['id'], $note]);
+        $statement->execute([$topicId, $groupId, $actor['id'], $note, $actor['id']]);
         $registrationId = (int) $pdo->lastInsertId();
         $pdo->commit();
-        apiRespond(201, ['data' => ['id' => $registrationId, 'status' => 'pending']]);
-    }
-
-    // 8. Duyệt đăng ký đề tài
-    if ($method === 'PATCH' && $action === 'review') {
-        apiRequireRole(
-            $actor,
-            ['training_manager', 'lecturer'],
-            'Chỉ quản lý đào tạo hoặc giảng viên mới được duyệt đăng ký.'
-        );
-        $registrationId = topicId($body['registration_id'] ?? null, 'registration_id');
-        $status = $body['status'] ?? null;
-        apiRequire(in_array($status, ['approved', 'rejected'], true), 400, 'Trạng thái duyệt không hợp lệ.');
-        $note = $body['note'] ?? null;
-        apiRequire($note === null || is_string($note), 400, 'note phải là chuỗi hoặc null.');
-
-        $pdo->beginTransaction();
-        $statement = $pdo->prepare('SELECT * FROM topic_registrations WHERE id = ?');
-        $statement->execute([$registrationId]);
-        $registration = $statement->fetch(PDO::FETCH_ASSOC);
-        apiRequire($registration !== false, 404, 'Không tìm thấy đăng ký đề tài.');
-        $statement = $pdo->prepare('SELECT id, supervisor_user_id, created_by, max_groups, status FROM project_topics WHERE id = ? FOR UPDATE');
-        $statement->execute([$registration['topic_id']]);
-        $topic = $statement->fetch(PDO::FETCH_ASSOC);
-        apiRequire($topic !== false, 404, 'Không tìm thấy đề tài.');
-        $statement = $pdo->prepare('SELECT id FROM student_groups WHERE id = ? FOR UPDATE');
-        $statement->execute([$registration['group_id']]);
-        apiRequire($statement->fetchColumn() !== false, 404, 'Không tìm thấy nhóm.');
-        $statement = $pdo->prepare('SELECT status FROM topic_registrations WHERE id = ? FOR UPDATE');
-        $statement->execute([$registrationId]);
-        $currentStatus = $statement->fetchColumn();
-        apiRequire($currentStatus !== false, 404, 'Không tìm thấy đăng ký đề tài.');
-
-        if ($actor['role'] === 'lecturer') {
-            apiRequire(
-                (int) $topic['supervisor_user_id'] === $actor['id'] || (int) $topic['created_by'] === $actor['id'],
-                403,
-                'Giảng viên chỉ được duyệt đăng ký cho đề tài do mình tạo hoặc phụ trách.'
-            );
-        }
-
-        apiRequire($currentStatus === 'pending', 409, 'Đăng ký này đã được xử lý.');
-        if ($status === 'approved') {
-            apiRequire($topic['status'] === 'open', 409, 'Đề tài đã đóng đăng ký.');
-            $statement = $pdo->prepare(
-                "SELECT COUNT(*) FROM topic_registrations
-                 WHERE group_id = ? AND status = 'approved' AND id <> ?"
-            );
-            $statement->execute([$registration['group_id'], $registrationId]);
-            apiRequire((int) $statement->fetchColumn() === 0, 409, 'Nhóm đã được duyệt một đề tài khác.');
-            $statement = $pdo->prepare(
-                "SELECT COUNT(*) FROM topic_registrations
-                 WHERE topic_id = ? AND status = 'approved'"
-            );
-            $statement->execute([$registration['topic_id']]);
-            apiRequire((int) $statement->fetchColumn() < (int) $topic['max_groups'], 409, 'Đề tài đã đủ số nhóm đăng ký.');
-        }
-        $statement = $pdo->prepare(
-            'UPDATE topic_registrations
-             SET status = ?, note = COALESCE(?, note), reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP
-             WHERE id = ?'
-        );
-        $statement->execute([$status, $note, $actor['id'], $registrationId]);
-        $pdo->commit();
-        apiRespond(200, ['message' => $status === 'approved' ? 'Đã duyệt đăng ký đề tài.' : 'Đã từ chối đăng ký đề tài.']);
+        apiRespond(201, ['data' => ['id' => $registrationId, 'status' => 'approved']]);
     }
 
     apiRespond(404, ['error' => 'Không tìm thấy thao tác API.']);

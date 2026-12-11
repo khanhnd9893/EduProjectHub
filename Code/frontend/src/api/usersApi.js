@@ -122,6 +122,9 @@ const usersApi = {
     }
     assertMockAdmin()
     validate(values)
+    if (values.role === 'TEAM_LEADER') {
+      throw new Error('Tài khoản trưởng nhóm được tạo từ tài khoản sinh viên khi tạo nhóm.')
+    }
     const user = {
       ...values,
       id: nextId(mockUsers),
@@ -186,6 +189,36 @@ const usersApi = {
     }
     const temporaryPassword = generateTemporaryPassword()
     return mockResolve({ userId: user.id, temporaryPassword })
+  },
+
+  async deleteUser(id) {
+    if (!useMock) {
+      return callRealApi(() => userApi.deleteUser(id))
+    }
+
+    assertMockAdmin()
+    const currentUser = getMockUser()
+    if (Number(id) === Number(currentUser.id)) {
+      throw new Error('Không thể xóa tài khoản đang đăng nhập.')
+    }
+
+    const index = mockUsers.findIndex((entry) => entry.id === Number(id))
+    if (index === -1) {
+      throw new Error('Không tìm thấy tài khoản.')
+    }
+    const target = mockUsers[index]
+    if (
+      target.role === 'ADMIN' &&
+      target.accountStatus === 'active' &&
+      mockUsers.filter(
+        (entry) => entry.role === 'ADMIN' && entry.accountStatus === 'active',
+      ).length <= 1
+    ) {
+      throw new Error('Không thể xóa quản trị viên đang hoạt động cuối cùng.')
+    }
+
+    mockUsers.splice(index, 1)
+    return mockResolve({ id: Number(id) })
   },
 }
 

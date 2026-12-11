@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS project_topics (
     description TEXT NULL,
     supervisor_user_id BIGINT UNSIGNED NULL,
     max_groups SMALLINT UNSIGNED NOT NULL DEFAULT 1,
-    status ENUM('draft', 'open', 'closed') NOT NULL DEFAULT 'draft',
+    status ENUM('draft', 'open', 'closed', 'deleted') NOT NULL DEFAULT 'draft',
     created_by BIGINT UNSIGNED NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

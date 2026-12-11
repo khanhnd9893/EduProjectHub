@@ -57,7 +57,7 @@ export const mockTeams = [
     createdBy: 9,
     creatorName: 'Trưởng nhóm demo',
     creatorStudentCode: 'SV007',
-    creatorRole: 'team_leader',
+    creatorRole: 'student',
     status: 'dissolved',
     createdAt: daysFromNow(-10),
     updatedAt: daysFromNow(-1),

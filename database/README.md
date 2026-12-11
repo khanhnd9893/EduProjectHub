@@ -59,6 +59,9 @@ For existing databases, first ensure the reports, defense schedules, tasks, and 
 
 For an existing database, run [`upgrade-m6-wireframe-support.sql`](./upgrade-m6-wireframe-support.sql) after the report and chatbot schemas are installed. It adds report attachment links and student replies, plus chatbot answer-feedback storage. The migration is additive and safe to re-run.
 
+For an existing database, run [`upgrade-topic-soft-delete.sql`](./upgrade-topic-soft-delete.sql) once to allow deleted topics to be archived for admin-only visibility. Run [`upgrade-topic-auto-approve.sql`](./upgrade-topic-auto-approve.sql) once to automatically confirm topic registrations that were pending before self-registration was enabled.
+
+
 Do not import `xac_thuc.sql`: it is retired because its previous version created a second database, dropped `users`, and used a conflicting role/status schema. Do not import `file examp.sql` more than once.
 
 ## PHP connection
