@@ -114,6 +114,12 @@ function apiRequireGroupAccess(PDO $pdo, int $groupId, array $actor): array
     $group = $statement->fetch(PDO::FETCH_ASSOC);
     apiRequire($group !== false, 404, 'Không tìm thấy nhóm.');
 
+    apiRequire(
+        $group['status'] !== 'dissolved' || $actor['role'] === 'admin',
+        404,
+        'Không tìm thấy nhóm.'
+    );
+
     if (apiCanViewAllData($actor)) {
         return $group;
     }

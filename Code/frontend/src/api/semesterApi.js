@@ -6,7 +6,7 @@ import { isMockMode } from '../config/runtime.js'
 const useMock = isMockMode
 export const semesterStatuses = ['draft', 'open', 'in_progress', 'closed']
 
-const mockSemesters = [
+export const mockSemesters = [
   {
     id: 1,
     roundCode: 'DA_HK1_2026',

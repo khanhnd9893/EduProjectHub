@@ -55,18 +55,70 @@ try {
 
     // 1. Danh sách đề tài
     if ($method === 'GET' && $action === 'topics') {
-        $sql = 'SELECT t.id, t.project_round_id, t.topic_code, t.title, t.description,
+        $sql = 'SELECT t.id, t.project_round_id, pr.round_name, t.topic_code, t.title, t.description,
                        t.supervisor_user_id, supervisor.full_name AS supervisor_name,
-                       t.max_groups, t.status, t.created_by, t.created_at, t.updated_at,
+                       t.max_groups, t.status, t.created_by, creator.full_name AS creator_name,
+                       t.created_at, t.updated_at,
                        (SELECT COUNT(*) FROM topic_registrations tr
-                        WHERE tr.topic_id = t.id AND tr.status = \'approved\') AS approved_groups
+                        WHERE tr.topic_id = t.id AND tr.status = \'approved\') AS approved_groups,
+                        (SELECT GROUP_CONCAT(DISTINCT g.group_name ORDER BY g.group_name SEPARATOR \', \')
+                         FROM topic_registrations tr
+                         JOIN student_groups g ON g.id = tr.group_id
+                         WHERE tr.topic_id = t.id AND tr.status = \'approved\') AS approved_group_names
                 FROM project_topics t
-                LEFT JOIN users supervisor ON supervisor.id = t.supervisor_user_id';
+                JOIN project_rounds pr ON pr.id = t.project_round_id
+                LEFT JOIN users supervisor ON supervisor.id = t.supervisor_user_id
+                LEFT JOIN users creator ON creator.id = t.created_by';
         $params = [];
         $canViewAllTopics = apiCanViewAllData($actor) || $actor['role'] === 'lecturer';
         $conditions = [];
         if (!$canViewAllTopics) {
-            $conditions[] = "t.status = 'open'";
+            if (apiIsStudentRole($actor)) {
+                $conditions[] = "(
+                    (
+                        t.status = 'open'
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM topic_registrations selected_registration
+                            JOIN student_groups selected_group
+                              ON selected_group.id = selected_registration.group_id
+                            WHERE selected_registration.status = 'approved'
+                              AND (
+                                  selected_group.leader_user_id = ?
+                                  OR EXISTS (
+                                      SELECT 1 FROM group_members selected_member
+                                      WHERE selected_member.group_id = selected_group.id
+                                        AND selected_member.user_id = ?
+                                        AND selected_member.status = 'active'
+                                  )
+                              )
+                        )
+                    )
+                    OR EXISTS (
+                        SELECT 1
+                        FROM topic_registrations selected_registration
+                        JOIN student_groups selected_group
+                          ON selected_group.id = selected_registration.group_id
+                        WHERE selected_registration.topic_id = t.id
+                          AND selected_registration.status = 'approved'
+                          AND (
+                              selected_group.leader_user_id = ?
+                              OR EXISTS (
+                                  SELECT 1 FROM group_members selected_member
+                                  WHERE selected_member.group_id = selected_group.id
+                                    AND selected_member.user_id = ?
+                                    AND selected_member.status = 'active'
+                                  )
+                          )
+                    )
+                )";
+                $params[] = $actor['id'];
+                $params[] = $actor['id'];
+                $params[] = $actor['id'];
+                $params[] = $actor['id'];
+            } else {
+                $conditions[] = "t.status = 'open'";
+            }
         }
         if ($actor['role'] !== 'admin') {
             $conditions[] = "t.status <> 'deleted'";
@@ -81,6 +133,27 @@ try {
         $sql .= ' ORDER BY t.project_round_id DESC, t.title';
         $statement = $pdo->prepare($sql);
         $statement->execute($params);
+        apiRespond(200, ['data' => $statement->fetchAll(PDO::FETCH_ASSOC)]);
+    }
+
+    if ($method === 'GET' && $action === 'suggestions') {
+        apiRequireRole($actor, ['training_manager'], 'Chỉ người đào tạo mới được xem gợi ý đề tài.');
+        $statement = $pdo->query(
+            "SELECT suggestion.id, suggestion.project_round_id, round.round_name,
+                    suggestion.group_id, group_row.group_name, group_row.group_code,
+                    suggestion.suggested_by, proposer.full_name AS proposer_name,
+                    suggestion.topic_code, suggestion.title, suggestion.description,
+                    suggestion.status, suggestion.review_note, suggestion.reviewed_by,
+                    reviewer.full_name AS reviewer_name, suggestion.created_topic_id,
+                    suggestion.reviewed_at, suggestion.created_at
+             FROM topic_suggestions suggestion
+             JOIN project_rounds round ON round.id = suggestion.project_round_id
+             JOIN student_groups group_row ON group_row.id = suggestion.group_id
+             JOIN users proposer ON proposer.id = suggestion.suggested_by
+             LEFT JOIN users reviewer ON reviewer.id = suggestion.reviewed_by
+             WHERE suggestion.status = 'pending'
+             ORDER BY suggestion.created_at, suggestion.id"
+        );
         apiRespond(200, ['data' => $statement->fetchAll(PDO::FETCH_ASSOC)]);
     }
 
@@ -164,18 +237,69 @@ try {
 
     // 4. Tạo đề tài mới
     if ($method === 'POST' && $action === 'create') {
-        apiRequireRole(
-            $actor,
-            ['training_manager'],
-            'Chỉ người đào tạo mới có quyền tạo đề tài.'
+        $isTrainingManager = apiIsTrainingManager($actor);
+        $isTeamLeader = apiIsStudentRole($actor);
+        apiRequire(
+            $isTrainingManager || $isTeamLeader,
+            403,
+            'Chỉ người đào tạo hoặc trưởng nhóm mới có quyền tạo hoặc gợi ý đề tài.'
         );
-        $roundId = topicId($body['project_round_id'] ?? null, 'project_round_id');
+        $intent = $body['intent'] ?? 'manage';
+        apiRequire(
+            ($isTrainingManager && $intent === 'manage')
+                || ($isTeamLeader && in_array($intent, ['suggest', 'create_and_join'], true)),
+            400,
+            'Thao tác tạo đề tài không hợp lệ.'
+        );
+        $group = null;
+        if ($isTeamLeader) {
+            $groupId = topicId($body['group_id'] ?? null, 'group_id');
+            $pdo->beginTransaction();
+            $statement = $pdo->prepare(
+                'SELECT id, project_round_id, leader_user_id, status
+                 FROM student_groups WHERE id = ? FOR UPDATE'
+            );
+            $statement->execute([$groupId]);
+            $group = $statement->fetch(PDO::FETCH_ASSOC);
+            apiRequire($group !== false, 404, 'Không tìm thấy nhóm.');
+            apiRequire(
+                (int) $group['leader_user_id'] === (int) $actor['id'],
+                403,
+                'Chỉ trưởng nhóm của nhóm này mới được tạo hoặc gợi ý đề tài.'
+            );
+            apiRequire(
+                in_array($group['status'], ['forming', 'active'], true),
+                409,
+                'Nhóm đã kết thúc hoặc giải tán, không thể tạo đề tài.'
+            );
+            $roundId = (int) $group['project_round_id'];
+        } else {
+            $roundId = topicId($body['project_round_id'] ?? null, 'project_round_id');
+        }
         $code = topicText($body, 'topic_code', 30);
         $title = topicText($body, 'title', 200);
         $description = $body['description'] ?? null;
         apiRequire($description === null || is_string($description), 400, 'description phải là chuỗi hoặc null.');
         $description = $description === null ? null : trim($description);
-        $supervisorId = isset($body['supervisor_user_id']) && $body['supervisor_user_id'] !== ''
+        if ($isTeamLeader && $intent === 'suggest') {
+            $statement = $pdo->prepare(
+                "INSERT INTO topic_suggestions
+                    (project_round_id, group_id, suggested_by, topic_code, title, description)
+                 VALUES (?, ?, ?, ?, ?, ?)"
+            );
+            $statement->execute([
+                $roundId,
+                (int) $group['id'],
+                (int) $actor['id'],
+                $code,
+                $title,
+                $description,
+            ]);
+            $suggestionId = (int) $pdo->lastInsertId();
+            $pdo->commit();
+            apiRespond(201, ['data' => ['id' => $suggestionId, 'status' => 'pending']]);
+        }
+        $supervisorId = $isTrainingManager && isset($body['supervisor_user_id']) && $body['supervisor_user_id'] !== ''
             ? topicId($body['supervisor_user_id'], 'supervisor_user_id')
             : null;
         if ($supervisorId !== null) {
@@ -185,17 +309,59 @@ try {
             $statement->execute([$supervisorId]);
             apiRequire($statement->fetchColumn() !== false, 400, 'Người hướng dẫn phải là giảng viên đang hoạt động.');
         }
-        $maxGroups = topicId($body['max_groups'] ?? 1, 'max_groups');
+        $maxGroups = $isTeamLeader
+            ? 1
+            : topicId($body['max_groups'] ?? 1, 'max_groups');
         apiRequire($maxGroups <= 65535, 400, 'max_groups không được vượt quá 65535.');
-        $status = $body['status'] ?? 'draft';
+        $status = $isTeamLeader ? 'open' : ($body['status'] ?? 'draft');
         apiRequire(in_array($status, ['draft', 'open', 'closed'], true), 400, 'Trạng thái đề tài không hợp lệ.');
+        if ($isTeamLeader && $intent === 'create_and_join') {
+            $statement = $pdo->prepare(
+                "SELECT id, end_date FROM project_rounds
+                 WHERE id = ? AND status IN ('open', 'in_progress') FOR UPDATE"
+            );
+            $statement->execute([$roundId]);
+            $round = $statement->fetch(PDO::FETCH_ASSOC);
+            $today = (string) $pdo->query('SELECT CURDATE()')->fetchColumn();
+            apiRequire(
+                $round !== false && ($round['end_date'] === null || $round['end_date'] > $today),
+                409,
+                'Đợt đồ án chưa mở hoặc đã kết thúc thời gian đăng ký đề tài.'
+            );
+            $statement = $pdo->prepare(
+                "SELECT 1 FROM topic_registrations registration
+                 JOIN project_topics existing_topic ON existing_topic.id = registration.topic_id
+                 WHERE registration.group_id = ?
+                   AND existing_topic.project_round_id = ?
+                   AND registration.status IN ('pending', 'approved')
+                 LIMIT 1 FOR UPDATE"
+            );
+            $statement->execute([(int) $group['id'], $roundId]);
+            apiRequire(
+                $statement->fetchColumn() === false,
+                409,
+                'Nhóm đã chọn đề tài trong đợt này. Hãy hủy lựa chọn hiện tại trước khi tạo đề tài mới.'
+            );
+        }
         $statement = $pdo->prepare(
             'INSERT INTO project_topics
                 (project_round_id, topic_code, title, description, supervisor_user_id, max_groups, status, created_by)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
         );
         $statement->execute([$roundId, $code, $title, $description, $supervisorId, $maxGroups, $status, $actor['id']]);
-        apiRespond(201, ['data' => ['id' => (int) $pdo->lastInsertId()]]);
+        $topicId = (int) $pdo->lastInsertId();
+        if ($isTeamLeader && $intent === 'create_and_join') {
+            $statement = $pdo->prepare(
+                "INSERT INTO topic_registrations
+                    (topic_id, group_id, registered_by, note, status, reviewed_by, reviewed_at)
+                 VALUES (?, ?, ?, NULL, 'approved', ?, CURRENT_TIMESTAMP)"
+            );
+            $statement->execute([$topicId, (int) $group['id'], $actor['id'], $actor['id']]);
+        }
+        if ($isTeamLeader) {
+            $pdo->commit();
+        }
+        apiRespond(201, ['data' => ['id' => $topicId, 'status' => $status]]);
     }
 
     // 5. Cập nhật đề tài
@@ -269,6 +435,75 @@ try {
         apiRespond(200, ['message' => 'Đã cập nhật đề tài.']);
     }
 
+    if ($method === 'PATCH' && $action === 'review_suggestion') {
+        apiRequireRole($actor, ['training_manager'], 'Chỉ người đào tạo mới được duyệt gợi ý đề tài.');
+        $suggestionId = topicId($body['id'] ?? null, 'id');
+        $status = $body['status'] ?? null;
+        apiRequire(in_array($status, ['accepted', 'rejected'], true), 400, 'Trạng thái xử lý gợi ý không hợp lệ.');
+        $reviewNote = $body['review_note'] ?? null;
+        apiRequire($reviewNote === null || is_string($reviewNote), 400, 'review_note phải là chuỗi hoặc null.');
+        $reviewNote = $reviewNote === null ? null : trim($reviewNote);
+        apiRequire(
+            $reviewNote === null || mb_strlen($reviewNote, 'UTF-8') <= 1000,
+            400,
+            'Ghi chú xử lý không được vượt quá 1000 ký tự.'
+        );
+
+        $pdo->beginTransaction();
+        $statement = $pdo->prepare(
+            'SELECT * FROM topic_suggestions WHERE id = ? FOR UPDATE'
+        );
+        $statement->execute([$suggestionId]);
+        $suggestion = $statement->fetch(PDO::FETCH_ASSOC);
+        apiRequire($suggestion !== false, 404, 'Không tìm thấy gợi ý đề tài.');
+        apiRequire($suggestion['status'] === 'pending', 409, 'Gợi ý đề tài đã được xử lý.');
+
+        $createdTopicId = null;
+        if ($status === 'accepted') {
+            $statement = $pdo->prepare(
+                "SELECT id, end_date FROM project_rounds
+                 WHERE id = ? AND status IN ('open', 'in_progress') FOR UPDATE"
+            );
+            $statement->execute([(int) $suggestion['project_round_id']]);
+            $round = $statement->fetch(PDO::FETCH_ASSOC);
+            $today = (string) $pdo->query('SELECT CURDATE()')->fetchColumn();
+            apiRequire(
+                $round !== false && ($round['end_date'] === null || $round['end_date'] > $today),
+                409,
+                'Không thể duyệt gợi ý vì đợt đồ án chưa mở hoặc đã kết thúc.'
+            );
+            $statement = $pdo->prepare(
+                "INSERT INTO project_topics
+                    (project_round_id, topic_code, title, description, max_groups, status, created_by)
+                 VALUES (?, ?, ?, ?, 1, 'open', ?)"
+            );
+            $statement->execute([
+                (int) $suggestion['project_round_id'],
+                $suggestion['topic_code'],
+                $suggestion['title'],
+                $suggestion['description'],
+                (int) $actor['id'],
+            ]);
+            $createdTopicId = (int) $pdo->lastInsertId();
+        }
+
+        $statement = $pdo->prepare(
+            'UPDATE topic_suggestions
+             SET status = ?, review_note = ?, reviewed_by = ?, created_topic_id = ?,
+                 reviewed_at = CURRENT_TIMESTAMP
+             WHERE id = ?'
+        );
+        $statement->execute([
+            $status,
+            $reviewNote,
+            (int) $actor['id'],
+            $createdTopicId,
+            $suggestionId,
+        ]);
+        $pdo->commit();
+        apiRespond(200, ['data' => ['id' => $suggestionId, 'status' => $status, 'topic_id' => $createdTopicId]]);
+    }
+
     // 6. Lưu trữ đề tài (chỉ lưu trữ được bản nháp chưa có nhóm đăng ký)
     if (($method === 'DELETE' || $method === 'POST') && $action === 'delete') {
         apiRequireRole(
@@ -313,14 +548,14 @@ try {
         apiRequire($topic !== false, 404, 'Không tìm thấy đề tài.');
         apiRequire($topic['status'] === 'open', 409, 'Đề tài không còn nhận đăng ký.');
 
-        // Kiểm tra đợt đồ án tương ứng có đang mở hay không
+        // Đề tài chỉ đăng ký được trong đợt đang mở/đang diễn ra và còn hạn.
         $statement = $pdo->prepare('SELECT id, status, end_date FROM project_rounds WHERE id = ? FOR UPDATE');
         $statement->execute([(int) $topic['project_round_id']]);
         $round = $statement->fetch(PDO::FETCH_ASSOC);
         $today = (string) $pdo->query('SELECT CURDATE()')->fetchColumn();
         apiRequire(
             $round !== false
-                && $round['status'] === 'open'
+                && in_array($round['status'], ['open', 'in_progress'], true)
                 && ($round['end_date'] === null || $round['end_date'] > $today),
             409,
             'Đợt đồ án chưa mở hoặc đã kết thúc thời gian đăng ký đề tài.'
@@ -361,10 +596,57 @@ try {
         apiRespond(201, ['data' => ['id' => $registrationId, 'status' => 'approved']]);
     }
 
+    if ($method === 'PATCH' && $action === 'cancel_registration') {
+        apiRequire(apiIsStudentRole($actor), 403, 'Chỉ trưởng nhóm mới được hủy đăng ký đề tài.');
+        $registrationId = topicId($body['registration_id'] ?? null, 'registration_id');
+
+        $pdo->beginTransaction();
+        $statement = $pdo->prepare(
+            'SELECT * FROM topic_registrations WHERE id = ? FOR UPDATE'
+        );
+        $statement->execute([$registrationId]);
+        $registration = $statement->fetch(PDO::FETCH_ASSOC);
+        apiRequire($registration !== false, 404, 'Không tìm thấy đăng ký đề tài.');
+
+        $statement = $pdo->prepare(
+            'SELECT id, leader_user_id, status FROM student_groups WHERE id = ? FOR UPDATE'
+        );
+        $statement->execute([(int) $registration['group_id']]);
+        $group = $statement->fetch(PDO::FETCH_ASSOC);
+        apiRequire($group !== false, 404, 'Không tìm thấy nhóm.');
+        apiRequire(
+            (int) $group['leader_user_id'] === (int) $actor['id'],
+            403,
+            'Chỉ trưởng nhóm của nhóm này mới được hủy đăng ký đề tài.'
+        );
+        apiRequire(
+            in_array($group['status'], ['forming', 'active'], true),
+            409,
+            'Nhóm đã kết thúc hoặc bị xóa, không thể hủy đăng ký đề tài.'
+        );
+        apiRequire(
+            in_array($registration['status'], ['pending', 'approved'], true),
+            409,
+            'Đăng ký đề tài này đã được hủy hoặc không còn hiệu lực.'
+        );
+
+        $statement = $pdo->prepare(
+            "UPDATE topic_registrations
+             SET status = 'cancelled', reviewed_by = ?, reviewed_at = CURRENT_TIMESTAMP
+             WHERE id = ?"
+        );
+        $statement->execute([(int) $actor['id'], $registrationId]);
+        $pdo->commit();
+        apiRespond(200, ['data' => ['id' => $registrationId, 'status' => 'cancelled']]);
+    }
+
     apiRespond(404, ['error' => 'Không tìm thấy thao tác API.']);
 } catch (PDOException $exception) {
     if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
         $pdo->rollBack();
+    }
+    if (($exception->errorInfo[1] ?? null) === 1062) {
+        apiRespond(409, ['error' => 'Mã đề tài đã được sử dụng trong đợt đồ án này.']);
     }
     error_log($exception->getMessage());
     apiRespond(500, ['error' => 'Lỗi cơ sở dữ liệu. Vui lòng thử lại sau.']);

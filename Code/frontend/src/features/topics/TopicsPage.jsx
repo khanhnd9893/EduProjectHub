@@ -6,13 +6,6 @@ import topicApi from '../../api/topicApi.js'
 import { useAuth } from '../../contexts/useAuth.js'
 import { isStudentRole, topicManagerRoles } from '../../utils/roles.js'
 
-const topicStatuses = {
-  draft: 'Bản nháp',
-  open: 'Đang nhận đăng ký',
-  closed: 'Đã đóng',
-  deleted: 'Đã xóa',
-}
-
 const registrationStatuses = {
   pending: 'Chờ duyệt',
   approved: 'Đã duyệt',
@@ -22,6 +15,7 @@ const registrationStatuses = {
 
 const emptyForm = {
   projectRoundId: '',
+  groupId: '',
   topicCode: '',
   title: '',
   description: '',
@@ -33,8 +27,10 @@ const emptyForm = {
 function TopicsPage() {
   const { role, user } = useAuth()
   const [topics, setTopics] = useState([])
+  const [suggestions, setSuggestions] = useState([])
   const [registrations, setRegistrations] = useState([])
   const [teams, setTeams] = useState([])
+  const [lecturers, setLecturers] = useState([])
   const [semesters, setSemesters] = useState([])
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState('')
@@ -42,6 +38,7 @@ function TopicsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
   const [registeringKey, setRegisteringKey] = useState('')
+  const [cancellingRegistrationId, setCancellingRegistrationId] = useState(null)
   const [keyword, setKeyword] = useState('')
   const [page, setPage] = useState(1)
   const pageSize = 6
@@ -54,15 +51,23 @@ function TopicsPage() {
         ? semesterApi.listSemesters()
         : Promise.resolve([]),
       topicApi.listRegistrations(),
+      role === 'TRAINING_MANAGER'
+        ? topicApi.listSuggestions()
+        : Promise.resolve([]),
+      role === 'TRAINING_MANAGER'
+        ? teamApi.listLecturerAssignments()
+        : Promise.resolve([]),
     ]),
     [role],
   )
 
-  const applyData = useCallback(([topicList, teamList, semesterList, registrationList]) => {
+  const applyData = useCallback(([topicList, teamList, semesterList, registrationList, suggestionList, lecturerList]) => {
     setTopics(topicList)
     setTeams(teamList)
     setSemesters(semesterList)
     setRegistrations(registrationList)
+    setSuggestions(suggestionList)
+    setLecturers(lecturerList)
   }, [])
 
   const loadData = useCallback(async () => {
@@ -125,6 +130,63 @@ function TopicsPage() {
     }
   }
 
+  async function handleLeaderCreate(intent) {
+    if (!['suggest', 'create_and_join'].includes(intent)) {
+      setError('Thao tác tạo đề tài không hợp lệ.')
+      return
+    }
+
+    const selectedGroupId = form.groupId || String(myGroups[0]?.id ?? '')
+    const selectedGroup = myGroups.find(
+      (group) => String(group.id) === selectedGroupId,
+    )
+    if (!selectedGroup) {
+      setError('Vui lòng chọn nhóm trước khi tạo đề tài.')
+      return
+    }
+
+    setError('')
+    setNotice('')
+    setIsSaving(true)
+    try {
+      const created = await topicApi.createTopic({
+        intent,
+        group_id: Number(selectedGroup.id),
+        topic_code: form.topicCode,
+        title: form.title,
+        description: form.description || null,
+      })
+      if (intent === 'create_and_join') {
+        setRegistrations((current) => [
+          ...current.filter((registration) =>
+            registration.groupId !== selectedGroup.id ||
+            !['pending', 'approved'].includes(registration.status),
+          ),
+          {
+            id: 0,
+            topicId: created.id,
+            topicCode: form.topicCode,
+            topicTitle: form.title,
+            groupId: selectedGroup.id,
+            status: 'approved',
+          },
+        ])
+      }
+      setForm((current) => ({
+        ...emptyForm,
+        groupId: current.groupId,
+      }))
+      await loadData()
+      setNotice(intent === 'suggest'
+        ? 'Đã gửi gợi ý đề tài cho người đào tạo.'
+        : 'Đã tạo đề tài và đăng ký thành công cho nhóm.')
+    } catch (saveError) {
+      setError(saveError.message || 'Không thể gửi đề xuất đề tài.')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
   async function handleStatusChange(topic, status) {
     setError('')
     try {
@@ -132,6 +194,26 @@ function TopicsPage() {
       await loadData()
     } catch (updateError) {
       setError(updateError.message || 'Không thể cập nhật trạng thái đề tài.')
+    }
+  }
+
+  async function handleSupervisorChange(topic, lecturerId) {
+    setError('')
+    setNotice('')
+    try {
+      const lecturer = lecturers.find(
+        (entry) => String(entry.id) === String(lecturerId),
+      )
+      await topicApi.updateTopic(topic.id, {
+        supervisor_user_id: lecturerId ? Number(lecturerId) : null,
+        supervisor_name: lecturer?.fullName ?? null,
+      })
+      await loadData()
+      setNotice(lecturer
+        ? `Đã phân công giảng viên ${lecturer.fullName} cho đề tài.`
+        : 'Đã bỏ phân công giảng viên khỏi đề tài.')
+    } catch (updateError) {
+      setError(updateError.message || 'Không thể phân công giảng viên.')
     }
   }
 
@@ -157,6 +239,20 @@ function TopicsPage() {
     setRegisteringKey(`${topic.id}-${groupId}`)
     try {
       await topicApi.register(groupId, topic.id)
+      setRegistrations((current) => [
+        ...current.filter((registration) =>
+          registration.groupId !== groupId ||
+          !['pending', 'approved'].includes(registration.status),
+        ),
+        {
+          id: 0,
+          topicId: topic.id,
+          topicCode: topic.topicCode,
+          topicTitle: topic.title,
+          groupId,
+          status: 'approved',
+        },
+      ])
       await loadData()
       setNotice('Nhóm đã tham gia đề tài thành công.')
     } catch (registerError) {
@@ -166,20 +262,74 @@ function TopicsPage() {
     }
   }
 
-  const canCreate = role === 'TRAINING_MANAGER'
-  const canEdit = role === 'TRAINING_MANAGER'
-  const filteredTopics = useMemo(() => {
-    const normalizedKeyword = keyword.trim().toLowerCase()
-    if (!normalizedKeyword) {
-      return topics
+  async function handleCancelRegistration(registration) {
+    if (!window.confirm(`Hủy đăng ký đề tài "${registration.topicTitle}" cho nhóm ${registration.groupName}?`)) {
+      return
     }
 
-    return topics.filter((topic) =>
+    setError('')
+    setNotice('')
+    setCancellingRegistrationId(registration.id)
+    try {
+      await topicApi.cancelRegistration(registration.id)
+      await loadData()
+      setNotice('Đã hủy đăng ký đề tài cho nhóm.')
+    } catch (cancelError) {
+      setError(cancelError.message || 'Không thể hủy đăng ký đề tài.')
+    } finally {
+      setCancellingRegistrationId(null)
+    }
+  }
+
+  async function handleReviewSuggestion(suggestion, status) {
+    setError('')
+    setNotice('')
+    setIsSaving(true)
+    try {
+      await topicApi.reviewSuggestion(suggestion.id, status)
+      await loadData()
+      setNotice(status === 'accepted'
+        ? `Đã duyệt gợi ý "${suggestion.title}" và công khai đề tài.`
+        : `Đã từ chối gợi ý "${suggestion.title}".`)
+    } catch (reviewError) {
+      setError(reviewError.message || 'Không thể xử lý gợi ý đề tài.')
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const canCreate = role === 'TRAINING_MANAGER'
+  const canEdit = role === 'TRAINING_MANAGER'
+  const canSuggestOrCreate = isStudentRole(role) && myGroups.length > 0
+  const selectedTopicIds = useMemo(() => new Set(
+    registrations
+      .filter((registration) =>
+        myGroups.some((group) => group.id === registration.groupId) &&
+        registration.status === 'approved',
+      )
+      .map((registration) => registration.topicId),
+  ), [myGroups, registrations])
+  const hasSelectedTopic = selectedTopicIds.size > 0
+  const filteredTopics = useMemo(() => {
+    const normalizedKeyword = keyword.trim().toLowerCase()
+    const roundTopics = isStudentRole(role) && myGroups.length > 0
+      ? topics.filter((topic) =>
+          myGroups.some(
+            (group) =>
+              Number(group.projectRoundId) === Number(topic.projectRoundId),
+          ),
+        )
+      : topics
+    const groupTopics = hasSelectedTopic
+      ? roundTopics.filter((topic) => selectedTopicIds.has(topic.id))
+      : roundTopics
+    if (!normalizedKeyword) return groupTopics
+    return groupTopics.filter((topic) =>
       [topic.topicCode, topic.title, topic.description, topic.supervisorName]
         .filter(Boolean)
         .some((value) => value.toLowerCase().includes(normalizedKeyword)),
     )
-  }, [keyword, topics])
+  }, [hasSelectedTopic, keyword, myGroups, role, selectedTopicIds, topics])
   const pageCount = Math.max(1, Math.ceil(filteredTopics.length / pageSize))
   const currentPage = Math.min(page, pageCount)
   const visibleTopics = filteredTopics.slice(
@@ -192,11 +342,120 @@ function TopicsPage() {
       <PageHeading
         eyebrow="Đồ án"
         title="Đề tài đồ án"
-        description="Quản lý danh sách đề tài và theo dõi đăng ký của các nhóm."
+        description={hasSelectedTopic
+          ? 'Nhóm của bạn đã chọn đề tài. Danh sách chỉ hiển thị đề tài đã chọn.'
+          : 'Tìm đề tài phù hợp hoặc gửi gợi ý để người đào tạo xem xét.'}
         status={isLoading ? 'Đang tải' : `${filteredTopics.length} đề tài`}
       />
       {error && <p className="alert-error" role="alert">{error}</p>}
       {notice && <p className="success-message" role="status">{notice}</p>}
+
+      {canEdit && (
+        <section className="workspace-panel topic-suggestions">
+          <h2>Gợi ý đề tài cần xem xét</h2>
+          {suggestions.length === 0 ? (
+            <p className="muted">Hiện không có gợi ý nào đang chờ xử lý.</p>
+          ) : (
+            <div className="topic-suggestion-list">
+              {suggestions.map((suggestion) => (
+                <article className="topic-suggestion" key={suggestion.id}>
+                  <div>
+                    <p className="eyebrow">
+                      {suggestion.topicCode} · {suggestion.roundName}
+                    </p>
+                    <h3>{suggestion.title}</h3>
+                    <p className="muted">
+                      Nhóm {suggestion.groupName} · Đề xuất bởi {suggestion.proposerName}
+                    </p>
+                    <p className="muted">{suggestion.description || 'Chưa có mô tả.'}</p>
+                  </div>
+                  <div className="topic-register-actions">
+                    <button
+                      disabled={isSaving}
+                      onClick={() => handleReviewSuggestion(suggestion, 'accepted')}
+                      type="button"
+                    >
+                      Duyệt và công khai
+                    </button>
+                    <button
+                      className="button-secondary"
+                      disabled={isSaving}
+                      onClick={() => handleReviewSuggestion(suggestion, 'rejected')}
+                      type="button"
+                    >
+                      Từ chối
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {canSuggestOrCreate && !hasSelectedTopic && (
+        <form
+          className="workspace-panel data-form topic-form"
+          onSubmit={(event) => event.preventDefault()}
+        >
+          <h2>Gợi ý hoặc tự tạo đề tài</h2>
+          <p className="muted">
+            Gửi gợi ý để người đào tạo xem xét, hoặc tạo đề tài và đăng ký ngay cho nhóm.
+          </p>
+          <div className="form-grid">
+            <label className="field-control">
+              Nhóm
+              <select
+                onChange={(event) => setForm((current) => ({ ...current, groupId: event.target.value }))}
+                required
+                value={form.groupId || String(myGroups[0]?.id ?? '')}
+              >
+                {myGroups.map((group) => (
+                  <option key={group.id} value={group.id}>{group.groupName}</option>
+                ))}
+              </select>
+            </label>
+            <label className="field-control">
+              Mã đề tài
+              <input onChange={(event) => setForm((current) => ({ ...current, topicCode: event.target.value }))} required value={form.topicCode} />
+            </label>
+            <label className="field-control">
+              Tên đề tài
+              <input onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} required value={form.title} />
+            </label>
+          </div>
+          <label className="field-control">
+            Mô tả
+            <textarea onChange={(event) => setForm((current) => ({ ...current, description: event.target.value }))} rows="3" value={form.description} />
+          </label>
+          <div className="topic-register-actions">
+            <button
+              disabled={isSaving}
+              onClick={() => handleLeaderCreate('suggest')}
+              type="button"
+            >
+              {isSaving ? 'Đang gửi...' : 'Gửi gợi ý đề tài'}
+            </button>
+            <button
+              className="button-secondary"
+              disabled={
+                isSaving ||
+                myGroups.some((group) =>
+                  String(group.id) === (form.groupId || String(myGroups[0]?.id ?? '')) &&
+                  registrations.some((registration) =>
+                    registration.groupId === group.id &&
+                    ['pending', 'approved'].includes(registration.status),
+                  ),
+                )
+              }
+              onClick={() => handleLeaderCreate('create_and_join')}
+              type="button"
+            >
+              {isSaving ? 'Đang tạo...' : 'Tạo đề tài và tham gia'}
+            </button>
+          </div>
+        </form>
+      )}
 
       {canCreate && (
         <form className="workspace-panel data-form topic-form" onSubmit={handleCreate}>
@@ -245,7 +504,7 @@ function TopicsPage() {
         </form>
       )}
 
-      <section className="workspace-panel topic-search">
+      {!hasSelectedTopic && <section className="workspace-panel topic-search">
         <label className="field-control" htmlFor="topic-keyword">
           Tìm kiếm đề tài
           <input
@@ -259,33 +518,52 @@ function TopicsPage() {
             value={keyword}
           />
         </label>
-      </section>
+      </section>}
 
       {isLoading ? (
         <p role="status">Đang tải đề tài...</p>
       ) : filteredTopics.length === 0 ? (
-        <section className="workspace-panel teams-message">Không có đề tài nào</section>
+        <section className="workspace-panel teams-message">
+          {hasSelectedTopic
+            ? 'Không tìm thấy đề tài nhóm đã chọn.'
+            : 'Không có đề tài nào'}
+        </section>
       ) : (
         <div className="topic-grid">
           {visibleTopics.map((topic) => {
             return (
               <article className="workspace-panel topic-card" key={topic.id}>
-                <p className="eyebrow">{topic.topicCode}</p>
+                <p className="eyebrow">
+                  Đợt đồ án: {topic.roundName || `Đợt ${topic.projectRoundId}`}
+                </p>
                 <h2>{topic.title}</h2>
                 <p className="muted">{topic.description || 'Chưa có mô tả.'}</p>
-                <p className="muted">
-                  Hướng dẫn: {topic.supervisorName || 'Chưa phân công'}
-                </p>
-                <p className="muted">
-                  Chỉ tiêu: {topic.approvedGroups}/{topic.maxGroups} (còn lại {Math.max(0, topic.maxGroups - topic.approvedGroups)} nhóm)
-                </p>
-                <span className="status-chip">{topicStatuses[topic.status] || topic.status}</span>
-                <details>
-                  <summary>Chi tiết đề tài</summary>
-                  <p className="muted">Mã đề tài: {topic.topicCode}</p>
-                  <p className="muted">Giảng viên hướng dẫn: {topic.supervisorName || 'Chưa phân công'}</p>
-                  <p className="muted">Số nhóm tối đa: {topic.maxGroups}</p>
-                </details>
+                {(!isStudentRole(role) ||
+                  (selectedTopicIds.has(topic.id) && topic.supervisorName)) && (
+                  <p className="muted">
+                    Hướng dẫn: {topic.supervisorName || 'Chưa phân công'}
+                  </p>
+                )}
+                {canEdit && topic.approvedGroups > 0 && topic.approvedGroupNames && (
+                  <p className="muted">Nhóm đã đăng ký: {topic.approvedGroupNames}</p>
+                )}
+                {canEdit && topic.approvedGroups > 0 && (
+                  <label className="field-control topic-status-control">
+                    Phân công giảng viên
+                    <select
+                      aria-label={`Phân công giảng viên cho ${topic.title}`}
+                      onChange={(event) => handleSupervisorChange(topic, event.target.value)}
+                      value={topic.supervisorUserId ? String(topic.supervisorUserId) : ''}
+                    >
+                      <option value="">Chưa phân công</option>
+                      {lecturers.map((lecturer) => (
+                        <option key={lecturer.id} value={lecturer.id}>
+                          {lecturer.fullName}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
                 {canEdit && topic.status !== 'deleted' && (
                   <>
                     <label className="field-control topic-status-control">
@@ -326,10 +604,24 @@ function TopicsPage() {
 
                         if (existingRegistration) {
                           return (
-                            <span key={group.id} className="status-chip">
-                              {group.groupName}: {isThisTopic
-                                ? (existingRegistration.status === 'approved' ? 'Đã tham gia đề tài' : 'Đang chờ xử lý')
-                                : `Đã đăng ký đề tài khác (${registrationStatuses[existingRegistration.status] || existingRegistration.status})`}
+                            <span key={group.id} className="topic-registration-status">
+                              <span className="status-chip">
+                                {group.groupName}: {isThisTopic
+                                  ? (existingRegistration.status === 'approved' ? 'Đã tham gia đề tài' : 'Đang chờ xử lý')
+                                  : `Đã đăng ký đề tài khác (${registrationStatuses[existingRegistration.status] || existingRegistration.status})`}
+                              </span>
+                              {isThisTopic && (
+                                <button
+                                  className="button-secondary"
+                                  disabled={cancellingRegistrationId !== null}
+                                  onClick={() => handleCancelRegistration(existingRegistration)}
+                                  type="button"
+                                >
+                                  {cancellingRegistrationId === existingRegistration.id
+                                    ? 'Đang hủy...'
+                                    : 'Hủy chọn đề tài'}
+                                </button>
+                              )}
                             </span>
                           )
                         }
@@ -368,7 +660,7 @@ function TopicsPage() {
           })}
         </div>
       )}
-      {!isLoading && filteredTopics.length > 0 && (
+      {!isLoading && !hasSelectedTopic && filteredTopics.length > 0 && (
         <nav aria-label="Phân trang đề tài" className="topic-pagination">
           {/* TODO: chuyển sang phân trang backend khi topics.php hỗ trợ page/pageSize và total. */}
           <button

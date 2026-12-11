@@ -164,8 +164,9 @@ function defenseLoadSchedule(PDO $pdo, int $id): array
 {
     $statement = $pdo->prepare(
         'SELECT s.id, s.council_id, c.name AS council_name, c.project_round_id,
-                s.group_id, g.group_name, g.group_code, s.defense_at, s.location,
-                s.status, s.note, s.created_at, s.updated_at
+               s.group_id, g.group_name, g.group_code, g.status AS group_status,
+               s.defense_at, s.location,
+               s.status, s.note, s.created_at, s.updated_at
          FROM defense_schedules s
          JOIN defense_councils c ON c.id = s.council_id
          JOIN student_groups g ON g.id = s.group_id
@@ -180,6 +181,10 @@ function defenseLoadSchedule(PDO $pdo, int $id): array
 /** Quyền xem lịch: quản trị viên, người đào tạo, thành viên hội đồng, giảng viên được phân công hoặc thành viên nhóm. */
 function defenseCanViewSchedule(PDO $pdo, array $schedule, array $actor): bool
 {
+    if ($schedule['group_status'] === 'dissolved') {
+        return $actor['role'] === 'admin';
+    }
+
     if (apiCanViewAllData($actor)) {
         return true;
     }
@@ -219,6 +224,11 @@ function defenseRequireGradeManager(PDO $pdo, int $groupId, array $actor): array
     $statement->execute([$groupId]);
     $group = $statement->fetch(PDO::FETCH_ASSOC);
     apiRequire($group !== false, 404, 'Không tìm thấy nhóm.');
+    apiRequire(
+        $group['status'] !== 'dissolved' || $actor['role'] === 'admin',
+        404,
+        'Không tìm thấy nhóm.'
+    );
     if (apiIsTrainingManager($actor)) {
         return $group;
     }
@@ -415,6 +425,9 @@ try {
                 JOIN student_groups g ON g.id = s.group_id';
         $params = [$actor['id']];
         $conditions = [];
+        if ($actor['role'] !== 'admin') {
+            $conditions[] = "g.status <> 'dissolved'";
+        }
         if (apiIsStudentRole($actor)) {
             $conditions[] = "(g.leader_user_id = ? OR EXISTS (
                 SELECT 1 FROM group_members gm
@@ -529,6 +542,10 @@ try {
         $statement->execute([$id]);
         $current = $statement->fetch(PDO::FETCH_ASSOC);
         apiRequire($current !== false, 404, 'Không tìm thấy lịch bảo vệ.');
+        $groupStatement = $pdo->prepare('SELECT status FROM student_groups WHERE id = ? FOR UPDATE');
+        $groupStatement->execute([(int) $current['group_id']]);
+        $groupStatus = $groupStatement->fetchColumn();
+        apiRequire($groupStatus !== 'dissolved', 409, 'Không thể sửa lịch bảo vệ của nhóm đã giải thể.');
 
         $updates = [];
         $params = [];
@@ -581,6 +598,7 @@ try {
         $comment = defenseText($body, 'comment', 2000, false);
 
         $schedule = defenseLoadSchedule($pdo, $scheduleId);
+        apiRequire($schedule['group_status'] !== 'dissolved', 409, 'Không thể chấm điểm cho nhóm đã giải thể.');
         apiRequire(
             defenseCouncilRole($pdo, (int) $schedule['council_id'], $actor['id']) !== null,
             403,

@@ -13,11 +13,51 @@ session_set_cookie_params([
 session_start();
 require_once __DIR__ . '/api_common.php';
 
+function profileAvatarUrl($value): string
+{
+    if (!is_string($value) || $value === '') {
+        return '';
+    }
+
+    if (preg_match('/^[a-f0-9]{48}\.(?:jpg|png|webp)$/D', $value) !== 1) {
+        return $value;
+    }
+
+    $scriptDirectory = str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/auth.php'));
+    return rtrim($scriptDirectory, '/') . '/auth.php?action=avatar&v=' . rawurlencode($value);
+}
+
 try {
     require_once __DIR__ . '/../../database/database.php';
     $pdo = $conn;
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
     $action = $_GET['action'] ?? '';
+
+    if ($method === 'GET' && $action === 'avatar') {
+        $actor = apiRequireActor($pdo);
+        $statement = $pdo->prepare('SELECT avatar_url FROM users WHERE id = ?');
+        $statement->execute([$actor['id']]);
+        $avatarName = $statement->fetchColumn();
+        apiRequire(
+            is_string($avatarName) && preg_match('/^[a-f0-9]{48}\.(?:jpg|png|webp)$/D', $avatarName) === 1,
+            404,
+            'Tài khoản chưa có ảnh đại diện được tải lên.'
+        );
+        $avatarPath = __DIR__ . '/storage/avatars/' . $avatarName;
+        apiRequire(is_file($avatarPath), 404, 'Không tìm thấy ảnh đại diện.');
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mimeType = $finfo->file($avatarPath);
+        apiRequire(
+            is_string($mimeType) && in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true),
+            404,
+            'Ảnh đại diện không hợp lệ.'
+        );
+        header('Content-Type: ' . $mimeType);
+        header('Content-Length: ' . (string) filesize($avatarPath));
+        header('Cache-Control: private, no-store');
+        readfile($avatarPath);
+        exit;
+    }
 
     // 1. Đăng nhập hệ thống
     if ($method === 'POST' && $action === 'login') {
@@ -93,8 +133,8 @@ try {
                 'email' => $user['email'],
                 'phone' => $user['phone'] ?? '',
                 'department' => $user['department'] ?? '',
-                'avatarUrl' => $user['avatar_url'] ?? '',
-                'avatar_url' => $user['avatar_url'] ?? '',
+                'avatarUrl' => profileAvatarUrl($user['avatar_url'] ?? null),
+                'avatar_url' => profileAvatarUrl($user['avatar_url'] ?? null),
                 'role' => strtoupper($user['role']),
                 'accountStatus' => $user['account_status'],
                 'lastLoginAt' => $user['last_login_at'],
@@ -105,10 +145,49 @@ try {
     }
 
     // 4. Cập nhật hồ sơ cá nhân (profile)
-    if ($method === 'PATCH' && $action === 'profile') {
+    if (($method === 'PATCH' && $action === 'profile')
+        || ($method === 'POST' && $action === 'profile_update')) {
         $actor = apiRequireActor($pdo);
-        $body = apiReadJsonBody();
+        $hasAvatarUpload = $method === 'POST';
+        $body = $hasAvatarUpload ? $_POST : apiReadJsonBody();
         apiRequireCsrf($body);
+        $avatarFile = null;
+        $storedAvatarName = null;
+        if ($hasAvatarUpload) {
+            apiRequire(isset($_FILES['avatar']) && is_array($_FILES['avatar']), 400, 'Vui lòng chọn ảnh đại diện.');
+            $avatarFile = $_FILES['avatar'];
+            apiRequire($avatarFile['error'] === UPLOAD_ERR_OK, 400, 'Không thể nhận ảnh đại diện.');
+            apiRequire(
+                $avatarFile['size'] > 0 && $avatarFile['size'] <= 5 * 1024 * 1024,
+                400,
+                'Ảnh đại diện phải có dung lượng tối đa 5 MB.'
+            );
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            $mimeType = $finfo->file($avatarFile['tmp_name']);
+            $imageInfo = getimagesize($avatarFile['tmp_name']);
+            $allowedImages = [
+                'image/jpeg' => ['extension' => 'jpg', 'image_type' => IMAGETYPE_JPEG],
+                'image/png' => ['extension' => 'png', 'image_type' => IMAGETYPE_PNG],
+                'image/webp' => ['extension' => 'webp', 'image_type' => IMAGETYPE_WEBP],
+            ];
+            apiRequire(
+                is_string($mimeType)
+                    && isset($allowedImages[$mimeType])
+                    && is_array($imageInfo)
+                    && ($imageInfo['mime'] ?? null) === $mimeType
+                    && ($imageInfo[2] ?? null) === $allowedImages[$mimeType]['image_type'],
+                400,
+                'Chỉ chấp nhận ảnh JPEG, PNG hoặc WebP hợp lệ.'
+            );
+            $width = (int) $imageInfo[0];
+            $height = (int) $imageInfo[1];
+            apiRequire(
+                $width > 0 && $height > 0 && $width <= 4096 && $height <= 4096 && $width * $height <= 16777216,
+                400,
+                'Kích thước ảnh không được vượt quá 4096 x 4096 pixel.'
+            );
+            $storedAvatarName = bin2hex(random_bytes(24)) . '.' . $allowedImages[$mimeType]['extension'];
+        }
 
         // Họ tên (bắt buộc)
         $fullName = $body['fullName'] ?? ($body['full_name'] ?? null);
@@ -154,22 +233,69 @@ try {
             $department = null;
         }
 
-        // Avatar URL (tùy chọn)
-        $avatarUrl = $body['avatarUrl'] ?? ($body['avatar_url'] ?? null);
-        if ($avatarUrl !== null && is_string($avatarUrl) && trim($avatarUrl) !== '') {
-            $avatarUrl = trim($avatarUrl);
-            apiRequire(strlen($avatarUrl) <= 255, 400, 'Đường dẫn ảnh đại diện không được vượt quá 255 ký tự.');
-        } else {
-            $avatarUrl = null;
+        // Avatar URL remains supported for existing API clients; uploaded files take precedence.
+        $hasAvatarUrl = array_key_exists('avatarUrl', $body) || array_key_exists('avatar_url', $body);
+        $avatarUrl = null;
+        if ($hasAvatarUrl) {
+            $avatarUrl = $body['avatarUrl'] ?? ($body['avatar_url'] ?? null);
+            if ($avatarUrl !== null && is_string($avatarUrl) && trim($avatarUrl) !== '') {
+                $avatarUrl = trim($avatarUrl);
+                apiRequire(strlen($avatarUrl) <= 255, 400, 'Đường dẫn ảnh đại diện không được vượt quá 255 ký tự.');
+            } else {
+                $avatarUrl = null;
+            }
         }
 
         // LƯU Ý BẢO MẬT: Tuyệt đối không cho phép người dùng tự sửa role, account_status, username, password_hash
-        $statement = $pdo->prepare(
-            'UPDATE users
-             SET full_name = ?, email = ?, phone = ?, department = ?, avatar_url = ?
-             WHERE id = ?'
-        );
-        $statement->execute([$fullName, $email, $phone, $department, $avatarUrl, $actor['id']]);
+        $pdo->beginTransaction();
+        $statement = $pdo->prepare('SELECT avatar_url FROM users WHERE id = ? FOR UPDATE');
+        $statement->execute([$actor['id']]);
+        $previousAvatar = $statement->fetchColumn();
+        $avatarPath = null;
+        try {
+            if ($avatarFile !== null && $storedAvatarName !== null) {
+                $storage = __DIR__ . '/storage/avatars';
+                if (!is_dir($storage) && !mkdir($storage, 0750, true) && !is_dir($storage)) {
+                    throw new RuntimeException('Không thể tạo thư mục lưu ảnh đại diện.', 500);
+                }
+                $guard = __DIR__ . '/storage/.htaccess';
+                if (!is_file($guard) && file_put_contents($guard, "Require all denied\n") === false) {
+                    throw new RuntimeException('Không thể bảo vệ thư mục lưu ảnh đại diện.', 500);
+                }
+                $avatarPath = $storage . DIRECTORY_SEPARATOR . $storedAvatarName;
+                apiRequire(move_uploaded_file($avatarFile['tmp_name'], $avatarPath), 500, 'Không thể lưu ảnh đại diện.');
+                $avatarUrl = $storedAvatarName;
+                $hasAvatarUrl = true;
+            }
+
+            $sql = 'UPDATE users SET full_name = ?, email = ?, phone = ?, department = ?';
+            $params = [$fullName, $email, $phone, $department];
+            if ($hasAvatarUrl) {
+                $sql .= ', avatar_url = ?';
+                $params[] = $avatarUrl;
+            }
+            $sql .= ' WHERE id = ?';
+            $params[] = $actor['id'];
+            $statement = $pdo->prepare($sql);
+            $statement->execute($params);
+            $pdo->commit();
+        } catch (Throwable $exception) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            if ($avatarPath !== null && is_file($avatarPath)) {
+                unlink($avatarPath);
+            }
+            throw $exception;
+        }
+        if ($storedAvatarName !== null
+            && is_string($previousAvatar)
+            && preg_match('/^[a-f0-9]{48}\.(?:jpg|png|webp)$/D', $previousAvatar) === 1) {
+            $previousAvatarPath = __DIR__ . '/storage/avatars/' . $previousAvatar;
+            if (is_file($previousAvatarPath)) {
+                unlink($previousAvatarPath);
+            }
+        }
 
         // Lấy lại hồ sơ đã cập nhật
         $statement = $pdo->prepare(
@@ -191,8 +317,8 @@ try {
                 'email' => $updatedUser['email'],
                 'phone' => $updatedUser['phone'] ?? '',
                 'department' => $updatedUser['department'] ?? '',
-                'avatarUrl' => $updatedUser['avatar_url'] ?? '',
-                'avatar_url' => $updatedUser['avatar_url'] ?? '',
+                'avatarUrl' => profileAvatarUrl($updatedUser['avatar_url'] ?? null),
+                'avatar_url' => profileAvatarUrl($updatedUser['avatar_url'] ?? null),
                 'role' => strtoupper($updatedUser['role']),
                 'accountStatus' => $updatedUser['account_status'],
                 'lastLoginAt' => $updatedUser['last_login_at'],

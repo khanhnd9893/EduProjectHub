@@ -38,6 +38,9 @@ function reportGroupScores(PDO $pdo, array $actor, ?int $groupId = null): array
     } else {
         apiRequire(apiCanViewAllData($actor), 403, 'Bạn không có quyền xem điểm báo cáo.');
     }
+    if ($actor['role'] !== 'admin') {
+        $conditions[] = "g.status <> 'dissolved'";
+    }
     if ($groupId !== null) {
         $conditions[] = 'g.id = ?';
         $params[] = $groupId;

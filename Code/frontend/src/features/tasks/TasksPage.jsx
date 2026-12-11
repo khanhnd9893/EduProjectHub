@@ -24,6 +24,20 @@ function formatDate(value) {
     : date.toLocaleString('vi-VN')
 }
 
+function formatCompletedAt(task) {
+  if (task.status !== 'completed') {
+    return null
+  }
+  if (!task.completedAt) {
+    return 'Thời gian hoàn thành: Chưa có dữ liệu'
+  }
+
+  const date = new Date(task.completedAt)
+  return Number.isNaN(date.getTime())
+    ? 'Thời gian hoàn thành: Ngày không hợp lệ'
+    : `Hoàn thành lúc: ${date.toLocaleString('vi-VN')}`
+}
+
 function TasksPage() {
   const { user, role } = useAuth()
   const [searchParams] = useSearchParams()
@@ -131,6 +145,7 @@ function TasksPage() {
   const canManageTasks =
     isStudentRole(role) && selectedTeam?.leaderUserId === user?.id
   const canCreateTasks = canManageTasks || role === 'LECTURER'
+  const canDeleteTasks = role === 'TRAINING_MANAGER'
 
   function canUpdateTaskStatus(task) {
     return (
@@ -178,7 +193,15 @@ function TasksPage() {
       await taskApi.updateTaskStatus(taskId, status)
       setTasks((currentTasks) =>
         currentTasks.map((task) =>
-          task.id === taskId ? { ...task, status } : task,
+          task.id === taskId
+            ? {
+                ...task,
+                status,
+                completedAt: status === 'completed'
+                  ? new Date().toISOString()
+                  : null,
+              }
+            : task,
         ),
       )
     } catch (updateError) {
@@ -351,6 +374,9 @@ function TasksPage() {
                       Hạn: {formatDate(task.dueAt)}
                       {isTaskOverdue(task) ? ' · Quá hạn' : ''}
                     </span>
+                    {task.status === 'completed' && (
+                      <span>{formatCompletedAt(task)}</span>
+                    )}
                     {canCreateTasks && task.status !== 'cancelled' && editingTaskId !== task.id && (
                       <button
                         className="button-secondary"
@@ -360,7 +386,7 @@ function TasksPage() {
                         Sửa
                       </button>
                     )}
-                    {canManageTasks && <button
+                    {canDeleteTasks && <button
                       className="button-secondary"
                       onClick={() => handleDeleteTask(task.id)}
                       type="button"

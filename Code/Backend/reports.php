@@ -115,23 +115,30 @@ try {
                 FROM reports r
                 JOIN student_groups g ON g.id = r.group_id';
         $params = [];
+        $conditions = [];
         if (apiIsStudentRole($actor)) {
-            $sql .= " WHERE (g.leader_user_id = ? OR EXISTS (
+            $conditions[] = "(g.leader_user_id = ? OR EXISTS (
                 SELECT 1 FROM group_members gm
                 WHERE gm.group_id = g.id AND gm.user_id = ? AND gm.status = 'active'
             ))";
             $params = [$actor['id'], $actor['id']];
         } elseif ($actor['role'] === 'lecturer') {
-            $sql .= ' WHERE EXISTS (
+            $conditions[] = 'EXISTS (
                 SELECT 1 FROM group_lecturers gl
                 WHERE gl.group_id = g.id AND gl.lecturer_user_id = ?
             )';
             $params = [$actor['id']];
         }
+        if ($actor['role'] !== 'admin') {
+            $conditions[] = "g.status <> 'dissolved'";
+        }
         if (isset($_GET['group_id'])) {
             $groupId = reportId($_GET['group_id']);
-            $sql .= $params === [] ? ' WHERE r.group_id = ?' : ' AND r.group_id = ?';
+            $conditions[] = 'r.group_id = ?';
             $params[] = $groupId;
+        }
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
         }
         $sql .= ' ORDER BY r.deadline IS NULL, r.deadline, r.id DESC';
         $statement = $pdo->prepare($sql);
@@ -385,8 +392,32 @@ try {
             'INSERT INTO reports (group_id, title, report_type, description, deadline, status, created_by)
              VALUES (?, ?, ?, ?, ?, ?, ?)'
         );
+        $pdo->beginTransaction();
         $statement->execute([$groupId, $title, $reportType, $description, $deadline, $status, $actor['id']]);
-        apiRespond(201, ['data' => ['id' => (int) $pdo->lastInsertId()]]);
+        $reportId = (int) $pdo->lastInsertId();
+        $statement = $pdo->prepare(
+            "INSERT INTO notifications
+                (user_id, type, title, body, entity_type, entity_id, actor_user_id)
+             SELECT recipients.id, 'report_assigned', 'Bạn được giao báo cáo',
+                    ?, 'report', ?, ?
+             FROM users recipients
+             WHERE recipients.id = ?
+                OR EXISTS (
+                    SELECT 1 FROM group_members gm
+                    WHERE gm.group_id = ?
+                      AND gm.user_id = recipients.id
+                      AND gm.status = 'active'
+                )"
+        );
+        $statement->execute([
+            $title,
+            $reportId,
+            (int) $actor['id'],
+            (int) $group['leader_user_id'],
+            $groupId,
+        ]);
+        $pdo->commit();
+        apiRespond(201, ['data' => ['id' => $reportId]]);
     }
 
     if ($method === 'PATCH' && $action === 'update') {
@@ -522,8 +553,9 @@ try {
                 JOIN student_groups g ON g.id = fg.group_id
                 JOIN users u ON u.id = fg.student_user_id';
         $params = [];
+        $conditions = [];
         if (apiIsStudentRole($actor)) {
-            $sql .= " WHERE fg.student_user_id = ? AND fg.status = 'published'
+            $conditions[] = "fg.student_user_id = ? AND fg.status = 'published'
                       AND EXISTS (
                           SELECT 1 FROM group_members gm
                           WHERE gm.group_id = fg.group_id AND gm.user_id = fg.student_user_id
@@ -531,16 +563,22 @@ try {
                       )";
             $params[] = $actor['id'];
         } elseif ($actor['role'] === 'lecturer') {
-            $sql .= " WHERE fg.status = 'published' AND EXISTS (
+            $conditions[] = "fg.status = 'published' AND EXISTS (
                 SELECT 1 FROM group_lecturers gl
                 WHERE gl.group_id = fg.group_id AND gl.lecturer_user_id = ?
             )";
             $params[] = $actor['id'];
         }
+        if ($actor['role'] !== 'admin') {
+            $conditions[] = "g.status <> 'dissolved'";
+        }
         if (isset($_GET['group_id'])) {
             $groupId = reportId($_GET['group_id']);
-            $sql .= $params === [] ? ' WHERE fg.group_id = ?' : ' AND fg.group_id = ?';
+            $conditions[] = 'fg.group_id = ?';
             $params[] = $groupId;
+        }
+        if ($conditions !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $conditions);
         }
         $sql .= ' ORDER BY g.group_name, u.full_name';
         $statement = $pdo->prepare($sql);

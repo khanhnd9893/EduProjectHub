@@ -84,6 +84,11 @@ try {
     $statement->execute([$groupId]);
     $group = $statement->fetch();
     progressRequire($group !== false, 404, 'Không tìm thấy nhóm.');
+    progressRequire(
+        $group['status'] !== 'dissolved' || $actor['role'] === 'admin',
+        404,
+        'Không tìm thấy nhóm.'
+    );
 
     if (!apiCanViewAllData($actor)) {
         if ($actor['role'] === 'lecturer') {

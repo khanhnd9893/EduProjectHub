@@ -153,6 +153,12 @@ function taskIsAssignedLecturer(PDO $pdo, int $groupId, int $userId): bool
 /** Xác thực quyền xem nhiệm vụ của quản trị viên, giảng viên hoặc sinh viên. */
 function taskRequireViewer(PDO $pdo, array $group, array $actor): void
 {
+    taskRequire(
+        $group['status'] !== 'dissolved' || $actor['role'] === 'admin',
+        404,
+        'Không tìm thấy nhóm.'
+    );
+
     if (apiCanViewAllData($actor)) {
         return;
     }
@@ -214,6 +220,45 @@ function taskAssignedMember(PDO $pdo, int $groupId, ?int $userId): void
         400,
         'Người được giao phải là thành viên đang hoạt động của nhóm.'
     );
+}
+
+/** Gửi thông báo nhiệm vụ tới trưởng nhóm và toàn bộ thành viên đang hoạt động. */
+function taskNotifyGroup(
+    PDO $pdo,
+    int $groupId,
+    int $taskId,
+    string $title,
+    string $type,
+    int $actorId,
+    ?int $excludedUserId = null
+): void {
+    $statement = $pdo->prepare(
+        'INSERT INTO notifications
+            (user_id, type, title, body, entity_type, entity_id, actor_user_id)
+         SELECT recipients.id, ?, ?, ?, \'task\', ?, ?
+         FROM users recipients
+         JOIN student_groups sg ON sg.id = ?
+         WHERE (
+             recipients.id = sg.leader_user_id
+             OR EXISTS (
+                 SELECT 1 FROM group_members gm
+                 WHERE gm.group_id = sg.id
+                   AND gm.user_id = recipients.id
+                   AND gm.status = \'active\'
+             )
+         )
+           AND (? IS NULL OR recipients.id <> ?)'
+    );
+    $statement->execute([
+        $type,
+        $type === 'task_assigned' ? 'Nhiệm vụ mới được giao cho nhóm' : 'Thời hạn nhiệm vụ được cập nhật',
+        $title,
+        $taskId,
+        $actorId,
+        $groupId,
+        $excludedUserId,
+        $excludedUserId,
+    ]);
 }
 
 try {
@@ -305,6 +350,7 @@ try {
         taskRequire(in_array($priority, ['low', 'normal', 'high'], true), 400, 'Mức ưu tiên không hợp lệ.');
         $dueAt = taskDueDate($body);
 
+        $pdo->beginTransaction();
         $statement = $pdo->prepare(
             'INSERT INTO tasks
                 (group_id, title, description, completion_criteria, assigned_to, created_by, priority, due_at)
@@ -314,7 +360,20 @@ try {
             $groupId, $title, $description, $criteria, $assigneeId,
             $actor['id'], $priority, $dueAt,
         ]);
-        taskRespond(201, ['message' => 'Tạo nhiệm vụ thành công.', 'data' => ['id' => (int) $pdo->lastInsertId()]]);
+        $taskId = (int) $pdo->lastInsertId();
+        if ($assigneeId !== null) {
+            taskNotifyGroup(
+                $pdo,
+                $groupId,
+                $taskId,
+                $title,
+                'task_assigned',
+                (int) $actor['id'],
+                $assigneeId !== (int) $actor['id'] ? $assigneeId : null
+            );
+        }
+        $pdo->commit();
+        taskRespond(201, ['message' => 'Tạo nhiệm vụ thành công.', 'data' => ['id' => $taskId]]);
     }
 
     if ($method === 'PATCH' && $action === 'update') {
@@ -330,6 +389,13 @@ try {
 
         $updates = [];
         $params = [];
+        $previousAssigneeId = $task['assigned_to'] === null
+            ? null
+            : (int) $task['assigned_to'];
+        $assigneeId = $previousAssigneeId;
+        $assigneeChanged = false;
+        $dueAt = $task['due_at'];
+        $dueDateChanged = false;
         foreach ([
             'title' => ['type' => 'text', 'max' => 200, 'required' => true],
             'description' => ['type' => 'text', 'max' => 65535, 'required' => false],
@@ -344,6 +410,7 @@ try {
         if (array_key_exists('assigned_to', $body)) {
             $assigneeId = $body['assigned_to'] === null ? null : taskId($body['assigned_to'], 'assigned_to');
             taskAssignedMember($pdo, (int) $task['group_id'], $assigneeId);
+            $assigneeChanged = $assigneeId !== $previousAssigneeId;
             $updates[] = 'assigned_to = ?';
             $params[] = $assigneeId;
         }
@@ -353,14 +420,37 @@ try {
             $params[] = $body['priority'];
         }
         if (array_key_exists('due_at', $body)) {
+            $dueAt = taskDueDate($body);
+            $dueDateChanged = $dueAt !== $task['due_at'];
             $updates[] = 'due_at = ?';
-            $params[] = taskDueDate($body);
+            $params[] = $dueAt;
         }
 
         taskRequire($updates !== [], 400, 'Không có trường nào để cập nhật.');
         $params[] = $taskId;
+        $pdo->beginTransaction();
         $statement = $pdo->prepare('UPDATE tasks SET ' . implode(', ', $updates) . ' WHERE id = ?');
         $statement->execute($params);
+        if ($assigneeChanged && $assigneeId !== null) {
+            taskNotifyGroup(
+                $pdo,
+                (int) $task['group_id'],
+                $taskId,
+                (string) $task['title'],
+                'task_assigned',
+                (int) $actor['id']
+            );
+        } elseif ($dueDateChanged && $assigneeId !== null) {
+            taskNotifyGroup(
+                $pdo,
+                (int) $task['group_id'],
+                $taskId,
+                (string) $task['title'],
+                'task_deadline_updated',
+                (int) $actor['id']
+            );
+        }
+        $pdo->commit();
         taskRespond(200, ['message' => 'Cập nhật nhiệm vụ thành công.']);
     }
 
@@ -405,13 +495,18 @@ try {
     }
 
     if ($method === 'DELETE' && $action === 'delete') {
+        taskRequire(
+            apiIsTrainingManager($actor),
+            403,
+            'Chỉ người đào tạo mới được xóa nhiệm vụ.'
+        );
         $taskId = taskId($body['id'] ?? null, 'id');
         $statement = $pdo->prepare('SELECT id, group_id FROM tasks WHERE id = ?');
         $statement->execute([$taskId]);
         $task = $statement->fetch();
         taskRequire($task !== false, 404, 'Không tìm thấy nhiệm vụ.');
         $group = taskGroup($pdo, (int) $task['group_id']);
-        taskRequireManager($group, $actor);
+        taskRequire($group['status'] !== 'dissolved', 409, 'Không thể xóa nhiệm vụ của nhóm đã giải thể.');
 
         $statement = $pdo->prepare('DELETE FROM tasks WHERE id = ?');
         $statement->execute([$taskId]);

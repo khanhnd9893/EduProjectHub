@@ -11,6 +11,7 @@ export const mockTasks = [
     priority: 'high',
     dueAt: daysFromNow(-14),
     status: 'completed',
+    completedAt: daysFromNow(-13),
     assignedTo: 1,
     assigneeName: 'Nguyễn Văn A',
     createdBy: 1,
