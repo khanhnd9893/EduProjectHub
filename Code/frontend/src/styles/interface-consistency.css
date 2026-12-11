@@ -184,9 +184,18 @@
   min-width: 0;
 }
 
-.student-login,
+.student-login {
+  background:
+    radial-gradient(ellipse at 12% 14%, rgba(11, 118, 110, 0.13), transparent 32%),
+    radial-gradient(ellipse at 88% 86%, rgba(233, 138, 69, 0.11), transparent 34%),
+    linear-gradient(135deg, #f2f8f6, #eaf2f0 56%, #f7f3ed);
+}
+
 .lecturer-login {
-  background: linear-gradient(135deg, #eef5f2, #e8f1ef);
+  background:
+    radial-gradient(ellipse at 88% 14%, rgba(35, 109, 187, 0.13), transparent 32%),
+    radial-gradient(ellipse at 12% 86%, rgba(11, 118, 110, 0.1), transparent 34%),
+    linear-gradient(135deg, #f1f5fa, #edf4f6 56%, #f2f6f3);
 }
 
 .student-login__intro,
@@ -214,6 +223,26 @@
 .student-login .student-login__form > button[type='submit']:hover:not(:disabled),
 .lecturer-login .lecturer-login__form > button[type='submit']:hover:not(:disabled) {
   background: var(--accent-dark);
+}
+
+.student-login::after,
+.lecturer-login::after,
+.admin-login::after {
+  background-image: radial-gradient(var(--login-dot-color) 1px, transparent 1px);
+  background-size: 30px 30px;
+  content: '';
+  inset: 0;
+  opacity: 0.42;
+  pointer-events: none;
+  position: absolute;
+  z-index: 0;
+}
+
+.student-login__panel,
+.lecturer-login__panel,
+.admin-login__panel {
+  position: relative;
+  z-index: 1;
 }
 
 @media (max-width: 700px) {

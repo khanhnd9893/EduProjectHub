@@ -1,12 +1,14 @@
 .student-login {
   align-items: center;
-  background: #edf7f0;
   box-sizing: border-box;
   display: flex;
+  isolation: isolate;
   justify-content: center;
   min-height: 100vh;
   min-height: 100svh;
   padding: clamp(16px, 5vmin, 64px);
+  position: relative;
+  --login-dot-color: rgba(11, 118, 110, 0.22);
 }
 
 .student-login__panel {

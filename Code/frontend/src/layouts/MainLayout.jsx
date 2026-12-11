@@ -126,7 +126,12 @@ function MainLayout() {
               <small className="role-label">{roleLabel(role)}</small>
             </span>
           </div>
-          <button className="logout-button" type="button" onClick={handleLogout}>
+          <button
+            aria-label="Đăng xuất"
+            className="logout-button"
+            type="button"
+            onClick={handleLogout}
+          >
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none">
               <path d="M10 5H5.5A1.5 1.5 0 0 0 4 6.5v11A1.5 1.5 0 0 0 5.5 19H10m4-3 4-4-4-4m4 4H9" />
             </svg>

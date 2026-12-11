@@ -63,6 +63,17 @@
   align-items: center;
   gap: 3px;
   flex-wrap: nowrap;
+  scrollbar-color: rgba(215, 244, 233, 0.4) transparent;
+  scrollbar-width: thin;
+}
+
+.main-nav::-webkit-scrollbar {
+  height: 4px;
+}
+
+.main-nav::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(215, 244, 233, 0.4);
 }
 
 .main-nav a {
@@ -207,6 +218,32 @@
 
   .main-nav a {
     padding: 9px 10px;
+  }
+}
+
+@media (max-width: 1300px) and (min-width: 701px) {
+  .topbar {
+    flex-wrap: wrap;
+    min-height: 0;
+    padding-block: 12px 8px;
+  }
+
+  .brand {
+    order: 1;
+  }
+
+  .account-actions {
+    margin-left: auto;
+    order: 2;
+  }
+
+  .main-nav {
+    flex-basis: 100%;
+    min-width: 0;
+    order: 3;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 4px;
   }
 }
 

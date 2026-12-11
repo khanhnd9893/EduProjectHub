@@ -1,12 +1,18 @@
 .admin-login {
   align-items: center;
-  background: linear-gradient(135deg, #eef5f2, #e8f1ef);
+  background:
+    radial-gradient(ellipse at 88% 14%, rgba(233, 138, 69, 0.14), transparent 32%),
+    radial-gradient(ellipse at 12% 86%, rgba(11, 118, 110, 0.11), transparent 34%),
+    linear-gradient(135deg, #f5f4ef, #edf3f1 56%, #f7f0e9);
   box-sizing: border-box;
   display: flex;
+  isolation: isolate;
   justify-content: center;
   min-height: 100vh;
   min-height: 100svh;
   padding: clamp(16px, 5vmin, 64px);
+  position: relative;
+  --login-dot-color: rgba(169, 95, 32, 0.22);
 }
 
 .admin-login__panel {
