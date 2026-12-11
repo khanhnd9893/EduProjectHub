@@ -7,7 +7,11 @@ function ProtectedRoute() {
   const location = useLocation()
 
   if (isLoading) {
-    return <p role="status">Đang kiểm tra phiên đăng nhập...</p>
+    return (
+      <p className="auth-loading" role="status">
+        Đang kiểm tra phiên đăng nhập...
+      </p>
+    )
   }
 
   if (authError) {

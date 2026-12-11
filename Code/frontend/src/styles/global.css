@@ -2007,6 +2007,41 @@ h2 {
   padding: 24px;
 }
 
+.auth-loading {
+  align-items: center;
+  color: var(--accent-dark);
+  display: flex;
+  flex-direction: column;
+  font-weight: 600;
+  gap: 12px;
+  justify-content: center;
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+.auth-loading::before {
+  animation: auth-loading-spin 0.8s linear infinite;
+  border: 3px solid var(--line);
+  border-radius: 50%;
+  border-top-color: var(--accent);
+  content: '';
+  height: 24px;
+  width: 24px;
+}
+
+@keyframes auth-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-loading::before {
+    animation: none;
+  }
+}
+
 .auth-panel {
   max-width: 460px;
   padding: 42px;
