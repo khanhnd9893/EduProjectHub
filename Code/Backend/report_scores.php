@@ -12,12 +12,14 @@ function reportGroupScores(PDO $pdo, array $actor, ?int $groupId = null): array
             JOIN (
                 SELECT r.id, r.group_id, AVG(rf.score) AS report_score
                 FROM reports r
-                JOIN report_versions rv ON rv.report_id = r.id
-                    AND rv.version_no = (
-                        SELECT MAX(latest.version_no)
-                        FROM report_versions latest WHERE latest.report_id = r.id
-                    )
-                JOIN report_feedback rf ON rf.report_version_id = rv.id AND rf.score IS NOT NULL
+                JOIN (
+                    SELECT rv.report_id, rf.lecturer_user_id, MAX(rf.id) AS feedback_id
+                    FROM report_feedback rf
+                    JOIN report_versions rv ON rv.id = rf.report_version_id
+                    WHERE rf.score IS NOT NULL
+                    GROUP BY rv.report_id, rf.lecturer_user_id
+                ) latest_scores ON latest_scores.report_id = r.id
+                JOIN report_feedback rf ON rf.id = latest_scores.feedback_id
                 GROUP BY r.id, r.group_id
             ) scored_reports ON scored_reports.group_id = g.id';
     $conditions = [];

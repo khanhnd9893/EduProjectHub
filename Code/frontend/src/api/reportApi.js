@@ -89,13 +89,42 @@ function mapGrade(grade) {
   }
 }
 
+function mockHasLecturerScoredReport(reportId, lecturerId, excludedFeedbackId = null) {
+  return mockReportFeedback.some((feedback) => {
+    if (
+      feedback.id === excludedFeedbackId
+      || feedback.lecturerId !== Number(lecturerId)
+      || feedback.score == null
+    ) {
+      return false
+    }
+
+    const version = mockReportVersions.find(
+      (entry) => entry.id === Number(feedback.reportVersionId),
+    )
+    return version?.reportId === Number(reportId)
+  })
+}
+
 export function calculateMockReportScores(reports, versions, feedback, teams) {
   const grouped = new Map()
   for (const report of reports) {
-    const latest = versions.filter((version) => version.reportId === report.id)
-      .sort((a, b) => b.versionNo - a.versionNo)[0]
-    if (!latest) continue
-    const scores = feedback.filter((entry) => entry.reportVersionId === latest.id && entry.score != null)
+    const reportVersionIds = new Set(
+      versions
+        .filter((version) => version.reportId === report.id)
+        .map((version) => version.id),
+    )
+    const latestScoresByLecturer = new Map()
+    for (const entry of feedback) {
+      if (!reportVersionIds.has(entry.reportVersionId) || entry.score == null) {
+        continue
+      }
+      const current = latestScoresByLecturer.get(entry.lecturerId)
+      if (!current || Number(entry.id) > Number(current.id)) {
+        latestScoresByLecturer.set(entry.lecturerId, entry)
+      }
+    }
+    const scores = [...latestScoresByLecturer.values()]
       .map((entry) => Number(entry.score))
     if (!scores.length) continue
     const reportScore = scores.reduce((sum, score) => sum + score, 0) / scores.length
@@ -116,8 +145,8 @@ export function calculateMockReportScores(reports, versions, feedback, teams) {
 const reportApi = {
   async createReport(values) {
     if (useMock) {
-      if (getMockUser().role !== 'TRAINING_MANAGER') {
-        throw new Error('Chỉ người đào tạo mới được quản lý đợt báo cáo.')
+      if (getMockUser().role !== 'LECTURER') {
+        throw new Error('Chỉ giảng viên mới được tạo đợt báo cáo.')
       }
       const report = {
         id: nextId(mockReports),
@@ -305,13 +334,28 @@ const reportApi = {
       if (user.role !== 'LECTURER') {
         throw new Error('Chỉ giảng viên mới được nhận xét báo cáo.')
       }
+      const version = findOrThrow(
+        mockReportVersions,
+        reportVersionId,
+        'Không tìm thấy phiên bản báo cáo.',
+      )
+      const scoreValue = score == null || score === '' ? null : Number(score)
+      if (scoreValue !== null && (!Number.isFinite(scoreValue) || scoreValue < 0 || scoreValue > 10)) {
+        throw new Error('Điểm phải nằm trong khoảng từ 0 đến 10.')
+      }
+      if (
+        scoreValue !== null
+        && mockHasLecturerScoredReport(version.reportId, user.id)
+      ) {
+        throw new Error('Bạn đã nhập điểm cho đợt báo cáo này. Hãy sửa điểm đã nhập thay vì nhập điểm mới.')
+      }
       const feedback = {
         id: nextId(mockReportFeedback),
         reportVersionId: Number(reportVersionId),
         lecturerId: user.id,
         lecturerName: user.fullName,
         content,
-        score: score === '' ? null : Number(score),
+        score: scoreValue,
         createdAt: nowIso(),
       }
       mockReportFeedback.push(feedback)
@@ -323,6 +367,42 @@ const reportApi = {
         report_version_id: reportVersionId,
         content,
         score: score === '' ? null : Number(score),
+      }),
+    )
+  },
+
+  async updateFeedbackScore(feedbackId, score) {
+    if (useMock) {
+      const user = getMockUser()
+      if (user.role !== 'LECTURER') {
+        throw new Error('Chỉ giảng viên mới được sửa điểm báo cáo.')
+      }
+      const feedback = findOrThrow(mockReportFeedback, feedbackId, 'Không tìm thấy nhận xét.')
+      if (feedback.lecturerId !== Number(user.id)) {
+        throw new Error('Chỉ giảng viên đã gửi nhận xét mới được sửa điểm.')
+      }
+      if (!Number.isFinite(Number(score)) || Number(score) < 0 || Number(score) > 10) {
+        throw new Error('Điểm phải nằm trong khoảng từ 0 đến 10.')
+      }
+      const version = findOrThrow(
+        mockReportVersions,
+        feedback.reportVersionId,
+        'Không tìm thấy phiên bản báo cáo.',
+      )
+      if (
+        feedback.score == null
+        && mockHasLecturerScoredReport(version.reportId, user.id, feedback.id)
+      ) {
+        throw new Error('Bạn đã nhập điểm cho đợt báo cáo này. Hãy sửa điểm đã nhập thay vì nhập điểm mới.')
+      }
+      feedback.score = Number(score)
+      return mockResolve(undefined)
+    }
+
+    await unwrap(
+      apiClient.patch('/reports.php?action=update_feedback_score', {
+        feedback_id: Number(feedbackId),
+        score: Number(score),
       }),
     )
   },

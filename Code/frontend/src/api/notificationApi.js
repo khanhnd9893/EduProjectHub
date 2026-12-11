@@ -125,6 +125,18 @@ const mockNotifications = [
     created_at: daysFromNow(-9),
   },
   {
+    id: 12,
+    type: 'report_feedback_reply',
+    title: 'Sinh viên phản hồi nhận xét báo cáo',
+    body: 'Nguyễn Văn An trong nhóm EduProjectHub đã phản hồi: Em đã cập nhật nội dung theo góp ý.',
+    entity_type: 'report_feedback',
+    entity_id: 1,
+    feedback_group_name: 'EduProjectHub',
+    actor_user_id: 4,
+    is_read: 0,
+    created_at: daysFromNow(0),
+  },
+  {
     id: 10,
     type: 'system',
     title: 'Cập nhật lịch bảo vệ',
@@ -149,6 +161,7 @@ function mapNotification(notification) {
     taskStatus: notification.task_status ?? null,
     reportDeadline: notification.report_deadline ?? null,
     reportStatus: notification.report_status ?? null,
+    feedbackGroupName: notification.feedback_group_name ?? null,
     isRead: Boolean(Number(notification.is_read)),
     createdAt: notification.created_at,
   }

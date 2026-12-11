@@ -278,6 +278,9 @@ const teamApi = {
       if (groupIds.length && lecturers.length === 0) {
         throw new Error('Chưa có giảng viên đang hoạt động để phân công.')
       }
+      if (groupIds.length > lecturers.length * 3) {
+        throw new Error('Số nhóm hiện tại vượt quá khả năng phân công: mỗi giảng viên chỉ được phụ trách tối đa 3 nhóm.')
+      }
 
       const shuffledGroups = [...groupIds]
       for (let index = shuffledGroups.length - 1; index > 0; index -= 1) {
@@ -290,8 +293,14 @@ const teamApi = {
         ...lecturer,
         groupIds: [],
       }))
-      shuffledGroups.forEach((groupId, index) => {
-        assignments[index % assignments.length].groupIds.push(groupId)
+      shuffledGroups.forEach((groupId, groupIndex) => {
+        for (let offset = 0; offset < assignments.length; offset += 1) {
+          const assignmentIndex = (groupIndex + offset) % assignments.length
+          if (assignments[assignmentIndex].groupIds.length < 3) {
+            assignments[assignmentIndex].groupIds.push(groupId)
+            break
+          }
+        }
       })
       mockLecturerAssignments.splice(
         0,

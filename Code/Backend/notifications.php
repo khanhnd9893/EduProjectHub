@@ -28,13 +28,24 @@ try {
                     task.due_at AS task_due_at, task.status AS task_status,
                     task.group_id AS task_group_id,
                     task_group.leader_user_id AS task_group_leader_id,
-                    report.deadline AS report_deadline, report.status AS report_status
+                    report.deadline AS report_deadline, report.status AS report_status,
+                    feedback_group.group_name AS feedback_group_name
              FROM notifications n
              LEFT JOIN tasks task
                ON n.entity_type = \'task\' AND task.id = n.entity_id
              LEFT JOIN student_groups task_group ON task_group.id = task.group_id
              LEFT JOIN reports report
                ON n.entity_type = \'report\' AND report.id = n.entity_id
+             LEFT JOIN report_feedback feedback
+               ON n.type = \'report_feedback_reply\'
+              AND n.entity_type = \'report_feedback\'
+              AND feedback.id = n.entity_id
+             LEFT JOIN report_versions feedback_version
+               ON feedback_version.id = feedback.report_version_id
+             LEFT JOIN reports feedback_report
+               ON feedback_report.id = feedback_version.report_id
+             LEFT JOIN student_groups feedback_group
+               ON feedback_group.id = feedback_report.group_id
              WHERE n.user_id = ?
                AND (
                    n.entity_type IS NULL

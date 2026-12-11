@@ -22,3 +22,50 @@ CREATE TABLE IF NOT EXISTS group_lecturers (
       FOREIGN KEY (assigned_by) REFERENCES users(id)
       ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB;
+
+-- Moi giang vien chi duoc huong dan toi da 3 nhom chua giai tan.
+DROP TRIGGER IF EXISTS trg_group_lecturers_max_three;
+DELIMITER $$
+CREATE TRIGGER trg_group_lecturers_max_three
+BEFORE INSERT ON group_lecturers
+FOR EACH ROW
+BEGIN
+    DECLARE current_count INT;
+
+    SELECT COUNT(*)
+    INTO current_count
+    FROM group_lecturers gl
+    JOIN student_groups sg ON sg.id = gl.group_id
+    WHERE gl.lecturer_user_id = NEW.lecturer_user_id
+      AND sg.status <> 'dissolved';
+
+    IF current_count >= 3 THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Moi giang vien chi duoc phan cong toi da 3 nhom';
+    END IF;
+END$$
+DELIMITER ;
+
+DROP TRIGGER IF EXISTS trg_group_lecturers_max_three_update;
+DELIMITER $$
+CREATE TRIGGER trg_group_lecturers_max_three_update
+BEFORE UPDATE ON group_lecturers
+FOR EACH ROW
+BEGIN
+    DECLARE current_count INT;
+
+    IF NEW.lecturer_user_id <> OLD.lecturer_user_id THEN
+        SELECT COUNT(*)
+        INTO current_count
+        FROM group_lecturers gl
+        JOIN student_groups sg ON sg.id = gl.group_id
+        WHERE gl.lecturer_user_id = NEW.lecturer_user_id
+          AND sg.status <> 'dissolved';
+
+        IF current_count >= 3 THEN
+            SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Moi giang vien chi duoc phan cong toi da 3 nhom';
+        END IF;
+    END IF;
+END$$
+DELIMITER ;

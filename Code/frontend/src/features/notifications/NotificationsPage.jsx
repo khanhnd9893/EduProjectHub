@@ -84,6 +84,7 @@ function NotificationsPage() {
   async function loadNotifications() {
     setNotifications(await notificationApi.list())
     setNow(Date.now())
+    window.dispatchEvent(new Event('notifications:updated'))
   }
 
   useEffect(() => {
@@ -137,7 +138,7 @@ function NotificationsPage() {
     <section className="dashboard-page">
       <PageHeading
         title="Thông báo"
-        description="Thông báo nhiệm vụ được giao, nhận xét báo cáo và lịch bảo vệ."
+        description="Thông báo phân công nhóm, nhiệm vụ, nhận xét báo cáo và lịch bảo vệ."
         status={`${unreadCount} chưa đọc`}
       />
       {error && <p className="alert-error" role="alert">{error}</p>}
@@ -155,10 +156,22 @@ function NotificationsPage() {
           <ul className="notification-list">
             {notifications.map((notification) => {
               const isGroupAssignment = [
+                'lecturer_assignment',
+                'report_feedback',
+                'report_feedback_reply',
                 'task_assigned',
                 'task_deadline_updated',
                 'report_assigned',
               ].includes(notification.type)
+              const notificationBody =
+                notification.type === 'report_feedback_reply' &&
+                notification.feedbackGroupName &&
+                notification.body
+                  ? notification.body.replace(
+                    ` trong nhóm ${notification.feedbackGroupName}`,
+                    '',
+                  )
+                  : notification.body
               return (
               <li
                 className={[
@@ -170,11 +183,20 @@ function NotificationsPage() {
                 <div>
                   {isGroupAssignment && (
                     <span className="notification-highlight-badge">
-                      Thông báo cho nhóm
+                      {notification.type === 'report_feedback_reply'
+                        ? 'Phản hồi từ nhóm'
+                        : 'Thông báo cho nhóm'}
                     </span>
                   )}
                   <strong>{notification.title}</strong>
-                  {notification.body && <p className="muted">{notification.body}</p>}
+                  {notificationBody && <p className="muted">{notificationBody}</p>}
+                  {notification.type === 'report_feedback_reply' &&
+                    notification.feedbackGroupName && (
+                      <p className="muted">
+                        <strong>Nhóm thực hiện: </strong>
+                        {notification.feedbackGroupName}
+                      </p>
+                    )}
                   {['task', 'report'].includes(notification.entityType) && (
                     <p
                       className={`notification-deadline${isTaskOverdue(

@@ -75,7 +75,7 @@ function LecturerAssignmentPanel({ teams }) {
         {error && <p className="alert-error" role="alert">{error}</p>}
         {success && <p className="success-message" role="status">{success}</p>}
         <p className="muted">
-          Hệ thống phân công ngẫu nhiên, cân bằng số nhóm giữa các giảng viên đang hoạt động.
+          Hệ thống phân công ngẫu nhiên, cân bằng số nhóm và giới hạn tối đa 3 nhóm cho mỗi giảng viên đang hoạt động.
           Thao tác sẽ thay thế phân công hiện tại.
         </p>
         <button
@@ -106,7 +106,7 @@ function LecturerAssignmentPanel({ teams }) {
                         : 'Chưa được phân công nhóm'}
                     </p>
                   </div>
-                  <span className="status-chip">{assignedTeams.length} nhóm</span>
+                  <span className="status-chip">{assignedTeams.length}/3 nhóm</span>
                 </li>
               )
             })}

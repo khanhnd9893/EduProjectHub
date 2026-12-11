@@ -75,6 +75,17 @@
   transition: background-color 160ms ease, color 160ms ease;
 }
 
+.notification-unread-dot {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #123b3b;
+  border-radius: 50%;
+  background: #ef4444;
+}
+
 .main-nav a:hover,
 .main-nav a.active {
   background: rgba(232, 247, 239, 0.1);

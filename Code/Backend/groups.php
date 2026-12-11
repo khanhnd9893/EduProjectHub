@@ -627,6 +627,7 @@ try {
         requireValue(apiIsTrainingManager($actor), 403, 'Chỉ người đào tạo mới được phân công giảng viên.');
 
         $pdo->beginTransaction();
+        $maximumGroupsPerLecturer = 3;
         $lecturerStatement = queryStatement(
             $pdo,
             "SELECT id, full_name, department FROM users
@@ -646,6 +647,11 @@ try {
         if ($groupIds !== []) {
             requireValue($lecturers !== [], 409, 'Chưa có giảng viên đang hoạt động để phân công.');
         }
+        requireValue(
+            count($groupIds) <= count($lecturers) * $maximumGroupsPerLecturer,
+            409,
+            'Số nhóm hiện tại vượt quá khả năng phân công: mỗi giảng viên chỉ được phụ trách tối đa 3 nhóm.'
+        );
 
         shuffle($lecturers);
         shuffle($groupIds);
@@ -665,11 +671,57 @@ try {
             'INSERT INTO group_lecturers (group_id, lecturer_user_id, assigned_by)
              VALUES (?, ?, ?)'
         );
-        foreach ($groupIds as $index => $groupId) {
-            $lecturerId = $lecturerIds[$index % count($lecturerIds)];
+        foreach ($groupIds as $groupIndex => $groupId) {
+            $lecturerId = null;
+            for ($offset = 0; $offset < count($lecturerIds); $offset++) {
+                $candidateId = $lecturerIds[($groupIndex + $offset) % count($lecturerIds)];
+                if (count($assignments[$candidateId]['group_ids']) < $maximumGroupsPerLecturer) {
+                    $lecturerId = $candidateId;
+                    break;
+                }
+            }
+            requireValue($lecturerId !== null, 409, 'Không thể phân công do đã đạt giới hạn 3 nhóm cho mỗi giảng viên.');
             $insertStatement->execute([$groupId, $lecturerId, $actor['id']]);
             $assignments[$lecturerId]['group_ids'][] = $groupId;
         }
+
+        $notificationStatement = $pdo->prepare(
+            "INSERT INTO notifications
+                (user_id, type, title, body, entity_type, actor_user_id)
+             VALUES (?, 'lecturer_assignment', 'Bạn được phân công hướng dẫn nhóm', ?, 'lecturer_assignment', ?)"
+        );
+        foreach ($assignments as $lecturerId => $assignment) {
+            if ($assignment['group_ids'] === []) {
+                continue;
+            }
+
+            $placeholders = implode(',', array_fill(0, count($assignment['group_ids']), '?'));
+            $groupDetailsStatement = queryStatement(
+                $pdo,
+                "SELECT sg.group_code, sg.group_name,
+                        GROUP_CONCAT(DISTINCT pt.title ORDER BY pt.title SEPARATOR ', ') AS topic_titles
+                 FROM student_groups sg
+                 LEFT JOIN topic_registrations tr
+                   ON tr.group_id = sg.id AND tr.status = 'approved'
+                 LEFT JOIN project_topics pt ON pt.id = tr.topic_id
+                 WHERE sg.id IN ($placeholders)
+                 GROUP BY sg.id, sg.group_code, sg.group_name
+                 ORDER BY sg.group_name, sg.id",
+                $assignment['group_ids']
+            );
+            $groupDescriptions = [];
+            foreach ($groupDetailsStatement->fetchAll(PDO::FETCH_ASSOC) as $group) {
+                $topicTitles = $group['topic_titles'] ?: 'Chưa có đề tài được duyệt';
+                $groupDescriptions[] = $group['group_code'] . ' - '
+                    . $group['group_name'] . ': ' . $topicTitles;
+            }
+            $notificationStatement->execute([
+                $lecturerId,
+                implode('; ', $groupDescriptions),
+                (int) $actor['id'],
+            ]);
+        }
+
         $pdo->commit();
         respond(200, [
             'message' => 'Phân công ngẫu nhiên giảng viên thành công.',
@@ -993,6 +1045,7 @@ try {
             'Khong the roi hoac ha quyen truong nhom truoc khi chuyen quyen' => 'Không thể rời hoặc hạ quyền trưởng nhóm trước khi chuyển quyền cho thành viên khác.',
             'Khong the xoa thanh vien dang la truong nhom' => 'Không thể xóa thành viên đang là trưởng nhóm. Hãy chuyển quyền trưởng nhóm trước.',
             'Truong nhom phai la thanh vien dang hoat dong' => 'Trưởng nhóm phải là thành viên đang hoạt động.',
+            'Moi giang vien chi duoc phan cong toi da 3 nhom' => 'Mỗi giảng viên chỉ được phân công tối đa 3 nhóm.',
         ];
         $triggerMessage = $exception->errorInfo[2] ?? '';
         respond(409, [
