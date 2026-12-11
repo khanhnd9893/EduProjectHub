@@ -13,9 +13,10 @@ import {
   mockReports,
   mockReportVersions,
 } from './mock/reportMock.js'
-import { mockMembers, mockTeams } from './mock/teamMock.js'
+import { mockLecturerAssignments, mockMembers, mockTeams } from './mock/teamMock.js'
 import { isStudentRole } from '../utils/roles.js'
 import { isMockMode } from '../config/runtime.js'
+import { addMockReportReplyNotifications } from './notificationApi.js'
 
 const useMock = isMockMode
 
@@ -31,8 +32,9 @@ function mapFeedback(feedback) {
     replies: (feedback.replies || []).map((reply) => ({
       id: Number(reply.id),
       feedbackId: Number(reply.feedback_id),
-      studentId: Number(reply.student_user_id),
-      studentName: reply.student_name,
+      authorId: Number(reply.author_user_id),
+      authorName: reply.author_name,
+      authorRole: reply.author_role,
       content: reply.content,
       createdAt: reply.created_at,
     })),
@@ -407,24 +409,35 @@ const reportApi = {
     )
   },
 
-  // Sinh viên trong nhóm trả lời một nhận xét của giảng viên.
   async replyFeedback(feedbackId, { content }) {
     if (useMock) {
       const user = getMockUser()
-      if (!isStudentRole(user.role)) {
-        throw new Error('Chỉ sinh viên mới được phản hồi nhận xét.')
-      }
       const feedback = findOrThrow(mockReportFeedback, feedbackId, 'Không tìm thấy nhận xét.')
+      const version = findOrThrow(mockReportVersions, feedback.reportVersionId, 'Không tìm thấy phiên bản báo cáo.')
+      const report = findOrThrow(mockReports, version.reportId, 'Không tìm thấy đợt báo cáo.')
+      if (user.role === 'LECTURER') {
+        const assignment = mockLecturerAssignments.find((item) => item.lecturerUserId === user.id)
+        if (feedback.lecturerId !== user.id || !assignment || !assignment.groupIds.includes(report.groupId)) {
+          throw new Error('Chỉ giảng viên được phân công và viết nhận xét mới được trả lời.')
+        }
+      } else if (!isStudentRole(user.role) || !mockMembers.some((member) =>
+        member.groupId === report.groupId && member.userId === user.id && member.status === 'active')) {
+        throw new Error('Bạn không được phản hồi nhận xét.')
+      }
       const replies = feedback.replies || []
       const reply = {
         id: Math.max(0, ...mockReportFeedback.flatMap((entry) => (entry.replies || []).map((item) => item.id))) + 1,
         feedbackId: feedback.id,
-        studentId: user.id,
-        studentName: user.fullName,
+        authorId: user.id,
+        authorName: user.fullName,
+        authorRole: user.role === 'LECTURER' ? 'lecturer' : 'student',
         content,
         createdAt: nowIso(),
       }
       feedback.replies = [...replies, reply]
+      if (user.role === 'LECTURER') {
+        addMockReportReplyNotifications(report.groupId, version.id, user.id, content)
+      }
       return mockResolve(reply)
     }
 

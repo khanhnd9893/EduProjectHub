@@ -149,6 +149,24 @@ const mockNotifications = [
   },
 ]
 
+export function addMockReportReplyNotifications(groupId, versionId, actorId, content) {
+  for (const member of mockMembers.filter((entry) =>
+    entry.groupId === groupId && entry.status === 'active' && entry.userId !== actorId)) {
+    mockNotifications.push({
+      id: Math.max(0, ...mockNotifications.map((entry) => entry.id)) + 1,
+      user_id: member.userId,
+      type: 'report_feedback',
+      title: 'Giảng viên trả lời phản hồi báo cáo',
+      body: content,
+      entity_type: 'report_version',
+      entity_id: versionId,
+      actor_user_id: actorId,
+      is_read: 0,
+      created_at: new Date().toISOString(),
+    })
+  }
+}
+
 function mapNotification(notification) {
   return {
     id: Number(notification.id),
@@ -174,6 +192,9 @@ const notificationApi = {
       return mockResolve(
         mockNotifications
           .filter((notification) => {
+            if (notification.user_id != null && Number(notification.user_id) !== currentUserId) {
+              return false
+            }
             if (notification.entity_type !== 'task') {
               if (notification.entity_type !== 'report') {
                 return true

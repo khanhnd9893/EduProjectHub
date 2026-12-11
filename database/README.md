@@ -60,6 +60,8 @@ For existing databases, first ensure the reports, defense schedules, tasks, and 
 
 For an existing database, run [`upgrade-m6-wireframe-support.sql`](./upgrade-m6-wireframe-support.sql) after the report and chatbot schemas are installed. It adds report attachment links and student replies, plus chatbot answer-feedback storage. The migration is additive and safe to re-run.
 
+Run [`upgrade-report-lecturer-replies.sql`](./upgrade-report-lecturer-replies.sql) after the report reply table exists to allow the feedback author to reply to students. Existing student replies are preserved.
+
 For an existing database, run [`upgrade-report-score-notifications.sql`](./upgrade-report-score-notifications.sql) after the reports, replies, and notifications tables are installed. It updates the triggers so all active group members are notified when report feedback or its score changes, notifies the lecturer with the group name when a student replies, and backfills notifications for existing replies.
 
 For an existing database, run [`upgrade-topic-soft-delete.sql`](./upgrade-topic-soft-delete.sql) once to allow deleted topics to be archived for admin-only visibility. Run [`upgrade-topic-auto-approve.sql`](./upgrade-topic-auto-approve.sql) once to automatically confirm topic registrations that were pending before self-registration was enabled. Run [`upgrade-topic-suggestions.sql`](./upgrade-topic-suggestions.sql) to add the separate review queue for team-leader topic suggestions; installations that have already run the updated `quan_ly_de_tai.sql` do not need this migration.
@@ -96,7 +98,7 @@ The report workspace displays a group-level average from `GET reports.php?action
 | Reports and grades | `reports.php` | `GET reports/report/download/report_scores/grades`, `POST submit/feedback/reply_feedback` |
 | Chatbot | `chatbot.php` | `GET faqs/sessions/messages/manage_faqs`, `POST send/answer_feedback/create_faq`, `PATCH update_faq` |
 
-Report uploads accept PDF/DOC/DOCX up to 10 MB. Files are stored under `Code/Backend/storage/reports`, which denies direct Apache access; only metadata is returned by the API. Configure PHP's `file_uploads` and `upload_max_filesize` to permit files of the desired size.
+Report uploads accept PDF/DOC/DOCX/ZIP up to 100 MiB. Files are stored under `Code/Backend/storage/reports`, which denies direct Apache access; only metadata is returned by the API. For Apache with mod_php and AllowOverride enabled, `Code/Backend/.htaccess` sets `upload_max_filesize` to 100M and `post_max_size` to 110M. For other servers configure those PHP limits, enable `file_uploads`, and ensure any web server or proxy body limit also permits at least 110 MiB.
 
 Profile avatars accept JPEG, PNG, or WebP images up to 5 MB and 4096 x 4096 pixels. Files are stored under `Code/Backend/storage/avatars` and streamed through the authenticated `auth.php?action=avatar` endpoint.
 

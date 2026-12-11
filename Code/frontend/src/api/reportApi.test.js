@@ -2,11 +2,20 @@ import assert from 'node:assert/strict'
 import { after, test } from 'node:test'
 import { createServer } from 'vite'
 
-const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' })
+const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
 after(() => vite.close())
 const { default: reportApi } = await vite.ssrLoadModule('/src/api/reportApi.js')
 const { calculateMockReportScores } = await vite.ssrLoadModule('/src/api/reportApi.js')
 const { default: apiClient } = await vite.ssrLoadModule('/src/api/client.js')
+const { validateReportFile } = await vite.ssrLoadModule('/src/features/reports/reportFile.js')
+
+test('report upload accepts ZIP up to 100 MiB and rejects invalid files', () => {
+  const max = 100 * 1024 * 1024
+  assert.equal(validateReportFile({ name: 'report.ZIP', size: max }), '')
+  assert.match(validateReportFile({ name: 'report.zip', size: max + 1 }), /100 MB/)
+  assert.match(validateReportFile({ name: 'report.zip', size: 0 }), /1 byte/)
+  assert.match(validateReportFile({ name: 'report.exe', size: 1 }), /định dạng/)
+})
 
 test('download requests the selected version and returns its file', async () => {
   const originalGet = apiClient.get
@@ -86,12 +95,36 @@ test('report feedback preserves two decimal places when sent and read', async ()
       feedback: [{ id: 1, report_version_id: 2, score: '0.25' }],
     }] } },
   })
+
   try {
     await reportApi.addFeedback(2, { content: 'Nhận xét', score: '0.25' })
     const report = await reportApi.getReport(1)
     assert.equal(report.versions[0].feedback[0].score, 0.25)
   } finally {
     apiClient.post = originalPost
+    apiClient.get = originalGet
+  }
+})
+
+test('report replies preserve their author and role', async () => {
+  const originalGet = apiClient.get
+  apiClient.get = async () => ({
+    data: { data: { id: 1, versions: [{
+      id: 2,
+      feedback: [{ id: 3, report_version_id: 2, score: null, replies: [
+        { id: 4, feedback_id: 3, author_user_id: 7, author_name: 'Giảng viên', author_role: 'lecturer', content: 'Trả lời' },
+        { id: 5, feedback_id: 3, author_user_id: 8, author_name: 'Sinh viên', author_role: 'student', content: 'Cảm ơn' },
+      ] }],
+    }] } },
+  })
+  try {
+    const report = await reportApi.getReport(1)
+    const replies = report.versions[0].feedback[0].replies
+    assert.deepEqual(replies.map(({ authorId, authorName, authorRole }) => ({ authorId, authorName, authorRole })), [
+      { authorId: 7, authorName: 'Giảng viên', authorRole: 'lecturer' },
+      { authorId: 8, authorName: 'Sinh viên', authorRole: 'student' },
+    ])
+  } finally {
     apiClient.get = originalGet
   }
 })

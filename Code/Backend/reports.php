@@ -244,10 +244,13 @@ try {
         }
         if ($feedbackById !== []) {
             $replyQuery = $pdo->prepare(
-                'SELECT reply.id, reply.feedback_id, reply.student_user_id,
-                        student.full_name AS student_name, reply.content, reply.created_at
+                'SELECT reply.id, reply.feedback_id,
+                        COALESCE(reply.lecturer_user_id, reply.student_user_id) AS author_user_id,
+                        author.full_name AS author_name,
+                        CASE WHEN reply.lecturer_user_id IS NOT NULL THEN \'lecturer\' ELSE \'student\' END AS author_role,
+                        reply.content, reply.created_at
                  FROM report_feedback_replies reply
-                 JOIN users student ON student.id = reply.student_user_id
+                 JOIN users author ON author.id = COALESCE(reply.lecturer_user_id, reply.student_user_id)
                  JOIN report_feedback rf ON rf.id = reply.feedback_id
                  JOIN report_versions rv ON rv.id = rf.report_version_id
                  WHERE rv.report_id = ?
@@ -272,11 +275,21 @@ try {
     if ($method === 'POST' && $action === 'submit') {
         apiRequireCsrf();
         apiRequire(apiIsStudentRole($actor), 403, 'Chỉ sinh viên mới được nộp báo cáo.');
+        apiRequire(
+            $_POST !== [] || $_FILES !== [] || (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) === 0,
+            413,
+            'Không nhận được dữ liệu tải lên. Hãy kiểm tra giới hạn post_max_size trên máy chủ.'
+        );
         $id = reportId($_POST['report_id'] ?? null);
         apiRequire(isset($_FILES['file']) && is_array($_FILES['file']), 400, 'Vui lòng chọn tệp báo cáo.');
         $file = $_FILES['file'];
+        apiRequire(
+            !in_array($file['error'], [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true),
+            413,
+            'Tệp vượt giới hạn tải lên của máy chủ.'
+        );
         apiRequire($file['error'] === UPLOAD_ERR_OK, 400, 'Không thể nhận tệp tải lên.');
-        apiRequire($file['size'] > 0 && $file['size'] <= 10 * 1024 * 1024, 400, 'Tệp phải có dung lượng tối đa 10 MB.');
+        apiRequire($file['size'] > 0 && $file['size'] <= 100 * 1024 * 1024, 400, 'Tệp phải có dung lượng từ 1 byte đến 100 MB.');
 
         $statement = $pdo->prepare(
             'SELECT *, (deadline IS NULL OR deadline >= CURRENT_TIMESTAMP) AS deadline_open
@@ -307,8 +320,9 @@ try {
             'pdf' => ['application/pdf'],
             'doc' => ['application/msword', 'application/x-ole-storage'],
             'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'],
+            'zip' => ['application/zip', 'application/x-zip', 'application/x-zip-compressed'],
         ];
-        apiRequire(isset($allowedTypes[$extension]), 400, 'Chỉ chấp nhận tệp PDF, DOC hoặc DOCX.');
+        apiRequire(isset($allowedTypes[$extension]), 400, 'Chỉ chấp nhận tệp PDF, DOC, DOCX hoặc ZIP.');
         $finfo = new finfo(FILEINFO_MIME_TYPE);
         $mimeType = $finfo->file($file['tmp_name']);
         apiRequire(
@@ -609,7 +623,7 @@ try {
     if ($method === 'POST' && $action === 'reply_feedback') {
         $body = apiReadJsonBody();
         apiRequireCsrf($body);
-        apiRequire(apiIsStudentRole($actor), 403, 'Chỉ sinh viên mới được phản hồi nhận xét.');
+        apiRequire(apiIsStudentRole($actor) || $actor['role'] === 'lecturer', 403, 'Bạn không được phản hồi nhận xét.');
         $feedbackId = reportId($body['feedback_id'] ?? null, 'feedback_id');
         $content = $body['content'] ?? null;
         apiRequire(is_string($content), 400, 'content phải là chuỗi.');
@@ -617,7 +631,7 @@ try {
         apiRequire($content !== '' && mb_strlen($content, 'UTF-8') <= 5000, 400, 'Phản hồi phải có từ 1 đến 5000 ký tự.');
 
         $statement = $pdo->prepare(
-            'SELECT r.group_id
+            'SELECT r.group_id, rf.lecturer_user_id, rf.report_version_id
              FROM report_feedback rf
              JOIN report_versions rv ON rv.id = rf.report_version_id
              JOIN reports r ON r.id = rv.report_id
@@ -629,19 +643,36 @@ try {
         $groupId = (int) $feedback['group_id'];
         reportCanAccess($pdo, $groupId, $actor);
 
-        $membership = $pdo->prepare(
-            "SELECT 1 FROM group_members
-             WHERE group_id = ? AND user_id = ? AND status = 'active'"
-        );
-        $membership->execute([$groupId, $actor['id']]);
-        apiRequire($membership->fetchColumn() !== false, 403, 'Bạn không phải thành viên đang hoạt động của nhóm.');
+        $isLecturer = $actor['role'] === 'lecturer';
+        if ($isLecturer) {
+            apiRequire((int) $feedback['lecturer_user_id'] === (int) $actor['id'], 403, 'Chỉ giảng viên viết nhận xét mới được trả lời.');
+        } else {
+            $membership = $pdo->prepare(
+                "SELECT 1 FROM group_members
+                 WHERE group_id = ? AND user_id = ? AND status = 'active'"
+            );
+            $membership->execute([$groupId, $actor['id']]);
+            apiRequire($membership->fetchColumn() !== false, 403, 'Bạn không phải thành viên đang hoạt động của nhóm.');
+        }
 
+        $pdo->beginTransaction();
         $statement = $pdo->prepare(
-            'INSERT INTO report_feedback_replies (feedback_id, student_user_id, content)
-             VALUES (?, ?, ?)'
+            'INSERT INTO report_feedback_replies (feedback_id, student_user_id, lecturer_user_id, content)
+             VALUES (?, ?, ?, ?)'
         );
-        $statement->execute([$feedbackId, $actor['id'], $content]);
-        apiRespond(201, ['data' => ['id' => (int) $pdo->lastInsertId(), 'feedback_id' => $feedbackId]]);
+        $statement->execute([$feedbackId, $isLecturer ? null : $actor['id'], $isLecturer ? $actor['id'] : null, $content]);
+        $replyId = (int) $pdo->lastInsertId();
+        if ($isLecturer) {
+            $pdo->prepare(
+                "INSERT INTO notifications (user_id, type, title, body, entity_type, entity_id, actor_user_id)
+                 SELECT gm.user_id, 'report_feedback', 'Giảng viên trả lời phản hồi báo cáo', ?,
+                        'report_version', ?, ?
+                 FROM group_members gm
+                 WHERE gm.group_id = ? AND gm.status = 'active' AND gm.user_id <> ?"
+            )->execute([$content, $feedback['report_version_id'], $actor['id'], $groupId, $actor['id']]);
+        }
+        $pdo->commit();
+        apiRespond(201, ['data' => ['id' => $replyId, 'feedback_id' => $feedbackId]]);
     }
 
     if ($method === 'GET' && $action === 'report_scores') {
