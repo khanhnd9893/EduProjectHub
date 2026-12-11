@@ -3,6 +3,7 @@ import PageHeading from '../../components/PageHeading.jsx'
 import ReportsCalendar from './ReportsCalendar.jsx'
 import reportApi from '../../api/reportApi.js'
 import FeedbackReplies from './FeedbackReplies.jsx'
+import { FILE_RULE_TEXT, validateReportFile } from './reportFile.js'
 import teamApi from '../../api/teamApi.js'
 import { useAuth } from '../../contexts/useAuth.js'
 import { isAcademicManagerRole, isStudentRole } from '../../utils/roles.js'
@@ -33,22 +34,7 @@ function formatDate(value) {
     : date.toLocaleString('vi-VN')
 }
 
-// Giới hạn khớp với kiểm tra trong Code/Backend/reports.php.
-const ALLOWED_EXTENSIONS = ['pdf', 'doc', 'docx']
-const MAX_FILE_SIZE = 10 * 1024 * 1024
-const FILE_RULE_TEXT = 'Định dạng PDF, DOC, DOCX · tối đa 10 MB'
 const DAY_MS = 24 * 60 * 60 * 1000
-
-function validateReportFile(file) {
-  const extension = file.name.split('.').pop()?.toLowerCase()
-  if (!ALLOWED_EXTENSIONS.includes(extension)) {
-    return 'Sai định dạng tệp. Chỉ chấp nhận PDF, DOC hoặc DOCX.'
-  }
-  if (file.size === 0 || file.size > MAX_FILE_SIZE) {
-    return 'Tệp phải có dung lượng từ 1 byte đến 10 MB.'
-  }
-  return ''
-}
 
 function describeDeadline(deadline, now = new Date()) {
   if (!deadline) {
@@ -622,7 +608,7 @@ function ReportsPage() {
                       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                         <path d="M12 16V4m-4 4 4-4 4 4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
                       </svg>
-                      <input id="report-file" className="report-file-input" accept=".pdf,.doc,.docx"
+                      <input id="report-file" className="report-file-input" accept=".pdf,.doc,.docx,.zip"
                         onChange={(event) => chooseFile(event.target.files?.[0] || null)}
                         ref={fileInputRef} type="file" />
                       <p>Kéo thả tệp vào đây hoặc <label className="report-file-label" htmlFor="report-file">Chọn tệp</label></p>
@@ -747,8 +733,9 @@ function ReportsPage() {
                                 )
                               ))}
                             <FeedbackReplies
-                              canReply={isStudentRole(role)}
+                              canReply={isStudentRole(role) || (role === 'LECTURER' && feedback.lecturerId === Number(user?.id))}
                               feedback={feedback}
+                              isLecturer={role === 'LECTURER'}
                               onReplied={reloadReport}
                             />
                           </div>

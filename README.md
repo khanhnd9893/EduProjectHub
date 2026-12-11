@@ -86,7 +86,7 @@ Xây dựng hệ thống web quản lý đồ án sinh viên xuyên suốt vòng
 - Quản lý nhóm sinh viên: tạo nhóm, xin vào nhóm bằng mã nhóm, mời/duyệt thành viên, chuyển trưởng nhóm, rời nhóm, giải tán nhóm; cho phép giảng viên, quản trị viên và người đào tạo theo dõi các nhóm mới tạo và nhóm đã xóa.
 - Phân công giảng viên hướng dẫn với giới hạn tối đa 3 nhóm cho mỗi giảng viên.
 - Quản lý nhiệm vụ, theo dõi tiến độ theo nhóm/thành viên và cảnh báo quá hạn.
-- Nộp báo cáo (tệp PDF/DOC/DOCX kèm tùy chọn liên kết đính kèm), lịch hạn nộp, tải tệp đã nộp, nhận xét/chấm điểm và phản hồi lại nhận xét. Giảng viên tạo đợt báo cáo; người đào tạo chỉ chỉnh sửa đợt đã có.
+- Nộp báo cáo (tệp PDF/DOC/DOCX/ZIP kèm tùy chọn liên kết đính kèm), lịch hạn nộp, tải tệp đã nộp, nhận xét/chấm điểm và phản hồi lại nhận xét. Giảng viên tạo đợt báo cáo; người đào tạo chỉ chỉnh sửa đợt đã có.
 - Mỗi giảng viên nhập một điểm cho mỗi đợt báo cáo và có thể sửa điểm đó; thành viên nhóm được thông báo khi có điểm mới/cập nhật.
 - Gửi thông báo phân công, báo cáo, nhiệm vụ và lịch bảo vệ; thông báo chưa đọc được đánh dấu bằng chấm đỏ. Tích hợp chatbot trợ lý FAQ + Gemini AI.
 
@@ -143,7 +143,7 @@ Quản trị viên quản lý tài khoản và có quyền **xem chỉ đọc** 
 - Đăng nhập qua `/login`, đăng xuất, cập nhật hồ sơ cá nhân và đổi mật khẩu.
 - Xem đề tài đang mở; tạo nhóm mới (tài khoản tự động nâng thành `team_leader`), gửi yêu cầu tham gia nhóm (gồm nhập mã nhóm qua `Tham gia nhóm có sẵn` khi chưa có nhóm), nhận/phản hồi lời mời, rời nhóm.
 - Xem nhiệm vụ và tiến độ của nhóm mình; cập nhật trạng thái nhiệm vụ được giao cho bản thân.
-- Xem lịch/danh sách báo cáo, nộp tệp báo cáo (PDF/DOC/DOCX tối đa 10 MB) kèm liên kết đính kèm tùy chọn, tải tệp đã nộp, phản hồi lại nhận xét của giảng viên, xem điểm trung bình báo cáo và điểm bảo vệ đã công bố tại `/reports?tab=grades`.
+- Xem lịch/danh sách báo cáo, nộp tệp báo cáo (PDF/DOC/DOCX/ZIP tối đa 100 MB) kèm liên kết đính kèm tùy chọn, tải tệp đã nộp, phản hồi lại nhận xét của giảng viên, xem điểm trung bình báo cáo và điểm bảo vệ đã công bố tại `/reports?tab=grades`.
 - Xem thông báo cá nhân; dùng chatbot trợ lý nổi, xem lịch sử hội thoại và báo câu trả lời chưa đúng.
 
 ### 5.3. Trưởng nhóm — `team_leader`
@@ -222,7 +222,7 @@ Kế thừa toàn bộ quyền của Sinh viên, đồng thời tại nhóm mìn
 
 - API: [reports.php](Code/Backend/reports.php), [report_scores.php](Code/Backend/report_scores.php).
 - Giao diện: [ReportsWorkspace.jsx](Code/frontend/src/features/reports/ReportsWorkspace.jsx), [ReportsPage.jsx](Code/frontend/src/features/reports/ReportsPage.jsx), [ReportsCalendar.jsx](Code/frontend/src/features/reports/ReportsCalendar.jsx), [FeedbackReplies.jsx](Code/frontend/src/features/reports/FeedbackReplies.jsx), [GradesPage.jsx](Code/frontend/src/features/grades/GradesPage.jsx).
-- Giảng viên được phân công tạo đợt báo cáo; người đào tạo chỉ chỉnh sửa đợt đã có. Hỗ trợ xem lịch hạn nộp (ngày/tuần/tháng), lọc theo trạng thái nộp, tải lên PDF/DOC/DOCX (tối đa 10 MB, lưu ngoài truy cập trực tiếp tại `Code/Backend/storage/reports`), đính kèm URL (`attachment_link`) và tải tệp phiên bản (`download`).
+- Giảng viên được phân công tạo đợt báo cáo; người đào tạo chỉ chỉnh sửa đợt đã có. Hỗ trợ xem lịch hạn nộp (ngày/tuần/tháng), lọc theo trạng thái nộp, tải lên PDF/DOC/DOCX/ZIP (tối đa 100 MB, lưu ngoài truy cập trực tiếp tại `Code/Backend/storage/reports`), đính kèm URL (`attachment_link`) và tải tệp phiên bản (`download`).
 - Mỗi giảng viên chỉ nhập một điểm (0–10, tối đa hai chữ số thập phân) cho mỗi đợt báo cáo; có thể sửa điểm đã nhập, kể cả khi nhóm nộp phiên bản mới. Khi gửi/sửa điểm, tất cả thành viên đang hoạt động trong nhóm nhận thông báo. Sinh viên có thể phản hồi nhận xét (`reply_feedback`); giảng viên viết nhận xét nhận thông báo kèm tên nhóm thực hiện.
 - Điểm tổng kết tại `/reports?tab=grades` (`/grades` tự chuyển hướng sang route này) tính trung bình các điểm giảng viên của từng đợt, rồi trung bình các đợt đã chấm; không gộp với điểm bảo vệ.
 
@@ -428,7 +428,7 @@ Cơ sở dữ liệu `eduprojecthub` dùng charset `utf8mb4` và engine `InnoDB`
 - Bảo vệ mọi thao tác `POST`/`PATCH`/`DELETE` bằng `X-CSRF-Token`.
 - Kiểm tra vai trò và quyền truy cập dữ liệu ở backend từ DB cho từng request; không tin cậy dữ liệu vai trò lưu trên trình duyệt.
 - Truy vấn CSDL hoàn toàn bằng PDO prepared statements.
-- Kiểm tra MIME, phần mở rộng (`pdf`, `doc`, `docx`) và dung lượng tệp (tối đa 10 MB); tệp lưu ngoài web access tại `Code/Backend/storage/reports` và tải qua `reports.php?action=download`.
+- Kiểm tra MIME, phần mở rộng (`pdf`, `doc`, `docx`, `zip`) và dung lượng tệp (tối đa 100 MB); tệp lưu ngoài web access tại `Code/Backend/storage/reports` và tải qua `reports.php?action=download`.
 - API key Gemini lưu ở biến môi trường `GEMINI_API_KEY` hoặc file cấu hình cục bộ phía server (`Code/Backend/config/local.php`), không đưa vào frontend hay commit key thật lên Git.
 
 ---

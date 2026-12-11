@@ -6,8 +6,7 @@ function formatTime(value) {
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleString('vi-VN')
 }
 
-// Các phản hồi của sinh viên dưới một nhận xét; sinh viên trong nhóm được trả lời thêm.
-function FeedbackReplies({ feedback, canReply, onReplied }) {
+function FeedbackReplies({ feedback, canReply, isLecturer, onReplied }) {
   const [content, setContent] = useState('')
   const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState('')
@@ -41,7 +40,8 @@ function FeedbackReplies({ feedback, canReply, onReplied }) {
     <div className="feedback-replies">
       {replies.map((reply) => (
         <p className="feedback-reply" key={reply.id}>
-          <strong>{reply.studentName}</strong>
+          <strong>{reply.authorName}</strong>
+          {reply.authorRole === 'lecturer' && <span className="muted"> · Giảng viên</span>}
           <span className="muted"> · {formatTime(reply.createdAt)}</span>
           <br />
           {reply.content}
@@ -55,11 +55,11 @@ function FeedbackReplies({ feedback, canReply, onReplied }) {
             </p>
           )}
           <label className="field-control">
-            Phản hồi lại giảng viên
+            {isLecturer ? 'Trả lời sinh viên' : 'Phản hồi lại giảng viên'}
             <textarea
               maxLength={5000}
               onChange={(event) => setContent(event.target.value)}
-              placeholder="Giải trình hoặc hỏi thêm về nhận xét..."
+              placeholder={isLecturer ? 'Nhập câu trả lời...' : 'Giải trình hoặc hỏi thêm về nhận xét...'}
               rows="2"
               value={content}
             />
