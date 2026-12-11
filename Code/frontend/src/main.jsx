@@ -6,6 +6,7 @@ import App from './App.jsx'
 import './styles/tokens.css'
 import './styles/global.css'
 import './styles/interface-consistency.css'
+import './styles/app-shell.css'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

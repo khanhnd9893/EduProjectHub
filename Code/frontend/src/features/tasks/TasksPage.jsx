@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import PageHeading from '../../components/PageHeading.jsx'
 import teamApi from '../../api/teamApi.js'
 import taskApi from '../../api/taskApi.js'
@@ -25,6 +26,9 @@ function formatDate(value) {
 
 function TasksPage() {
   const { user, role } = useAuth()
+  const [searchParams] = useSearchParams()
+  const requestedGroupId = searchParams.get('groupId')
+  const requestedTaskId = searchParams.get('taskId')
   const [teams, setTeams] = useState([])
   const [teamId, setTeamId] = useState('')
   const [selectedTeam, setSelectedTeam] = useState(null)
@@ -46,7 +50,16 @@ function TasksPage() {
       .then((result) => {
         if (active) {
           setTeams(result)
-          setTeamId(result[0] ? String(result[0].id) : '')
+          const requestedTeam = result.find(
+            (team) => String(team.id) === requestedGroupId,
+          )
+          setTeamId(
+            requestedTeam
+              ? String(requestedTeam.id)
+              : result[0]
+                ? String(result[0].id)
+                : '',
+          )
           if (!result.length) {
             setIsLoading(false)
           }
@@ -62,7 +75,7 @@ function TasksPage() {
     return () => {
       active = false
     }
-  }, [role])
+  }, [requestedGroupId, role])
 
   useEffect(() => {
     if (!teamId) {
@@ -96,6 +109,23 @@ function TasksPage() {
       active = false
     }
   }, [teamId])
+
+  useEffect(() => {
+    if (!requestedTaskId) {
+      return
+    }
+
+    const targetTask = tasks.find(
+      (task) => String(task.id) === requestedTaskId,
+    )
+    if (!targetTask) {
+      return
+    }
+
+    const taskCard = document.getElementById(`task-${targetTask.id}`)
+    taskCard?.focus({ preventScroll: true })
+    taskCard?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }, [requestedTaskId, tasks])
 
   const canManageTasks =
     isStudentRole(role) && selectedTeam?.leaderUserId === user?.id
@@ -259,7 +289,12 @@ function TasksPage() {
               <p role="status">Đang tải nhiệm vụ...</p>
             ) : tasks.length ? (
               tasks.map((task) => (
-                <article className="workspace-panel task-card" key={task.id}>
+                <article
+                  className={`workspace-panel task-card${String(task.id) === requestedTaskId ? ' task-card--focused' : ''}`}
+                  id={`task-${task.id}`}
+                  key={task.id}
+                  tabIndex={String(task.id) === requestedTaskId ? -1 : undefined}
+                >
                   <div className="task-card-heading">
                     <div>
                       <p className="eyebrow">
