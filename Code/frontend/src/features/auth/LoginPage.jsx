@@ -23,7 +23,11 @@ function LoginPage() {
   }
 
   if (isCheckingSession) {
-    return <p role="status">Đang kiểm tra phiên đăng nhập...</p>
+    return (
+      <p className="auth-loading" role="status">
+        Đang kiểm tra phiên đăng nhập...
+      </p>
+    )
   }
 
   return (

@@ -1,12 +1,14 @@
 .lecturer-login {
   align-items: center;
-  background: #eaf3ff;
   box-sizing: border-box;
   display: flex;
+  isolation: isolate;
   justify-content: center;
   min-height: 100vh;
   min-height: 100svh;
   padding: clamp(16px, 5vmin, 64px);
+  position: relative;
+  --login-dot-color: rgba(35, 109, 187, 0.22);
 }
 
 .lecturer-login__panel {
