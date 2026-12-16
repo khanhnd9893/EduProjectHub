@@ -1,4 +1,4 @@
-﻿import apiClient from './client.js'
+import apiClient from './client.js'
 import { unwrap } from './response.js'
 import { mockResolve, nextId } from './mock/helpers.js'
 import { isMockMode } from '../config/runtime.js'
@@ -50,7 +50,7 @@ function mapSemesterPayload(values) {
   }
 }
 
-function validateSemester(values, existingId = null) {
+function validateSemester(values) {
   if (!values.roundCode?.trim() || !values.roundName?.trim()) {
     throw new Error('Mã đợt và tên đợt là bắt buộc.')
   }
@@ -63,6 +63,9 @@ function validateSemester(values, existingId = null) {
   if (!semesterStatuses.includes(values.status)) {
     throw new Error('Trạng thái học kỳ không hợp lệ.')
   }
+}
+
+function assertUniqueMockSemester(values, existingId = null) {
   const duplicate = mockSemesters.some(
     (semester) =>
       semester.id !== Number(existingId) &&
@@ -88,6 +91,7 @@ const semesterApi = {
   async createSemester(values) {
     validateSemester(values)
     if (useMock) {
+      assertUniqueMockSemester(values)
       const semester = { id: nextId(mockSemesters), ...values }
       mockSemesters.unshift(semester)
       return mockResolve(semester)
@@ -104,8 +108,9 @@ const semesterApi = {
   },
 
   async updateSemester(id, values) {
-    validateSemester(values, id)
+    validateSemester(values)
     if (useMock) {
+      assertUniqueMockSemester(values, id)
       const index = mockSemesters.findIndex((semester) => semester.id === Number(id))
       if (index === -1) {
         throw new Error('Không tìm thấy học kỳ cần cập nhật.')

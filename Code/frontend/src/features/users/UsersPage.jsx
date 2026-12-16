@@ -61,7 +61,7 @@ function UsersPage() {
       const matchesQuery =
         !normalizedQuery ||
         [user.username, user.fullName, user.email].some((value) =>
-          value.toLowerCase().includes(normalizedQuery),
+          (value ?? '').toLowerCase().includes(normalizedQuery),
         )
       return (
         matchesQuery &&
@@ -82,7 +82,13 @@ function UsersPage() {
 
   function openEditForm(user) {
     setEditingUser(user)
-    setForm({ ...user })
+    setForm({
+      ...emptyForm,
+      ...user,
+      phone: user.phone ?? '',
+      department: user.department ?? '',
+      studentCode: user.studentCode ?? '',
+    })
     setIsFormOpen(true)
     setError('')
     setSuccess('')

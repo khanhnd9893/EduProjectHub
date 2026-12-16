@@ -106,7 +106,14 @@ function SemestersPage() {
 
   function openEditForm(semester) {
     setEditingSemester(semester)
-    setForm({ ...semester, status: getEffectiveSemesterStatus(semester) })
+    setForm({
+      ...semester,
+      semester: semester.semester || 'Học kỳ 1',
+      academicYear: semester.academicYear ?? '',
+      startDate: semester.startDate ?? '',
+      endDate: semester.endDate ?? '',
+      status: getEffectiveSemesterStatus(semester),
+    })
     setError('')
     setSuccess('')
     setIsFormOpen(true)
