@@ -84,20 +84,6 @@ CREATE TABLE IF NOT EXISTS notifications (
     CONSTRAINT fk_notifications_actor FOREIGN KEY (actor_user_id) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- Dữ liệu mẫu đề tài
-INSERT INTO project_topics (project_round_id, topic_code, title, description, supervisor_user_id, max_groups, status, created_by)
-VALUES
-(1, 'DT_001', 'Xây dựng hệ thống quản lý đồ án sinh viên EduProjectHub', 'Phát triển nền tảng web hỗ trợ quản lý đề tài, tiến độ và đánh giá đồ án theo kỳ.', 3, 2, 'open', 3),
-(1, 'DT_002', 'Nghiên cứu và ứng dụng Trí tuệ nhân tạo trong hỗ trợ học tập', 'Tích hợp mô hình ngôn ngữ lớn để trả lời câu hỏi và hướng dẫn sinh viên làm đồ án.', 3, 1, 'open', 2),
-(1, 'DT_003', 'Hệ thống điểm danh sinh viên bằng nhận diện khuôn mặt', 'Ứng dụng Computer Vision và OpenCV để điểm danh tự động trong lớp học.', 3, 1, 'draft', 3)
-ON DUPLICATE KEY UPDATE title = VALUES(title);
-
--- Dữ liệu mẫu đăng ký đề tài (nhóm 1 đăng ký đề tài 1)
-INSERT INTO topic_registrations (topic_id, group_id, registered_by, status, note, reviewed_by, reviewed_at)
-VALUES
-(1, 1, 4, 'approved', 'Nhóm mong muốn được thầy hướng dẫn đề tài này.', 3, NOW())
-ON DUPLICATE KEY UPDATE note = VALUES(note);
-
 DELIMITER $$
 
 DROP TRIGGER IF EXISTS trg_tasks_notify_insert$$

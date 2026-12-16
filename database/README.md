@@ -4,23 +4,23 @@ The application uses one MySQL database, `eduprojecthub`, and one shared account
 
 ## Import everything at once (new installation)
 
-For a new/empty installation, use [`filetong/eduprojecthub-xampp.sql`](./filetong/eduprojecthub-xampp.sql). It combines the active core schemas, feature schemas, triggers, views, and demo data into one phpMyAdmin import.
+For a new/empty installation, use [`filetong/eduprojecthub-xampp.sql`](./filetong/eduprojecthub-xampp.sql). It combines the active core schemas, feature schemas, triggers, views, and the default `admin` account into one phpMyAdmin import.
 
 1. In XAMPP Control Panel, start **MySQL**.
 2. Open `http://localhost/phpmyadmin`.
 3. Use **Import** from the phpMyAdmin home page (do not select an existing database first).
 4. Choose `database\filetong\eduprojecthub-xampp.sql`, keep the format as **SQL**, and click **Import**.
-5. After a successful import, the database `eduprojecthub` contains the demo data. Demo accounts `sv`, `truongnhom`, `gv`, `daotao`, and `admin` use password `123456`.
+5. After a successful import, the database `eduprojecthub` contains only the default `admin` account (password `123456`), with no sample/demo data.
 
-**Do not import this all-in-one file into a database that contains data.** The demo seed uses fixed IDs and is intended for a fresh demo database. Back up existing data and follow the existing-database instructions below instead.
+**Do not import this all-in-one file into a database that contains data.** Back up existing data and follow the existing-database instructions below instead.
 
-The separate FR01 SQL draft is not imported as-is: it creates a different database, drops `users`, and defines role/status/session fields that conflict with this application's API. The combined package keeps the current demo accounts and adds compatible optional profile fields to `users`. `users.role` supports `admin`, `student`, `team_leader`, `lecturer`, and `training_manager`; account state uses `users.account_status`, and login sessions use PHP's session cookie. No unused `roles` or `user_sessions` tables are created.
+The separate FR01 SQL draft is not imported as-is: it creates a different database, drops `users`, and defines role/status/session fields that conflict with this application's API. The combined package keeps the default `admin` account and adds compatible optional profile fields to `users`. `users.role` supports `admin`, `student`, `team_leader`, `lecturer`, and `training_manager`; account state uses `users.account_status`, and login sessions use PHP's session cookie. No unused `roles` or `user_sessions` tables are created.
 
 ## Fresh installation
 
 Import in phpMyAdmin in this order:
 
-1. `Tai_khoan.sql` — database and `users`.
+1. `Tai_khoan.sql` — database, `users`, and default `admin` account.
 2. `quan_ly_do_an.sql`
 3. `quan_ly_nhom.sql`
 4. `quan_ly_thanh_vien.sql`
@@ -30,15 +30,12 @@ Import in phpMyAdmin in this order:
 8. `quan_ly_nhiem_vu.sql`
 9. `kiem_tra_tien_do.sql`
 10. `tao_view.sql`
-11. `file examp.sql` — optional demo users, groups, assignments, and a task. Import once, after the core schema.
-12. `bao_cao_do_an.sql`
-13. `bao_ve_diem_so.sql`
-14. `chatbot-faqs.sql`
-15. Optional demo data: `expam_bao_ve_diem_so.sql` and `exam_chatbot-faqs.sql`. Report periods are created by the training manager in the application.
-16. `quan_ly_de_tai.sql` — topic, registration, suggestion, and notification tables; demo topic data, task notification triggers, and report-feedback notifications for group members.
-17. `danh_sach_de_tai.sql` — optional additional demo topic data.
+11. `bao_cao_do_an.sql`
+12. `bao_ve_diem_so.sql`
+13. `chatbot-faqs.sql`
+14. `quan_ly_de_tai.sql` — topic, registration, suggestion, and notification tables; task notification triggers, and report-feedback notifications for group members.
 
-The demo accounts are `sv`, `truongnhom`, `gv`, `daotao`, and `admin`; each has password `123456`. The `truongnhom` account leads the demo group `N03`, and the demo lecturer is assigned two groups, as required by the API access policy. Change these passwords before exposing the site outside a local development machine.
+Only the default `admin` account (password `123456`) is created. Use it to sign in at `/admin-login` and create additional accounts as needed. Change the default password before exposing the site outside a local development machine.
 
 The feature schemas use `student_groups`, `project_rounds`, and `users` from the core schema. Reports and defense schedules belong to a group; user/lecturer/student IDs always reference `users.id`. Semester/round data uses `project_rounds`. All scores use a 0–10 scale. FAQ visibility supports all five roles. The chat FAQ and history tables are created by `chatbot-faqs.sql`.
 
@@ -50,13 +47,13 @@ The SQL files use `CREATE TABLE IF NOT EXISTS` and do not drop application data.
 
 `Tai_khoan.sql` does not alter a `users` table that already exists. For an older `eduprojecthub` database created before username login was added, back it up and run `upgrade-users-username.sql` once. It assigns temporary usernames `user<ID>`; update them to the intended login names afterward.
 
-For an existing database, do not re-import `file examp.sql`. Back up first, run the username migration if required, then import any missing core table scripts and the three feature schemas. The `CREATE TABLE IF NOT EXISTS` scripts preserve existing rows; re-importing the trigger/view files only replaces those database objects.
+For an existing database, back it up first, run the username migration if required, then import any missing core table scripts and the three feature schemas. The `CREATE TABLE IF NOT EXISTS` scripts preserve existing rows; re-importing the trigger/view files only replaces those database objects.
 
 For an existing database that already has `group_invitations`, back it up and run [`upgrade-group-invitation-code.sql`](./upgrade-group-invitation-code.sql) once to add and populate unique invitation codes. New databases already get this column from `quan_ly_loi_moi.sql`.
 
 For an existing database, back it up and run [`upgrade-user-roles.sql`](./upgrade-user-roles.sql) once after `Tai_khoan.sql` and `chatbot-faqs.sql` are installed. Then rerun `kiem_tra_tien_do.sql` so the group-membership triggers accept both student account roles. The migrations expand the account-role and FAQ-visibility enums without changing existing role values.
 
-For existing databases, first ensure the reports, defense schedules, tasks, and chatbot tables are installed, then back up and run [`quan_ly_de_tai.sql`](./quan_ly_de_tai.sql) to create the topic, registration, suggestion, and notification tables. It also installs task notification triggers. [`danh_sach_de_tai.sql`](./danh_sach_de_tai.sql) contains optional demo topic data. The all-in-one package includes all current schema and trigger changes.
+For existing databases, first ensure the reports, defense schedules, tasks, and chatbot tables are installed, then back up and run [`quan_ly_de_tai.sql`](./quan_ly_de_tai.sql) to create the topic, registration, suggestion, and notification tables. It also installs task notification triggers. The all-in-one package includes all current schema and trigger changes.
 
 For an existing database, run [`upgrade-m6-wireframe-support.sql`](./upgrade-m6-wireframe-support.sql) after the report and chatbot schemas are installed. It adds report attachment links and student replies, plus chatbot answer-feedback storage. The migration is additive and safe to re-run.
 
@@ -67,7 +64,7 @@ For an existing database, run [`upgrade-report-score-notifications.sql`](./upgra
 For an existing database, run [`upgrade-topic-soft-delete.sql`](./upgrade-topic-soft-delete.sql) once to allow deleted topics to be archived for admin-only visibility. Run [`upgrade-topic-auto-approve.sql`](./upgrade-topic-auto-approve.sql) once to automatically confirm topic registrations that were pending before self-registration was enabled. Run [`upgrade-topic-suggestions.sql`](./upgrade-topic-suggestions.sql) to add the separate review queue for team-leader topic suggestions; installations that have already run the updated `quan_ly_de_tai.sql` do not need this migration.
 
 
-Do not import `xac_thuc.sql`: it is retired because its previous version created a second database, dropped `users`, and used a conflicting role/status schema. Do not import `file examp.sql` more than once.
+Do not import `xac_thuc.sql`: it is retired because its previous version created a second database, dropped `users`, and used a conflicting role/status schema.
 
 ## PHP connection
 

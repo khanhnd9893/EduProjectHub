@@ -33,4 +33,10 @@ CREATE TABLE IF NOT EXISTS users (
     KEY idx_users_role_status (role, account_status)
 ) ENGINE=InnoDB;
 
+-- Tai khoan quan tri vien mac dinh (mat khau: 123456)
+INSERT IGNORE INTO users
+(username, student_code, full_name, email, password_hash, role, account_status)
+VALUES
+('admin', NULL, 'Quản trị viên', 'admin@example.com', '$2y$12$1WpK276evKl3axMgnB97ke0BQAUCECdTwIp7lPeCtSPt1S/uioKGy', 'admin', 'active');
+
 -- Với database đã tạo trước đây, sao lưu trước rồi thêm username cho từng tài khoản.
