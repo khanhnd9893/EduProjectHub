@@ -28,7 +28,7 @@ function profileAvatarUrl($value): string
 }
 
 try {
-    require_once __DIR__ . '/../../database/database.php';
+    require_once __DIR__ . '/database.php';
     $pdo = $conn;
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
     $action = $_GET['action'] ?? '';

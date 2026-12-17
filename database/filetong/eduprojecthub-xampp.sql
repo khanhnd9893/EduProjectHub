@@ -6,11 +6,11 @@
 SET NAMES utf8mb4;
 
 -- ===== Tai_khoan.sql =====
-CREATE DATABASE IF NOT EXISTS eduprojecthub
+CREATE DATABASE IF NOT EXISTS eduproje_eduprojecthub
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-USE eduprojecthub;
+USE eduproje_eduprojecthub;
 
 -- =========================================================
 -- USERS: tai khoan sinh vien, giang vien, quan tri vien
@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS users (
 -- Với database đã tạo trước đây, sao lưu trước rồi thêm username cho từng tài khoản.
 
 -- ===== quan_ly_do_an.sql =====
-USE eduprojecthub;
+USE eduproje_eduprojecthub;
 
 -- =========================================================
 -- PROJECT_ROUNDS: dot do an / hoc ky.
@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS project_rounds (
 ) ENGINE=InnoDB;
 
 -- ===== quan_ly_nhom.sql =====
-USE eduprojecthub;
+USE eduproje_eduprojecthub;
 
 -- =========================================================
 -- STUDENT_GROUPS: thong tin nhom do an
@@ -107,7 +107,7 @@ CREATE TABLE IF NOT EXISTS student_groups (
 ) ENGINE=InnoDB;
 
 -- ===== quan_ly_thanh_vien.sql =====
-USE eduprojecthub;
+USE eduproje_eduprojecthub;
 
 -- =========================================================
 -- GROUP_MEMBERS: lich su tham gia nhom.
@@ -140,7 +140,7 @@ CREATE TABLE IF NOT EXISTS group_members (
 ) ENGINE=InnoDB;
 
 -- ===== quan_ly_loi_moi.sql =====
-USE eduprojecthub;
+USE eduproje_eduprojecthub;
 
 -- =========================================================
 -- GROUP_INVITATIONS: loi moi vao nhom do truong nhom gui.
@@ -174,7 +174,7 @@ CREATE TABLE IF NOT EXISTS group_invitations (
 ) ENGINE=InnoDB;
 
 -- ===== quan_ly_yeu_cau.sql =====
-USE eduprojecthub;
+USE eduproje_eduprojecthub;
 
 -- =========================================================
 -- GROUP_REQUESTS: sinh vien chu dong gui yeu cau vao nhom.
@@ -206,7 +206,7 @@ CREATE TABLE IF NOT EXISTS group_requests (
 ) ENGINE=InnoDB;
 
 -- ===== phan_cong_giang_vien.sql =====
-USE eduprojecthub;
+USE eduproje_eduprojecthub;
 
 -- Nhom duoc phan cong cho giang vien. API admin thay the danh sach
 -- phan cong trong transaction va gioi han toi da 3 nhom/giang vien.
@@ -232,7 +232,7 @@ CREATE TABLE IF NOT EXISTS group_lecturers (
 ) ENGINE=InnoDB;
 
 -- ===== quan_ly_nhiem_vu.sql =====
-USE eduprojecthub;
+USE eduproje_eduprojecthub;
 
 -- NHIEM_VU: cong viec duoc giao trong mot nhom do an.
 CREATE TABLE IF NOT EXISTS tasks (
@@ -266,7 +266,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 ) ENGINE=InnoDB;
 
 -- ===== kiem_tra_tien_do.sql =====
-USE eduprojecthub;
+USE eduproje_eduprojecthub;
 
 -- =========================================================
 -- TRIGGERS KIEM TRA NGHIEP VU
@@ -522,7 +522,7 @@ DELIMITER ;
 -- Backend phai dam bao buoc 2 thanh cong; khong de nhom khong co truong nhom.
 
 -- ===== tao_view.sql =====
-USE eduprojecthub;
+USE eduproje_eduprojecthub;
 
 -- =========================================================
 -- VIEWS: truy van du lieu thuong dung cho giao dien.
@@ -571,7 +571,7 @@ JOIN users u ON u.id = gm.user_id;
 
 -- ===== admin account =====
 -- Chi giu lai tai khoan admin mac dinh (mat khau: 123456).
-USE eduprojecthub;
+USE eduproje_eduprojecthub;
 SET NAMES utf8mb4;
 
 INSERT IGNORE INTO users
@@ -582,7 +582,7 @@ VALUES
 -- ===== schema-reports.sql =====
 -- Bao cao cua nhom do an trong schema eduprojecthub.
 -- Can import Tai_khoan.sql, quan_ly_do_an.sql, quan_ly_nhom.sql va quan_ly_thanh_vien.sql truoc.
-USE eduprojecthub;
+USE eduproje_eduprojecthub;
 
 SET NAMES utf8mb4;
 
@@ -649,7 +649,7 @@ CREATE TABLE IF NOT EXISTS report_feedback_replies (
 -- ===== schema-defense-grades.sql =====
 -- Lich bao ve va diem so, dung chung users/project_rounds/student_groups.
 -- Can import cac schema nen trong database/README.md truoc.
-USE eduprojecthub;
+USE eduproje_eduprojecthub;
 
 SET NAMES utf8mb4;
 
@@ -719,7 +719,7 @@ CREATE TABLE IF NOT EXISTS final_grades (
 
 -- ===== schema-chatbot-faqs.sql =====
 -- FAQ va lich su chatbot trong database eduprojecthub.
-USE eduprojecthub;
+USE eduproje_eduprojecthub;
 
 SET NAMES utf8mb4;
 

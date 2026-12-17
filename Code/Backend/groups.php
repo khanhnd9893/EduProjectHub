@@ -134,6 +134,17 @@ function requireGroupManager(array $group, array $actor): void
     );
 }
 
+/** Tự động chuyển nhóm từ mới tạo (forming) sang đã tạo nhóm (active) sau 2 ngày kể từ lúc tạo. */
+function autoActivateExpiredFormingGroups(PDO $pdo): void
+{
+    $pdo->exec(
+        "UPDATE student_groups
+         SET status = 'active'
+         WHERE status = 'forming'
+           AND created_at <= DATE_SUB(NOW(), INTERVAL 2 DAY)"
+    );
+}
+
 /** Chỉ cho phép đăng ký thành viên trong 2 ngày kể từ lúc tạo nhóm. */
 function requireGroupRegistrationOpen(PDO $pdo, array $group): void
 {
@@ -207,7 +218,7 @@ function validateGroupText(array $body, string $field, int $maxLength, bool $req
 }
 
 try {
-    require_once __DIR__ . '/../../database/database.php';
+    require_once __DIR__ . '/database.php';
     $pdo = $conn;
 
     $userId = filter_var(
@@ -230,6 +241,8 @@ try {
         }
         respond(200, ['csrf_token' => $_SESSION['csrf_token']]);
     }
+
+    autoActivateExpiredFormingGroups($pdo);
 
     if ($method === 'GET' && $action === 'lecturer_assignments') {
         requireValue(apiIsTrainingManager($actor), 403, 'Chỉ người đào tạo mới được xem phân công giảng viên.');
@@ -535,11 +548,27 @@ try {
              WHERE group_id = ? AND invited_user_id = ? AND status = 'pending'", [$groupId, $invitedUserId]);
         requireValue($statement->fetchColumn() === false, 409, 'Lời mời đang chờ phản hồi.');
 
+        $pdo->beginTransaction();
         $inviteCode = strtoupper(bin2hex(random_bytes(8)));
         $statement = queryStatement($pdo, 'INSERT INTO group_invitations
              (group_id, invited_user_id, invited_by, invite_code, message)
              VALUES (?, ?, ?, ?, ?)', [$groupId, $invitedUserId, $actor['id'], $inviteCode, $message]);
-        respond(201, ['data' => ['id' => (int) $pdo->lastInsertId(), 'invite_code' => $inviteCode]]);
+        $invitationId = (int) $pdo->lastInsertId();
+
+        $notificationBody = 'Nhóm ' . $group['group_code'] . ' - ' . $group['group_name']
+            . ' (Trưởng nhóm: ' . $group['leader_name'] . ') mời bạn tham gia nhóm.';
+        if ($message !== null && $message !== '') {
+            $notificationBody .= ' Lời nhắn: ' . $message;
+        }
+        queryStatement(
+            $pdo,
+            "INSERT INTO notifications
+                (user_id, type, title, body, entity_type, entity_id, actor_user_id)
+             VALUES (?, 'team_invitation', 'Bạn nhận được lời mời vào nhóm', ?, 'team_invitation', ?, ?)",
+            [$invitedUserId, $notificationBody, $invitationId, (int) $actor['id']]
+        );
+        $pdo->commit();
+        respond(201, ['data' => ['id' => $invitationId, 'invite_code' => $inviteCode]]);
     }
 
     if ($method === 'PATCH' && $action === 'respond_invitation') {

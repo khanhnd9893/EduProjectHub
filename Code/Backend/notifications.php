@@ -13,7 +13,7 @@ session_start();
 require_once __DIR__ . '/api_common.php';
 
 try {
-    require_once __DIR__ . '/../../database/database.php';
+    require_once __DIR__ . '/database.php';
     $pdo = $conn;
     $actor = apiRequireActor($pdo);
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
@@ -29,7 +29,8 @@ try {
                     task.group_id AS task_group_id,
                     task_group.leader_user_id AS task_group_leader_id,
                     report.deadline AS report_deadline, report.status AS report_status,
-                    feedback_group.group_name AS feedback_group_name
+                    feedback_group.group_name AS feedback_group_name,
+                    invitation.status AS invitation_status
              FROM notifications n
              LEFT JOIN tasks task
                ON n.entity_type = \'task\' AND task.id = n.entity_id
@@ -46,6 +47,9 @@ try {
                ON feedback_report.id = feedback_version.report_id
              LEFT JOIN student_groups feedback_group
                ON feedback_group.id = feedback_report.group_id
+             LEFT JOIN group_invitations invitation
+               ON n.entity_type IN (\'team_invitation\', \'group_invitation\')
+              AND invitation.id = n.entity_id
              WHERE n.user_id = ?
                AND (
                    n.entity_type IS NULL
@@ -67,6 +71,11 @@ try {
                    n.entity_type IS NULL
                    OR n.entity_type <> \'report\'
                    OR report.id IS NOT NULL
+               )
+               AND (
+                   n.entity_type IS NULL
+                   OR n.entity_type NOT IN (\'team_invitation\', \'group_invitation\')
+                   OR invitation.id IS NOT NULL
                )
              ORDER BY n.created_at DESC, n.id DESC LIMIT ?'
         );

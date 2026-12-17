@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import PageHeading from '../../components/PageHeading.jsx'
 import notificationApi from '../../api/notificationApi.js'
+
+const invitationStatusLabels = {
+  pending: 'Đang chờ phản hồi',
+  accepted: 'Đã chấp nhận',
+  rejected: 'Đã từ chối',
+  cancelled: 'Đã hủy',
+  expired: 'Đã hết hạn',
+}
 
 const minuteInMs = 60 * 1000
 const hourInMs = 60 * minuteInMs
@@ -157,6 +166,7 @@ function NotificationsPage() {
             {notifications.map((notification) => {
               const isGroupAssignment = [
                 'lecturer_assignment',
+                'team_invitation',
                 'report_feedback',
                 'report_feedback_reply',
                 'task_assigned',
@@ -185,11 +195,21 @@ function NotificationsPage() {
                     <span className="notification-highlight-badge">
                       {notification.type === 'report_feedback_reply'
                         ? 'Phản hồi từ nhóm'
-                        : 'Thông báo cho nhóm'}
+                        : notification.type === 'team_invitation'
+                          ? 'Lời mời vào nhóm'
+                          : 'Thông báo cho nhóm'}
                     </span>
                   )}
                   <strong>{notification.title}</strong>
                   {notificationBody && <p className="muted">{notificationBody}</p>}
+                  {notification.type === 'team_invitation' &&
+                    notification.invitationStatus && (
+                      <p className="muted">
+                        <strong>Trạng thái lời mời: </strong>
+                        {invitationStatusLabels[notification.invitationStatus] ||
+                          notification.invitationStatus}
+                      </p>
+                    )}
                   {notification.type === 'report_feedback_reply' &&
                     notification.feedbackGroupName && (
                       <p className="muted">
@@ -226,11 +246,20 @@ function NotificationsPage() {
                   )}
                   <time className="muted" dateTime={notification.createdAt}>{formatTime(notification.createdAt)}</time>
                 </div>
-                {!notification.isRead && (
-                  <button className="button-secondary" onClick={() => handleMarkRead(notification.id)} type="button">
-                    Đã đọc
-                  </button>
-                )}
+                <div className="invitation-actions">
+                  {notification.type === 'team_invitation' &&
+                    (!notification.invitationStatus ||
+                      notification.invitationStatus === 'pending') && (
+                      <Link className="button-secondary" to="/teams">
+                        Xem lời mời
+                      </Link>
+                    )}
+                  {!notification.isRead && (
+                    <button className="button-secondary" onClick={() => handleMarkRead(notification.id)} type="button">
+                      Đã đọc
+                    </button>
+                  )}
+                </div>
               </li>
               )
             })}

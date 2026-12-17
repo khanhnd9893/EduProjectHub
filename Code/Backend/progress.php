@@ -50,7 +50,7 @@ function progressId($value): int
 }
 
 try {
-    require_once __DIR__ . '/../../database/database.php';
+    require_once __DIR__ . '/database.php';
     $pdo = $conn;
 
     $sessionUserId = filter_var(

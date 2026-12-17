@@ -167,6 +167,34 @@ export function addMockReportReplyNotifications(groupId, versionId, actorId, con
   }
 }
 
+export function addMockTeamInvitationNotification({
+  invitedUserId,
+  invitationId,
+  groupCode,
+  groupName,
+  leaderName,
+  actorId,
+  message,
+}) {
+  const groupLabel = groupCode ? `${groupCode} - ${groupName}` : groupName
+  const leaderNote = leaderName ? ` (Trưởng nhóm: ${leaderName})` : ''
+  const messageNote = message ? ` Lời nhắn: ${message}` : ''
+  const entry = {
+    id: Math.max(0, ...mockNotifications.map((item) => item.id)) + 1,
+    user_id: Number(invitedUserId),
+    type: 'team_invitation',
+    title: 'Bạn nhận được lời mời vào nhóm',
+    body: `Nhóm ${groupLabel}${leaderNote} mời bạn tham gia nhóm.${messageNote}`,
+    entity_type: 'team_invitation',
+    entity_id: Number(invitationId),
+    actor_user_id: Number(actorId),
+    is_read: 0,
+    created_at: new Date().toISOString(),
+  }
+  mockNotifications.push(entry)
+  return entry
+}
+
 function mapNotification(notification) {
   return {
     id: Number(notification.id),
@@ -180,6 +208,7 @@ function mapNotification(notification) {
     reportDeadline: notification.report_deadline ?? null,
     reportStatus: notification.report_status ?? null,
     feedbackGroupName: notification.feedback_group_name ?? null,
+    invitationStatus: notification.invitation_status ?? null,
     isRead: Boolean(Number(notification.is_read)),
     createdAt: notification.created_at,
   }

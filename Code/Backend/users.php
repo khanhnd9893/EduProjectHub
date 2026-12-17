@@ -76,7 +76,7 @@ function userPublicFields(): string
 }
 
 try {
-    require_once __DIR__ . '/../../database/database.php';
+    require_once __DIR__ . '/database.php';
     $pdo = $conn;
     $actor = apiRequireActor($pdo);
     apiRequireRole($actor, ['admin'], 'Chỉ quản trị viên mới được quản lý tài khoản.');

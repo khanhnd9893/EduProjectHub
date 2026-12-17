@@ -297,7 +297,7 @@ function defenseSuggestedTotal(?float $reportScore, ?float $defenseScore): ?floa
 }
 
 try {
-    require_once __DIR__ . '/../../database/database.php';
+    require_once __DIR__ . '/database.php';
     $pdo = $conn;
     $actor = apiRequireActor($pdo);
     $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');

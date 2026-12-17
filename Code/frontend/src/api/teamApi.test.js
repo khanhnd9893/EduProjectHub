@@ -8,7 +8,10 @@ const vite = await createServer({
 })
 after(() => vite.close())
 
-const { default: teamApi } = await vite.ssrLoadModule('/src/api/teamApi.js')
+const { default: teamApi, resolveMockTeamStatus } =
+  await vite.ssrLoadModule('/src/api/teamApi.js')
+const { default: notificationApi, addMockTeamInvitationNotification } =
+  await vite.ssrLoadModule('/src/api/notificationApi.js')
 const { default: apiClient } = await vite.ssrLoadModule('/src/api/client.js')
 const { canViewAllGroups } = await vite.ssrLoadModule('/src/utils/roles.js')
 
@@ -204,4 +207,74 @@ test('assignLecturersRandomly returns the randomized lecturer assignments', asyn
   } finally {
     apiClient.post = originalPost
   }
+})
+
+test('notifications map invitation_status from notification API', async () => {
+  const originalGet = apiClient.get
+  apiClient.get = async (path, options) => {
+    assert.equal(path, '/notifications.php')
+    assert.deepEqual(options.params, { action: 'notifications', limit: 50 })
+    return {
+      data: {
+        data: [
+          {
+            id: '55',
+            type: 'team_invitation',
+            title: 'Bạn nhận được lời mời vào nhóm',
+            body: 'Nhóm N01 - Nhóm EduProjectHub mời bạn tham gia nhóm.',
+            entity_type: 'team_invitation',
+            entity_id: '7',
+            invitation_status: 'pending',
+            is_read: '0',
+            created_at: '2026-12-17 12:00:00',
+          },
+        ],
+      },
+    }
+  }
+  try {
+    const items = await notificationApi.list()
+    assert.equal(items.length, 1)
+    assert.equal(items[0].type, 'team_invitation')
+    assert.equal(items[0].invitationStatus, 'pending')
+    assert.equal(items[0].isRead, false)
+  } finally {
+    apiClient.get = originalGet
+  }
+})
+
+test('addMockTeamInvitationNotification creates an unread team_invitation entry', () => {
+  const entry = addMockTeamInvitationNotification({
+    invitedUserId: 8,
+    invitationId: 99,
+    groupCode: 'N02',
+    groupName: 'Nhóm Thư viện số',
+    leaderName: 'Võ Thanh Hà',
+    actorId: 6,
+    message: 'Tham gia cùng nhóm nhé',
+  })
+  assert.equal(entry.user_id, 8)
+  assert.equal(entry.type, 'team_invitation')
+  assert.equal(entry.entity_type, 'team_invitation')
+  assert.equal(entry.entity_id, 99)
+  assert.equal(entry.is_read, 0)
+  assert.match(entry.body, /N02 - Nhóm Thư viện số/)
+  assert.match(entry.body, /Tham gia cùng nhóm nhé/)
+})
+
+test('resolveMockTeamStatus transitions forming group to active after 2 days', () => {
+  const createdAt = Date.parse('2026-12-10T10:00:00Z')
+  const beforeTwoDays = {
+    status: 'forming',
+    createdAt: new Date(createdAt).toISOString(),
+  }
+  assert.equal(
+    resolveMockTeamStatus(beforeTwoDays, createdAt + 47 * 60 * 60 * 1000),
+    'forming',
+  )
+  assert.equal(
+    resolveMockTeamStatus(beforeTwoDays, createdAt + 48 * 60 * 60 * 1000),
+    'active',
+  )
+  assert.equal(beforeTwoDays.status, 'active')
 })

@@ -166,4 +166,52 @@ BEGIN
       AND rf.lecturer_user_id <> NEW.student_user_id;
 END$$
 
+DROP TRIGGER IF EXISTS trg_topic_registrations_notify_update$$
+CREATE TRIGGER trg_topic_registrations_notify_update
+AFTER UPDATE ON topic_registrations
+FOR EACH ROW
+BEGIN
+    IF NEW.status <> OLD.status THEN
+        INSERT INTO notifications (user_id, type, title, body, entity_type, entity_id, actor_user_id)
+        SELECT gm.user_id, 'topic_registration', 'Đăng ký đề tài được cập nhật',
+               CONCAT(t.title, ': ', NEW.status), 'topic_registration', NEW.id, NEW.reviewed_by
+        FROM project_topics t
+        JOIN group_members gm ON gm.group_id = NEW.group_id AND gm.status = 'active'
+        WHERE t.id = NEW.topic_id
+          AND gm.user_id <> COALESCE(NEW.reviewed_by, 0);
+    END IF;
+END$$
+
+DROP TRIGGER IF EXISTS trg_defense_schedules_notify_insert$$
+CREATE TRIGGER trg_defense_schedules_notify_insert
+AFTER INSERT ON defense_schedules
+FOR EACH ROW
+BEGIN
+    INSERT INTO notifications (user_id, type, title, body, entity_type, entity_id)
+    SELECT gm.user_id, 'defense_scheduled', 'Lịch bảo vệ đồ án',
+           CONCAT(DATE_FORMAT(NEW.defense_at, '%d/%m/%Y %H:%i'),
+                  IF(NEW.location IS NULL, '', CONCAT(' - ', NEW.location))),
+           'defense_schedule', NEW.id
+    FROM group_members gm
+    WHERE gm.group_id = NEW.group_id AND gm.status = 'active';
+END$$
+
+DROP TRIGGER IF EXISTS trg_defense_schedules_notify_update$$
+CREATE TRIGGER trg_defense_schedules_notify_update
+AFTER UPDATE ON defense_schedules
+FOR EACH ROW
+BEGIN
+    IF NEW.defense_at <> OLD.defense_at
+       OR NOT (NEW.location <=> OLD.location)
+       OR NEW.status <> OLD.status THEN
+        INSERT INTO notifications (user_id, type, title, body, entity_type, entity_id)
+        SELECT gm.user_id, 'defense_schedule_updated', 'Lịch bảo vệ được cập nhật',
+               CONCAT(DATE_FORMAT(NEW.defense_at, '%d/%m/%Y %H:%i'),
+                      IF(NEW.location IS NULL, '', CONCAT(' - ', NEW.location))),
+               'defense_schedule', NEW.id
+        FROM group_members gm
+        WHERE gm.group_id = NEW.group_id AND gm.status = 'active';
+    END IF;
+END$$
+
 DELIMITER ;

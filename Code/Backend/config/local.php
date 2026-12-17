@@ -4,7 +4,7 @@
 //   git update-index --skip-worktree Code/Backend/config/local.php
 // Hoặc đặt biến môi trường GEMINI_API_KEY cho Apache (ưu tiên cao hơn file này).
 return [
-    'gemini_api_key' => '',
+    'gemini_api_key' => getenv('GEMINI_API_KEY'),
     'gemini_model' => 'gemini-3.5-flash-lite',
 ];
     

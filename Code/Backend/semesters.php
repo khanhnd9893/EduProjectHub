@@ -92,7 +92,7 @@ function semesterValues(array $body): array
 }
 
 try {
-    require_once __DIR__ . '/../../database/database.php';
+    require_once __DIR__ . '/database.php';
     $pdo = $conn;
     $actor = apiRequireActor($pdo);
     autoCloseExpiredSemesters($pdo);

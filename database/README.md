@@ -33,7 +33,7 @@ Import in phpMyAdmin in this order:
 11. `bao_cao_do_an.sql`
 12. `bao_ve_diem_so.sql`
 13. `chatbot-faqs.sql`
-14. `quan_ly_de_tai.sql` — topic, registration, suggestion, and notification tables; task notification triggers, and report-feedback notifications for group members.
+14. `quan_ly_de_tai.sql` — topic, registration, suggestion, and notification tables; task, report-feedback, topic-registration, and defense-schedule notification triggers.
 
 Only the default `admin` account (password `123456`) is created. Use it to sign in at `/admin-login` and create additional accounts as needed. Change the default password before exposing the site outside a local development machine.
 

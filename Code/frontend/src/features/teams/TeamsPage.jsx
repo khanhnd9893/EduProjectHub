@@ -12,7 +12,7 @@ import MyInvitationsPanel from './MyInvitationsPanel.jsx'
 
 const groupStatuses = {
   forming: 'Mới tạo (Đang thành lập)',
-  active: 'Đang hoạt động',
+  active: 'Đã tạo nhóm',
   completed: 'Đã hoàn thành',
   dissolved: 'Đã xóa (Đã giải tán)',
 }
@@ -20,7 +20,7 @@ const groupStatuses = {
 const statusFilters = [
   { key: 'all', label: 'Tất cả' },
   { key: 'forming', label: 'Nhóm mới tạo' },
-  { key: 'active', label: 'Đang hoạt động' },
+  { key: 'active', label: 'Đã tạo nhóm' },
   { key: 'dissolved', label: 'Nhóm đã xóa' },
   { key: 'completed', label: 'Đã hoàn thành' },
 ]
@@ -250,15 +250,24 @@ function TeamsPage() {
   const groupRegistrationDeadlineTimestamp =
     groupRegistrationDeadline?.getTime() ?? null
   useEffect(() => {
-    const timeoutId = window.setTimeout(
-      () => setCurrentTime(Date.now()),
-      Math.max(
-        0,
-        (groupRegistrationDeadlineTimestamp ?? 0) - Date.now(),
-      ),
-    )
+    if (groupRegistrationDeadlineTimestamp === null) {
+      return undefined
+    }
+    const remainingMs = groupRegistrationDeadlineTimestamp - Date.now()
+    const timeoutId = window.setTimeout(() => {
+      setCurrentTime(Date.now())
+      if (remainingMs > 0) {
+        refreshTeams().catch(() => undefined)
+        if (activeTeamId !== null) {
+          teamApi
+            .getTeam(activeTeamId)
+            .then((team) => setSelectedTeam(team))
+            .catch(() => undefined)
+        }
+      }
+    }, Math.max(0, remainingMs))
     return () => window.clearTimeout(timeoutId)
-  }, [groupRegistrationDeadlineTimestamp])
+  }, [activeTeamId, groupRegistrationDeadlineTimestamp])
   const isGroupRegistrationOpen =
     groupRegistrationDeadlineTimestamp !== null &&
     (currentTime === 0 || currentTime < groupRegistrationDeadlineTimestamp)
@@ -364,7 +373,7 @@ function TeamsPage() {
         title="Nhóm đồ án"
         description={
           role === 'ADMIN'
-            ? 'Theo dõi các nhóm mới tạo, nhóm đang hoạt động và nhóm đã xóa của sinh viên, trưởng nhóm.'
+            ? 'Theo dõi các nhóm mới tạo, đã tạo nhóm và nhóm đã xóa của sinh viên, trưởng nhóm.'
             : 'Danh sách nhóm và thông tin thành viên được tải từ API nhóm.'
         }
         status={isLoadingTeams ? 'Đang tải' : `${filteredTeams.length} nhóm`}

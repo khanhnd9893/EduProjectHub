@@ -16,6 +16,7 @@ import {
   mockRequests,
   mockTeams,
 } from './mock/teamMock.js'
+import { addMockTeamInvitationNotification } from './notificationApi.js'
 
 const useMock = isMockMode
 
@@ -25,6 +26,16 @@ function hasOpenGroupRegistration(team) {
     Number.isFinite(createdAt) &&
     Date.now() < createdAt + 2 * 24 * 60 * 60 * 1000
   )
+}
+
+export function resolveMockTeamStatus(team, now = Date.now()) {
+  const createdAt = Date.parse(team.createdAt)
+  const isOpen =
+    Number.isFinite(createdAt) && now < createdAt + 2 * 24 * 60 * 60 * 1000
+  if (team.status === 'forming' && !isOpen) {
+    team.status = 'active'
+  }
+  return team.status
 }
 
 function mapTeam(team) {
@@ -183,6 +194,10 @@ const teamApi = {
       const currentUser = getMockUser()
       return mockResolve(
         mockTeams
+          .map((team) => {
+            resolveMockTeamStatus(team)
+            return team
+          })
           .filter((team) => {
             if (roundId !== undefined && team.projectRoundId !== Number(roundId)) {
               return false
@@ -327,6 +342,7 @@ const teamApi = {
   async getTeam(teamId) {
     if (useMock) {
       const team = findOrThrow(mockTeams, teamId, 'Không tìm thấy nhóm')
+      resolveMockTeamStatus(team)
       const members = mockMembers.filter((member) =>
         team.status === 'dissolved'
           ? member.groupId === team.id &&
@@ -795,6 +811,15 @@ const teamApi = {
         expiresAt: null,
       }
       mockInvitations.push(invitation)
+      addMockTeamInvitationNotification({
+        invitedUserId,
+        invitationId: invitation.id,
+        groupCode: team.groupCode,
+        groupName: team.groupName,
+        leaderName: team.leaderName || user.fullName,
+        actorId: user.id,
+        message,
+      })
       return mockResolve(invitation)
     }
 
