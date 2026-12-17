@@ -31,4 +31,4 @@ CREATE TABLE IF NOT EXISTS student_groups (
     CONSTRAINT fk_groups_creator
       FOREIGN KEY (created_by) REFERENCES users(id)
       ON UPDATE CASCADE ON DELETE RESTRICT
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

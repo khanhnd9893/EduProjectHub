@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS report_feedback_replies (
     CONSTRAINT fk_report_feedback_replies_feedback FOREIGN KEY (feedback_id) REFERENCES report_feedback(id) ON DELETE CASCADE,
     CONSTRAINT fk_report_feedback_replies_student FOREIGN KEY (student_user_id) REFERENCES users(id) ON DELETE RESTRICT,
     CONSTRAINT fk_report_feedback_replies_lecturer FOREIGN KEY (lecturer_user_id) REFERENCES users(id) ON DELETE RESTRICT
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET @has_answer_feedback = (
     SELECT COUNT(*)

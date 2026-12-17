@@ -1,5 +1,3 @@
-USE eduprojecthub;
-
 -- ========================================================
 -- Module M4: Quản lý học kỳ / Đợt đồ án (FR02)
 -- Bảng: project_rounds

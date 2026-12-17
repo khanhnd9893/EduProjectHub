@@ -1,7 +1,5 @@
 -- Bao cao cua nhom do an trong schema eduprojecthub.
 -- Can import Tai_khoan.sql, quan_ly_do_an.sql, quan_ly_nhom.sql va quan_ly_thanh_vien.sql truoc.
-USE eduprojecthub;
-
 SET NAMES utf8mb4;
 
 CREATE TABLE IF NOT EXISTS reports (
@@ -18,7 +16,7 @@ CREATE TABLE IF NOT EXISTS reports (
     INDEX idx_reports_group_status (group_id, status),
     CONSTRAINT fk_reports_group FOREIGN KEY (group_id) REFERENCES student_groups(id) ON DELETE CASCADE,
     CONSTRAINT fk_reports_created_by FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS report_versions (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -36,7 +34,7 @@ CREATE TABLE IF NOT EXISTS report_versions (
     INDEX idx_report_versions_submitter (submitted_by, submitted_at),
     CONSTRAINT fk_report_versions_report FOREIGN KEY (report_id) REFERENCES reports(id) ON DELETE CASCADE,
     CONSTRAINT fk_report_versions_submitter FOREIGN KEY (submitted_by) REFERENCES users(id) ON DELETE RESTRICT
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS report_feedback (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -49,7 +47,7 @@ CREATE TABLE IF NOT EXISTS report_feedback (
     CONSTRAINT fk_report_feedback_version FOREIGN KEY (report_version_id) REFERENCES report_versions(id) ON DELETE CASCADE,
     CONSTRAINT fk_report_feedback_lecturer FOREIGN KEY (lecturer_user_id) REFERENCES users(id) ON DELETE RESTRICT,
     CONSTRAINT chk_report_feedback_score CHECK (score IS NULL OR (score >= 0 AND score <= 10))
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS report_feedback_replies (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -62,4 +60,4 @@ CREATE TABLE IF NOT EXISTS report_feedback_replies (
     CONSTRAINT fk_report_feedback_replies_feedback FOREIGN KEY (feedback_id) REFERENCES report_feedback(id) ON DELETE CASCADE,
     CONSTRAINT fk_report_feedback_replies_student FOREIGN KEY (student_user_id) REFERENCES users(id) ON DELETE RESTRICT,
     CONSTRAINT fk_report_feedback_replies_lecturer FOREIGN KEY (lecturer_user_id) REFERENCES users(id) ON DELETE RESTRICT
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

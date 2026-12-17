@@ -27,4 +27,4 @@ CREATE TABLE IF NOT EXISTS group_requests (
     CONSTRAINT fk_request_reviewer
       FOREIGN KEY (reviewed_by) REFERENCES users(id)
       ON UPDATE CASCADE ON DELETE SET NULL
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -1,6 +1,4 @@
 -- FAQ va lich su chatbot trong database eduprojecthub.
-USE eduprojecthub;
-
 SET NAMES utf8mb4;
 
 CREATE TABLE IF NOT EXISTS chatbot_faqs (
@@ -16,7 +14,7 @@ CREATE TABLE IF NOT EXISTS chatbot_faqs (
     UNIQUE KEY uq_chatbot_faqs_question (question),
     INDEX idx_chatbot_faqs_status (status, category),
     CONSTRAINT fk_chatbot_faqs_created_by FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS chat_sessions (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -26,7 +24,7 @@ CREATE TABLE IF NOT EXISTS chat_sessions (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_chat_sessions_user_updated (user_id, updated_at),
     CONSTRAINT fk_chat_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS chat_messages (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -37,4 +35,4 @@ CREATE TABLE IF NOT EXISTS chat_messages (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_chat_messages_session (session_id, created_at),
     CONSTRAINT fk_chat_messages_session FOREIGN KEY (session_id) REFERENCES chat_sessions(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

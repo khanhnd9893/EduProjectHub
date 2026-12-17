@@ -28,4 +28,4 @@ CREATE TABLE IF NOT EXISTS group_members (
     CONSTRAINT fk_members_user
       FOREIGN KEY (user_id) REFERENCES users(id)
       ON UPDATE CASCADE ON DELETE RESTRICT
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

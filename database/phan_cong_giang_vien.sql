@@ -1,5 +1,3 @@
-USE eduprojecthub;
-
 -- Nhom duoc phan cong cho giang vien. Nguoi dao tao co the phan cong
 -- ngau nhien, can bang tai va moi nhom chi co mot giang vien huong dan.
 CREATE TABLE IF NOT EXISTS group_lecturers (
@@ -21,7 +19,7 @@ CREATE TABLE IF NOT EXISTS group_lecturers (
     CONSTRAINT fk_group_lecturers_assigner
       FOREIGN KEY (assigned_by) REFERENCES users(id)
       ON UPDATE CASCADE ON DELETE RESTRICT
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Moi giang vien chi duoc huong dan toi da 3 nhom chua giai tan.
 DROP TRIGGER IF EXISTS trg_group_lecturers_max_three;

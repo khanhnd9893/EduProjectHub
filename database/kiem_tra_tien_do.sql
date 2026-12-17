@@ -1,5 +1,3 @@
-USE eduprojecthub;
-
 -- =========================================================
 -- TRIGGERS KIEM TRA NGHIEP VU
 -- Luu y: chay file nay sau khi da tao day du cac bang.

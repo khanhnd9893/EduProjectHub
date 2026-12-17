@@ -1,5 +1,3 @@
-USE eduprojecthub;
-
 -- =========================================================
 -- PROJECT_ROUNDS: dot do an / hoc ky.
 -- Can bang nay de rang buoc: mot sinh vien chi thuoc mot nhom
@@ -22,4 +20,4 @@ CREATE TABLE IF NOT EXISTS project_rounds (
     UNIQUE KEY uq_round_code (round_code),
     CONSTRAINT chk_round_member_limits CHECK (min_members >= 1 AND max_members >= min_members),
     CONSTRAINT chk_round_dates CHECK (end_date IS NULL OR start_date IS NULL OR end_date >= start_date)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

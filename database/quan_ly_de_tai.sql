@@ -1,5 +1,3 @@
-USE eduprojecthub;
-
 -- ========================================================
 -- Module M4: Quản lý đề tài & Đăng ký đề tài (FR03)
 -- Bảng: project_topics & topic_registrations

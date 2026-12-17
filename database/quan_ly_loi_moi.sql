@@ -1,5 +1,3 @@
-USE eduprojecthub;
-
 -- =========================================================
 -- GROUP_INVITATIONS: loi moi vao nhom do truong nhom gui.
 -- =========================================================
@@ -29,4 +27,4 @@ CREATE TABLE IF NOT EXISTS group_invitations (
     CONSTRAINT fk_invitation_inviter
       FOREIGN KEY (invited_by) REFERENCES users(id)
       ON UPDATE CASCADE ON DELETE RESTRICT
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

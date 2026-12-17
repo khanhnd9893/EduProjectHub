@@ -1,7 +1,5 @@
 -- Lich bao ve va diem so, dung chung users/project_rounds/student_groups.
 -- Can import cac schema nen trong database/README.md truoc.
-USE eduprojecthub;
-
 SET NAMES utf8mb4;
 
 CREATE TABLE IF NOT EXISTS defense_councils (
@@ -11,7 +9,7 @@ CREATE TABLE IF NOT EXISTS defense_councils (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_defense_councils_round (project_round_id),
     CONSTRAINT fk_defense_councils_round FOREIGN KEY (project_round_id) REFERENCES project_rounds(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS defense_council_members (
     council_id BIGINT UNSIGNED NOT NULL,
@@ -21,7 +19,7 @@ CREATE TABLE IF NOT EXISTS defense_council_members (
     PRIMARY KEY (council_id, lecturer_user_id),
     CONSTRAINT fk_defense_council_members_council FOREIGN KEY (council_id) REFERENCES defense_councils(id) ON DELETE CASCADE,
     CONSTRAINT fk_defense_council_members_lecturer FOREIGN KEY (lecturer_user_id) REFERENCES users(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS defense_schedules (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -37,7 +35,7 @@ CREATE TABLE IF NOT EXISTS defense_schedules (
     INDEX idx_defense_schedules_time (council_id, defense_at),
     CONSTRAINT fk_defense_schedules_council FOREIGN KEY (council_id) REFERENCES defense_councils(id) ON DELETE CASCADE,
     CONSTRAINT fk_defense_schedules_group FOREIGN KEY (group_id) REFERENCES student_groups(id) ON DELETE CASCADE
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS defense_scores (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -52,7 +50,7 @@ CREATE TABLE IF NOT EXISTS defense_scores (
     CONSTRAINT fk_defense_scores_student FOREIGN KEY (student_user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_defense_scores_lecturer FOREIGN KEY (lecturer_user_id) REFERENCES users(id) ON DELETE RESTRICT,
     CONSTRAINT chk_defense_scores_score CHECK (score >= 0 AND score <= 10)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS final_grades (
     group_id BIGINT UNSIGNED NOT NULL,
@@ -66,4 +64,4 @@ CREATE TABLE IF NOT EXISTS final_grades (
     CONSTRAINT fk_final_grades_group FOREIGN KEY (group_id) REFERENCES student_groups(id) ON DELETE CASCADE,
     CONSTRAINT fk_final_grades_student FOREIGN KEY (student_user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT chk_final_grades_score CHECK (total_score >= 0 AND total_score <= 10)
-) ENGINE=InnoDB;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
