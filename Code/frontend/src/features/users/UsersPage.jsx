@@ -186,14 +186,15 @@ function UsersPage() {
     try {
       const result = await usersApi.resetPassword(user.id)
       const recipientEmail = result.email || user.email
-      setTemporaryPassword(`${user.username}: ${result.temporaryPassword}`)
+      const passwordLabel = result.temporaryPassword || ''
+      setTemporaryPassword(passwordLabel ? `${user.username}: ${passwordLabel}` : '')
       if (result.emailSent) {
         setSuccess(
-          `Đã reset mật khẩu và gửi qua email tới ${recipientEmail}.`,
+          `Đã reset mật khẩu cho ${user.username} (mật khẩu mới: ${passwordLabel}) và gửi qua email tới ${recipientEmail}.`,
         )
       } else {
         setError(
-          `Đã reset mật khẩu cho ${user.username} nhưng chưa gửi được email tới ${recipientEmail} (${result.emailError || 'chưa cấu hình dịch vụ gửi email'}).`,
+          `Đã reset mật khẩu cho ${user.username}. Mật khẩu mới: ${passwordLabel} — chưa gửi được email tới ${recipientEmail} (${result.emailError || 'chưa cấu hình dịch vụ gửi email'}).`,
         )
       }
     } catch (resetError) {
