@@ -6,5 +6,16 @@
 return [
     'gemini_api_key' => getenv('GEMINI_API_KEY'),
     'gemini_model' => 'gemini-3.5-flash-lite',
+    // Cấu hình SMTP gửi email khi reset mật khẩu (để trống host nếu dùng hàm mail() mặc định của hosting).
+    'mail' => [
+        'host' => getenv('MAIL_HOST') ?: '',
+        'port' => getenv('MAIL_PORT') ?: 587,
+        'encryption' => getenv('MAIL_ENCRYPTION') ?: 'tls',
+        'username' => getenv('MAIL_USERNAME') ?: '',
+        'password' => getenv('MAIL_PASSWORD') ?: '',
+        'from_address' => getenv('MAIL_FROM_ADDRESS') ?: '',
+        'from_name' => getenv('MAIL_FROM_NAME') ?: 'EduProjectHub',
+        'app_url' => getenv('APP_URL') ?: 'https://eduprojecthub.io.vn',
+    ],
 ];
     

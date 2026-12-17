@@ -178,9 +178,7 @@ const usersApi = {
 
   async resetPassword(id) {
     if (!useMock) {
-      const temporaryPassword = generateTemporaryPassword()
-      await callRealApi(() => userApi.updatePassword(id, temporaryPassword))
-      return { userId: Number(id), temporaryPassword }
+      return callRealApi(() => userApi.resetPassword(id))
     }
     assertMockAdmin()
     const user = mockUsers.find((entry) => entry.id === Number(id))
@@ -188,7 +186,15 @@ const usersApi = {
       throw new Error('Không tìm thấy tài khoản.')
     }
     const temporaryPassword = generateTemporaryPassword()
-    return mockResolve({ userId: user.id, temporaryPassword })
+    return mockResolve({
+      userId: user.id,
+      username: user.username,
+      email: user.email,
+      role: user.role,
+      temporaryPassword,
+      emailSent: true,
+      emailError: null,
+    })
   },
 
   async deleteUser(id) {

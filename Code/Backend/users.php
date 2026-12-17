@@ -11,6 +11,7 @@ session_set_cookie_params([
 ]);
 session_start();
 require_once __DIR__ . '/api_common.php';
+require_once __DIR__ . '/mail_service.php';
 
 /** Validate, trim, and limit a text field from the account request. */
 function userText(array $body, string $field, int $maxLength, bool $required): ?string
@@ -73,6 +74,63 @@ function userPublicFields(): string
 {
     return 'id, username, student_code, full_name, email, phone, department,
             role, account_status, last_login_at, created_at, updated_at';
+}
+
+/** Tạo mật khẩu tạm thời ngẫu nhiên đạt chuẩn độ dài tối thiểu 12 ký tự. */
+function generateTemporaryPassword(): string
+{
+    $upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+    $lower = 'abcdefghijkmnopqrstuvwxyz';
+    $digits = '23456789';
+    $symbols = '!@#$%';
+    $all = $upper . $lower . $digits . $symbols;
+
+    $chars = [
+        $upper[random_int(0, strlen($upper) - 1)],
+        $lower[random_int(0, strlen($lower) - 1)],
+        $digits[random_int(0, strlen($digits) - 1)],
+        $symbols[random_int(0, strlen($symbols) - 1)],
+    ];
+    for ($index = 0; $index < 8; $index++) {
+        $chars[] = $all[random_int(0, strlen($all) - 1)];
+    }
+    for ($index = count($chars) - 1; $index > 0; $index--) {
+        $swapIndex = random_int(0, $index);
+        [$chars[$index], $chars[$swapIndex]] = [$chars[$swapIndex], $chars[$index]];
+    }
+    return implode('', $chars);
+}
+
+/** Trả tên vai trò tiếng Việt và đường dẫn cổng đăng nhập tương ứng. */
+function userPortalDetails(string $role): array
+{
+    return match ($role) {
+        'team_leader' => ['Trưởng nhóm', '/login'],
+        'lecturer' => ['Giảng viên', '/lecturer-login'],
+        'training_manager' => ['Người đào tạo', '/admin-login'],
+        'admin' => ['Quản trị viên', '/admin-login'],
+        default => ['Sinh viên', '/login'],
+    };
+}
+
+/** Gửi email thông báo mật khẩu tạm thời sau khi quản trị viên reset mật khẩu. */
+function sendPasswordResetEmail(array $user, string $temporaryPassword): array
+{
+    $config = mailConfig();
+    [$roleLabel, $portalPath] = userPortalDetails((string) $user['role']);
+    $loginUrl = $config['app_url'] . $portalPath;
+    $subject = '[EduProjectHub] Mật khẩu đăng nhập mới của bạn';
+    $body = "Xin chào {$user['full_name']},\n\n"
+        . "Quản trị viên hệ thống EduProjectHub vừa đặt lại mật khẩu cho tài khoản của bạn.\n\n"
+        . "- Vai trò: {$roleLabel}\n"
+        . "- Tên đăng nhập: {$user['username']}\n"
+        . "- Mật khẩu tạm thời: {$temporaryPassword}\n"
+        . "- Cổng đăng nhập: {$loginUrl}\n\n"
+        . "Vui lòng đăng nhập bằng thông tin trên và đổi lại mật khẩu mới tại mục Hồ sơ.\n"
+        . "Nếu bạn không yêu cầu thao tác này, vui lòng liên hệ quản trị viên.\n\n"
+        . "Trân trọng,\nEduProjectHub";
+
+    return mailSend((string) $user['email'], $subject, $body);
 }
 
 try {
@@ -327,6 +385,47 @@ try {
         $statement = $pdo->prepare('SELECT ' . userPublicFields() . ' FROM users WHERE id = ?');
         $statement->execute([(int) $id]);
         apiRespond(200, ['data' => $statement->fetch(PDO::FETCH_ASSOC)]);
+    }
+
+    if ($method === 'POST' && $action === 'reset_password') {
+        $body = apiReadJsonBody();
+        apiRequireCsrf($body);
+        $id = filter_var($body['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        apiRequire($id !== false, 400, 'id phải là số nguyên dương.');
+
+        $temporaryPassword = isset($body['password']) && $body['password'] !== ''
+            ? userPassword($body['password'])
+            : generateTemporaryPassword();
+        $passwordHash = password_hash($temporaryPassword, PASSWORD_DEFAULT);
+        apiRequire(is_string($passwordHash), 500, 'Không thể tạo mật khẩu mới.');
+
+        $pdo->beginTransaction();
+        $statement = $pdo->prepare(
+            'SELECT id, username, full_name, email, role, account_status FROM users WHERE id = ? FOR UPDATE'
+        );
+        $statement->execute([(int) $id]);
+        $existing = $statement->fetch(PDO::FETCH_ASSOC);
+        apiRequire($existing !== false, 404, 'Không tìm thấy tài khoản.');
+
+        $statement = $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?');
+        $statement->execute([$passwordHash, (int) $id]);
+        $pdo->commit();
+
+        $mailResult = sendPasswordResetEmail($existing, $temporaryPassword);
+        apiRespond(200, [
+            'data' => [
+                'id' => (int) $existing['id'],
+                'username' => $existing['username'],
+                'email' => $existing['email'],
+                'role' => strtoupper((string) $existing['role']),
+                'temporary_password' => $temporaryPassword,
+                'email_sent' => $mailResult['sent'],
+                'email_error' => $mailResult['error'],
+            ],
+            'message' => $mailResult['sent']
+                ? 'Đã reset mật khẩu và gửi qua email ' . $existing['email'] . '.'
+                : 'Đã reset mật khẩu nhưng chưa gửi được email: ' . ($mailResult['error'] ?? 'Lỗi gửi email.'),
+        ]);
     }
 
     apiRespond(404, ['error' => 'Không tìm thấy thao tác API.']);

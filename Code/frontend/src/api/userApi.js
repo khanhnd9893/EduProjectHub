@@ -86,6 +86,23 @@ const userApi = {
     )
   },
 
+  async resetPassword(id) {
+    const result = await unwrap(
+      apiClient.post('/users.php?action=reset_password', {
+        id: Number(id),
+      }),
+    )
+    return {
+      userId: Number(result.id),
+      username: result.username ?? '',
+      email: result.email ?? '',
+      role: result.role?.toUpperCase() ?? '',
+      temporaryPassword: result.temporary_password,
+      emailSent: Boolean(result.email_sent),
+      emailError: result.email_error ?? null,
+    }
+  },
+
   async deleteUser(id) {
     return unwrap(
       apiClient.delete('/users.php', {

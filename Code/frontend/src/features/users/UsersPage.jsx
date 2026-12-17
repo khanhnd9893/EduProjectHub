@@ -43,6 +43,7 @@ function UsersPage() {
   const [statusFilter, setStatusFilter] = useState('all')
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
+  const [resettingUserId, setResettingUserId] = useState(null)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [temporaryPassword, setTemporaryPassword] = useState('')
@@ -179,12 +180,26 @@ function UsersPage() {
 
   async function handleResetPassword(user) {
     setError('')
+    setSuccess('')
     setTemporaryPassword('')
+    setResettingUserId(user.id)
     try {
       const result = await usersApi.resetPassword(user.id)
+      const recipientEmail = result.email || user.email
       setTemporaryPassword(`${user.username}: ${result.temporaryPassword}`)
+      if (result.emailSent) {
+        setSuccess(
+          `Đã reset mật khẩu và gửi qua email tới ${recipientEmail}.`,
+        )
+      } else {
+        setError(
+          `Đã reset mật khẩu cho ${user.username} nhưng chưa gửi được email tới ${recipientEmail} (${result.emailError || 'chưa cấu hình dịch vụ gửi email'}).`,
+        )
+      }
     } catch (resetError) {
       setError(resetError.message || 'Không thể reset mật khẩu.')
+    } finally {
+      setResettingUserId(null)
     }
   }
 
@@ -264,7 +279,14 @@ function UsersPage() {
                 <td><div className="users-actions">
                   <button className="button-secondary" type="button" onClick={() => openEditForm(user)}>Sửa</button>
                   <button className="button-secondary" type="button" onClick={() => setStatusTarget(user)}>{user.accountStatus === 'active' ? 'Khóa' : 'Mở khóa'}</button>
-                  <button className="button-secondary" type="button" onClick={() => handleResetPassword(user)}>Reset mật khẩu</button>
+                  <button
+                    className="button-secondary"
+                    disabled={resettingUserId === user.id}
+                    type="button"
+                    onClick={() => handleResetPassword(user)}
+                  >
+                    {resettingUserId === user.id ? 'Đang gửi...' : 'Reset mật khẩu'}
+                  </button>
                   {Number(user.id) !== Number(currentUser?.id) && (
                     <button
                       className="button-secondary"
