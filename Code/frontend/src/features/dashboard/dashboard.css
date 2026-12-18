@@ -24,8 +24,8 @@
   color: #263b3d;
   font-size: clamp(1.65rem, 2.7vw, 2.25rem);
   font-weight: 400;
-  letter-spacing: -0.045em;
-  line-height: 1.2;
+  letter-spacing: -0.025em;
+  line-height: 1.24;
 }
 
 .dashboard-greeting strong {

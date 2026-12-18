@@ -1,6 +1,59 @@
 <?php
 declare(strict_types=1);
 
+/** Trích xuất hostname (bỏ cổng) từ HTTP_HOST để tạo domain hợp lệ cho email và EHLO. */
+function mailExtractHostname(string $rawHost, string $fallback = 'eduprojecthub.io.vn'): string
+{
+    $trimmed = trim($rawHost);
+    if ($trimmed === '') {
+        return $fallback;
+    }
+    if (str_starts_with($trimmed, '[')) {
+        $endBracket = strpos($trimmed, ']');
+        $hostOnly = $endBracket !== false ? substr($trimmed, 1, $endBracket - 1) : $trimmed;
+    } else {
+        $hostOnly = explode(':', $trimmed, 2)[0];
+    }
+    $clean = preg_replace('/[^a-zA-Z0-9.-]/', '', $hostOnly);
+    return is_string($clean) && $clean !== '' ? $clean : $fallback;
+}
+
+/** Tự nhận diện URL giao diện đang chạy ở local nếu chưa cấu hình APP_URL riêng. */
+function mailResolveAppUrl(string $configuredUrl): string
+{
+    $envUrl = trim((string) getenv('APP_URL'));
+    if ($envUrl !== '') {
+        return rtrim($envUrl, '/');
+    }
+
+    $trimmed = trim($configuredUrl);
+    $isDefaultProd = $trimmed === '' || $trimmed === 'https://eduprojecthub.io.vn';
+    if (!$isDefaultProd) {
+        return rtrim($trimmed, '/');
+    }
+
+    $httpHost = mailExtractHostname((string) ($_SERVER['HTTP_HOST'] ?? ''), '');
+    if (in_array(strtolower($httpHost), ['localhost', '127.0.0.1'], true)) {
+        $origin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+        if ($origin !== '' && preg_match('#^https?://(localhost|127\.0\.0\.1)(:\d+)?$#i', $origin) === 1) {
+            return rtrim($origin, '/');
+        }
+        $referer = trim((string) ($_SERVER['HTTP_REFERER'] ?? ''));
+        if ($referer !== '' && preg_match('#^(https?://(localhost|127\.0\.0\.1)(:\d+)?)#i', $referer, $matches) === 1) {
+            $base = $matches[1];
+            if (str_contains($referer, '/EduProjectHub/Code/frontend/dist')) {
+                return $base . '/EduProjectHub/Code/frontend/dist';
+            }
+            return $base;
+        }
+        $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $rawHost = trim((string) ($_SERVER['HTTP_HOST'] ?? 'localhost'));
+        return $scheme . '://' . $rawHost . '/EduProjectHub/Code/frontend/dist';
+    }
+
+    return 'https://eduprojecthub.io.vn';
+}
+
 /** Đọc cấu hình gửi email từ biến môi trường hoặc config/local.php. */
 function mailConfig(): array
 {
@@ -13,14 +66,26 @@ function mailConfig(): array
     $mail = is_array($local['mail'] ?? null) ? $local['mail'] : [];
 
     $host = trim((string) (getenv('MAIL_HOST') ?: ($mail['host'] ?? '')));
-    $encryption = strtolower(trim((string) (getenv('MAIL_ENCRYPTION') ?: ($mail['encryption'] ?? ''))));
+    $envEncryption = getenv('MAIL_ENCRYPTION');
+    $encryption = strtolower(trim((string) ($envEncryption !== false && $envEncryption !== '' ? $envEncryption : ($mail['encryption'] ?? ''))));
     $portValue = getenv('MAIL_PORT') ?: ($mail['port'] ?? ($encryption === 'ssl' ? 465 : 587));
     $port = (int) $portValue;
+    $resolvedPort = $port > 0 ? $port : 587;
+
+    // Tự điều chỉnh encryption khi người dùng đổi port 465 hoặc port test local 1025 mà giữ mặc định trong local.php.
+    if ($envEncryption === false || trim((string) $envEncryption) === '') {
+        if ($resolvedPort === 465 && $encryption === 'tls') {
+            $encryption = 'ssl';
+        } elseif ($resolvedPort === 1025 && in_array(strtolower($host), ['localhost', '127.0.0.1'], true) && $encryption === 'tls') {
+            $encryption = 'none';
+        }
+    }
+
     $username = trim((string) (getenv('MAIL_USERNAME') ?: ($mail['username'] ?? '')));
     $password = (string) (getenv('MAIL_PASSWORD') ?: ($mail['password'] ?? ''));
 
-    $serverHost = preg_replace('/[^a-zA-Z0-9.-]/', '', (string) ($_SERVER['HTTP_HOST'] ?? 'eduprojecthub.io.vn'));
-    if ($serverHost === '' || $serverHost === 'localhost') {
+    $serverHost = mailExtractHostname((string) ($_SERVER['HTTP_HOST'] ?? ''), 'eduprojecthub.io.vn');
+    if (in_array(strtolower($serverHost), ['localhost', '127.0.0.1', 'eduprojecthub.io.vn'], true) && $serverHost !== 'eduprojecthub.io.vn') {
         $serverHost = 'eduprojecthub.io.vn';
     }
     $defaultFrom = filter_var($username, FILTER_VALIDATE_EMAIL) !== false
@@ -36,20 +101,17 @@ function mailConfig(): array
         $fromName = 'EduProjectHub';
     }
 
-    $appUrl = trim((string) (getenv('APP_URL') ?: ($mail['app_url'] ?? 'https://eduprojecthub.io.vn')));
-    if ($appUrl === '') {
-        $appUrl = 'https://eduprojecthub.io.vn';
-    }
+    $appUrl = mailResolveAppUrl((string) ($mail['app_url'] ?? ''));
 
     return [
         'host' => $host,
-        'port' => $port > 0 ? $port : 587,
+        'port' => $resolvedPort,
         'encryption' => in_array($encryption, ['ssl', 'tls', 'none', ''], true) ? $encryption : '',
         'username' => $username,
         'password' => $password,
         'from_address' => mailStripHeaderBreak($fromAddress),
         'from_name' => mailStripHeaderBreak($fromName),
-        'app_url' => rtrim($appUrl, '/'),
+        'app_url' => $appUrl,
     ];
 }
 
@@ -111,10 +173,13 @@ function mailSend(string $toAddress, string $subject, string $bodyText): array
     $encodedSubject = mailEncodeHeaderText($subject);
     $encodedFrom = mailEncodeHeaderText($config['from_name']) . ' <' . $config['from_address'] . '>';
     $encodedBody = chunk_split(base64_encode(str_replace(["\r\n", "\r"], "\n", $bodyText)));
+    $fromDomain = explode('@', $config['from_address'])[1] ?? 'eduprojecthub.io.vn';
+    $messageId = '<' . bin2hex(random_bytes(16)) . '@' . $fromDomain . '>';
 
     $headers = [
         'From: ' . $encodedFrom,
         'Reply-To: ' . $config['from_address'],
+        'Message-ID: ' . $messageId,
         'MIME-Version: 1.0',
         'Content-Type: text/plain; charset=UTF-8',
         'Content-Transfer-Encoding: base64',
@@ -122,6 +187,15 @@ function mailSend(string $toAddress, string $subject, string $bodyText): array
     ];
 
     if ($config['host'] === '') {
+        $isWindowsLocalDefault = PHP_OS_FAMILY === 'Windows'
+            && strtolower(trim((string) ini_get('SMTP'))) === 'localhost'
+            && trim((string) ini_get('sendmail_path')) === '';
+        if ($isWindowsLocalDefault) {
+            return [
+                'sent' => false,
+                'error' => 'Chưa cấu hình SMTP trong Code/Backend/config/local.php (hoặc biến môi trường MAIL_HOST, MAIL_USERNAME, MAIL_PASSWORD) nên máy chủ local chưa gửi được email.',
+            ];
+        }
         if (!function_exists('mail')) {
             return ['sent' => false, 'error' => 'PHP chưa bật hàm mail() và chưa cấu hình SMTP.'];
         }
@@ -145,27 +219,42 @@ function mailSend(string $toAddress, string $subject, string $bodyText): array
     $socket = @stream_socket_client($remote, $errno, $errstr, 15);
     if ($socket === false) {
         error_log("SMTP connect error ($errno): $errstr");
-        return ['sent' => false, 'error' => 'Không kết nối được tới máy chủ SMTP.'];
+        return ['sent' => false, 'error' => 'Không kết nối được tới máy chủ SMTP (' . $config['host'] . ':' . $config['port'] . ').'];
     }
 
     stream_set_timeout($socket, 15);
     try {
-        $ehloHost = preg_replace('/[^a-zA-Z0-9.-]/', '', (string) ($_SERVER['HTTP_HOST'] ?? 'localhost')) ?: 'localhost';
+        $ehloHost = mailExtractHostname((string) ($_SERVER['HTTP_HOST'] ?? ''), 'localhost');
         mailSmtpExpect($socket, [220]);
-        mailSmtpCommand($socket, 'EHLO ' . $ehloHost, [250]);
+        $ehloResponse = mailSmtpCommand($socket, 'EHLO ' . $ehloHost, [250]);
 
         if ($config['encryption'] === 'tls') {
             mailSmtpCommand($socket, 'STARTTLS', [220]);
-            if (!@stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
+            $cryptoMethod = STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT;
+            if (defined('STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT')) {
+                $cryptoMethod |= STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT;
+            }
+            if (!@stream_socket_enable_crypto($socket, true, $cryptoMethod)) {
                 throw new RuntimeException('Không thể khởi tạo kết nối TLS với máy chủ SMTP.');
             }
-            mailSmtpCommand($socket, 'EHLO ' . $ehloHost, [250]);
+            $ehloResponse = mailSmtpCommand($socket, 'EHLO ' . $ehloHost, [250]);
         }
 
         if ($config['username'] !== '') {
-            mailSmtpCommand($socket, 'AUTH LOGIN', [334]);
-            mailSmtpCommand($socket, base64_encode($config['username']), [334]);
-            mailSmtpCommand($socket, base64_encode($config['password']), [235]);
+            $supportsLogin = stripos($ehloResponse, 'AUTH') === false || preg_match('/\bLOGIN\b/i', $ehloResponse) === 1;
+            $supportsPlain = preg_match('/\bPLAIN\b/i', $ehloResponse) === 1;
+            if ($supportsLogin) {
+                mailSmtpCommand($socket, 'AUTH LOGIN', [334]);
+                mailSmtpCommand($socket, base64_encode($config['username']), [334]);
+                mailSmtpCommand($socket, base64_encode($config['password']), [235]);
+            } elseif ($supportsPlain) {
+                $plainToken = base64_encode("\0" . $config['username'] . "\0" . $config['password']);
+                mailSmtpCommand($socket, 'AUTH PLAIN ' . $plainToken, [235]);
+            } else {
+                mailSmtpCommand($socket, 'AUTH LOGIN', [334]);
+                mailSmtpCommand($socket, base64_encode($config['username']), [334]);
+                mailSmtpCommand($socket, base64_encode($config['password']), [235]);
+            }
         }
 
         mailSmtpCommand($socket, 'MAIL FROM:<' . $config['from_address'] . '>', [250]);
