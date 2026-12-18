@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 /** Trích xuất hostname (bỏ cổng) từ HTTP_HOST để tạo domain hợp lệ cho email và EHLO. */
-function mailExtractHostname(string $rawHost, string $fallback = 'eduprojecthub.io.vn'): string
+function mailExtractHostname(string $rawHost, string $fallback = 'eduprojecthub.local'): string
 {
     $trimmed = trim($rawHost);
     if ($trimmed === '') {
@@ -51,7 +51,7 @@ function mailResolveAppUrl(string $configuredUrl): string
         return $scheme . '://' . $rawHost . '/EduProjectHub/Code/frontend/dist';
     }
 
-    return 'https://eduprojecthub.io.vn';
+    return 'http://localhost/EduProjectHub/Code/frontend/dist';
 }
 
 /** Đọc cấu hình gửi email từ biến môi trường hoặc config/local.php. */
@@ -84,9 +84,9 @@ function mailConfig(): array
     $username = trim((string) (getenv('MAIL_USERNAME') ?: ($mail['username'] ?? '')));
     $password = (string) (getenv('MAIL_PASSWORD') ?: ($mail['password'] ?? ''));
 
-    $serverHost = mailExtractHostname((string) ($_SERVER['HTTP_HOST'] ?? ''), 'eduprojecthub.io.vn');
-    if (in_array(strtolower($serverHost), ['localhost', '127.0.0.1', 'eduprojecthub.io.vn'], true) && $serverHost !== 'eduprojecthub.io.vn') {
-        $serverHost = 'eduprojecthub.io.vn';
+    $serverHost = mailExtractHostname((string) ($_SERVER['HTTP_HOST'] ?? ''), 'eduprojecthub.local');
+    if (in_array(strtolower($serverHost), ['localhost', '127.0.0.1'], true)) {
+        $serverHost = 'eduprojecthub.local';
     }
     $defaultFrom = filter_var($username, FILTER_VALIDATE_EMAIL) !== false
         ? $username

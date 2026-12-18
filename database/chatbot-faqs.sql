@@ -1,6 +1,8 @@
 -- FAQ va lich su chatbot trong database eduprojecthub.
 SET NAMES utf8mb4;
 
+USE eduprojecthub;
+
 CREATE TABLE IF NOT EXISTS chatbot_faqs (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     question VARCHAR(500) NOT NULL,

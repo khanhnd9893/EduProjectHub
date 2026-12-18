@@ -1,4 +1,6 @@
 -- NHIEM_VU: cong viec duoc giao trong mot nhom do an.
+USE eduprojecthub;
+
 CREATE TABLE IF NOT EXISTS tasks (
     id                  BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     group_id            BIGINT UNSIGNED NOT NULL,

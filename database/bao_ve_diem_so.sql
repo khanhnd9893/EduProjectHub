@@ -2,6 +2,8 @@
 -- Can import cac schema nen trong database/README.md truoc.
 SET NAMES utf8mb4;
 
+USE eduprojecthub;
+
 CREATE TABLE IF NOT EXISTS defense_councils (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     project_round_id BIGINT UNSIGNED NOT NULL,

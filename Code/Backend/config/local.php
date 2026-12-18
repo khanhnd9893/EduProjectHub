@@ -13,9 +13,9 @@ return [
         'encryption' => getenv('MAIL_ENCRYPTION') ?: 'tls',
         'username' => getenv('MAIL_USERNAME') ?: '',
         'password' => getenv('MAIL_PASSWORD') ?: '',
-        'from_address' => getenv('MAIL_FROM_ADDRESS') ?: '',
+        'from_address' => getenv('MAIL_FROM_ADDRESS') ?: 'no-reply@eduprojecthub.local',
         'from_name' => getenv('MAIL_FROM_NAME') ?: 'EduProjectHub',
-        'app_url' => getenv('APP_URL') ?: 'https://eduprojecthub.io.vn',
+        'app_url' => getenv('APP_URL') ?: 'http://localhost/EduProjectHub/Code/frontend/dist',
     ],
 ];
     

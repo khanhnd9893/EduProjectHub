@@ -5,6 +5,8 @@
 -- Neu du an da co bang hoc_ky / project_rounds, hay dieu chinh FK.
 -- =========================================================
 
+USE eduprojecthub;
+
 CREATE TABLE IF NOT EXISTS project_rounds (
     id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     round_code      VARCHAR(30) NOT NULL,

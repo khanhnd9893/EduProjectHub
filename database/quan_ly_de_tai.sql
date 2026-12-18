@@ -3,6 +3,8 @@
 -- Bảng: project_topics & topic_registrations
 -- ========================================================
 
+USE eduprojecthub;
+
 CREATE TABLE IF NOT EXISTS project_topics (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     project_round_id BIGINT UNSIGNED NOT NULL,

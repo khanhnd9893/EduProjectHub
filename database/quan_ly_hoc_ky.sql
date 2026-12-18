@@ -3,6 +3,8 @@
 -- Bảng: project_rounds
 -- ========================================================
 
+USE eduprojecthub;
+
 CREATE TABLE IF NOT EXISTS project_rounds (
     id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     round_code      VARCHAR(30) NOT NULL,

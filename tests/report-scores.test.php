@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../database/database.php';
+require_once __DIR__ . '/../Code/Backend/database.php';
 require_once __DIR__ . '/../Code/Backend/report_scores.php';
 
 $conn->exec('CREATE TEMPORARY TABLE student_groups (id INT PRIMARY KEY, group_name VARCHAR(50), leader_user_id INT)');

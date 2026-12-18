@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../database/database.php';
+require_once __DIR__ . '/../Code/Backend/database.php';
 require_once __DIR__ . '/../Code/Backend/chatbot_message_times.php';
 
 date_default_timezone_set('UTC');

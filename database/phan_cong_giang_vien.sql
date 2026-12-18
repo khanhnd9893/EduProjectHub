@@ -1,5 +1,7 @@
 -- Nhom duoc phan cong cho giang vien. Nguoi dao tao co the phan cong
 -- ngau nhien, can bang tai va moi nhom chi co mot giang vien huong dan.
+USE eduprojecthub;
+
 CREATE TABLE IF NOT EXISTS group_lecturers (
     id                  BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     group_id            BIGINT UNSIGNED NOT NULL,

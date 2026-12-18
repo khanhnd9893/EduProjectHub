@@ -2,6 +2,8 @@
 -- CAC TRUY VAN KIEM THU / THAM KHAO CHO BACKEND
 -- =========================================================
 
+USE eduprojecthub;
+
 -- 1. Danh sach nhom va so thanh vien dang hoat dong.
 SELECT * FROM vw_group_list ORDER BY created_at DESC;
 

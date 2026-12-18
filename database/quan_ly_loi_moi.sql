@@ -2,6 +2,8 @@
 -- GROUP_INVITATIONS: loi moi vao nhom do truong nhom gui.
 -- =========================================================
 
+USE eduprojecthub;
+
 CREATE TABLE IF NOT EXISTS group_invitations (
     id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     group_id        BIGINT UNSIGNED NOT NULL,

@@ -3,6 +3,8 @@
 -- Luu y: chay file nay sau khi da tao day du cac bang.
 -- =========================================================
 
+USE eduprojecthub;
+
 DROP TRIGGER IF EXISTS trg_group_member_before_insert;
 DROP TRIGGER IF EXISTS trg_group_member_before_update;
 DROP TRIGGER IF EXISTS trg_group_member_after_insert;

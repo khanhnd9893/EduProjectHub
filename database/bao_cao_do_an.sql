@@ -2,6 +2,8 @@
 -- Can import Tai_khoan.sql, quan_ly_do_an.sql, quan_ly_nhom.sql va quan_ly_thanh_vien.sql truoc.
 SET NAMES utf8mb4;
 
+USE eduprojecthub;
+
 CREATE TABLE IF NOT EXISTS reports (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     group_id BIGINT UNSIGNED NOT NULL,

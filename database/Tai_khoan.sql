@@ -2,6 +2,8 @@ CREATE DATABASE IF NOT EXISTS eduprojecthub
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
+USE eduprojecthub;
+
 -- =========================================================
 -- USERS: tai khoan theo 5 vai tro nghiep vu cua he thong
 -- Neu du an da co bang users, khong chay CREATE TABLE nay.

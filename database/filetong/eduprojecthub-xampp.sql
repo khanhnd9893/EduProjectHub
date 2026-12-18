@@ -8,6 +8,12 @@ SET NAMES utf8mb4;
 -- Neu du an da co bang users, khong chay CREATE TABLE nay.
 -- Hay dam bao bang hien co co cac cot duoc cac bang khac tham chieu.
 -- =========================================================
+CREATE DATABASE IF NOT EXISTS eduprojecthub
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE eduprojecthub;
+
 CREATE TABLE IF NOT EXISTS users (
     id              BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     username        VARCHAR(50) NOT NULL,
