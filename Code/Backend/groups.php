@@ -657,6 +657,7 @@ try {
 
         $pdo->beginTransaction();
         $maximumGroupsPerLecturer = 3;
+
         $lecturerStatement = queryStatement(
             $pdo,
             "SELECT id, full_name, department FROM users
@@ -664,67 +665,108 @@ try {
              ORDER BY id FOR UPDATE"
         );
         $lecturers = $lecturerStatement->fetchAll(PDO::FETCH_ASSOC);
+
+        // Lấy các phân công hiện tại (KHÔNG xóa)
+        $existingStatement = queryStatement(
+            $pdo,
+            "SELECT gl.lecturer_user_id, gl.group_id
+             FROM group_lecturers gl
+             JOIN student_groups sg ON sg.id = gl.group_id
+             WHERE sg.status <> 'dissolved'
+             ORDER BY gl.lecturer_user_id, gl.group_id FOR UPDATE"
+        );
+        $existingByLecturer = [];
+        foreach ($existingStatement->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $lid = (int) $row['lecturer_user_id'];
+            $gid = (int) $row['group_id'];
+            if (!in_array($gid, $existingByLecturer[$lid] ?? [], true)) {
+                $existingByLecturer[$lid][] = $gid;
+            }
+        }
+
+        // Chỉ lấy các nhóm CHƯA có giảng viên
         $groupStatement = queryStatement(
             $pdo,
-            "SELECT id FROM student_groups
-             WHERE status <> 'dissolved'
-             ORDER BY id FOR UPDATE"
+            "SELECT sg.id
+             FROM student_groups sg
+             WHERE sg.status <> 'dissolved'
+               AND NOT EXISTS (
+                   SELECT 1 FROM group_lecturers gl WHERE gl.group_id = sg.id
+               )
+             ORDER BY sg.id FOR UPDATE"
         );
-        $groupIds = array_map('intval', $groupStatement->fetchAll(PDO::FETCH_COLUMN));
+        $unassignedGroupIds = array_map('intval', $groupStatement->fetchAll(PDO::FETCH_COLUMN));
 
-        queryStatement($pdo, 'DELETE FROM group_lecturers');
-        if ($groupIds !== []) {
-            requireValue($lecturers !== [], 409, 'Chưa có giảng viên đang hoạt động để phân công.');
-        }
-        requireValue(
-            count($groupIds) <= count($lecturers) * $maximumGroupsPerLecturer,
-            409,
-            'Số nhóm hiện tại vượt quá khả năng phân công: mỗi giảng viên chỉ được phụ trách tối đa 3 nhóm.'
-        );
-
-        shuffle($lecturers);
-        shuffle($groupIds);
         $assignments = [];
+        $addedGroupsByLecturer = [];
+        $remainingCapacity = 0;
+
         foreach ($lecturers as $lecturer) {
             $lecturerId = (int) $lecturer['id'];
+            $currentGroups = $existingByLecturer[$lecturerId] ?? [];
+            $remainingCapacity += max(0, $maximumGroupsPerLecturer - count($currentGroups));
             $assignments[$lecturerId] = [
                 'id' => $lecturerId,
                 'full_name' => $lecturer['full_name'],
                 'department' => $lecturer['department'],
-                'group_ids' => [],
+                'group_ids' => $currentGroups,
             ];
+            $addedGroupsByLecturer[$lecturerId] = [];
         }
 
-        $lecturerIds = array_keys($assignments);
+        if ($unassignedGroupIds !== []) {
+            requireValue($lecturers !== [], 409, 'Chưa có giảng viên đang hoạt động để phân công.');
+            requireValue(
+                count($unassignedGroupIds) <= $remainingCapacity,
+                409,
+                'Số nhóm chưa có giảng viên vượt quá khả năng phân công: mỗi giảng viên chỉ được phụ trách tối đa 3 nhóm.'
+            );
+        }
+
+        shuffle($lecturers);
+        shuffle($unassignedGroupIds);
+
+        $lecturerOrder = [];
+        foreach ($lecturers as $lecturer) {
+            $lecturerOrder[] = (int) $lecturer['id'];
+        }
+
         $insertStatement = $pdo->prepare(
             'INSERT INTO group_lecturers (group_id, lecturer_user_id, assigned_by)
              VALUES (?, ?, ?)'
         );
-        foreach ($groupIds as $groupIndex => $groupId) {
-            $lecturerId = null;
-            for ($offset = 0; $offset < count($lecturerIds); $offset++) {
-                $candidateId = $lecturerIds[($groupIndex + $offset) % count($lecturerIds)];
-                if (count($assignments[$candidateId]['group_ids']) < $maximumGroupsPerLecturer) {
-                    $lecturerId = $candidateId;
-                    break;
+
+        foreach ($unassignedGroupIds as $groupId) {
+            $chosenLecturerId = null;
+            $minAssignedCount = $maximumGroupsPerLecturer;
+
+            // Tìm giảng viên có ít nhóm nhất hiện tại (cũ + mới thêm)
+            foreach ($lecturerOrder as $candidateId) {
+                $currentCount = count($assignments[$candidateId]['group_ids']);
+                if ($currentCount < $maximumGroupsPerLecturer && $currentCount < $minAssignedCount) {
+                    $minAssignedCount = $currentCount;
+                    $chosenLecturerId = $candidateId;
                 }
             }
-            requireValue($lecturerId !== null, 409, 'Không thể phân công do đã đạt giới hạn 3 nhóm cho mỗi giảng viên.');
-            $insertStatement->execute([$groupId, $lecturerId, $actor['id']]);
-            $assignments[$lecturerId]['group_ids'][] = $groupId;
+
+            requireValue($chosenLecturerId !== null, 409, 'Không thể phân công do đã đạt giới hạn 3 nhóm cho mỗi giảng viên.');
+            $insertStatement->execute([$groupId, $chosenLecturerId, (int) $actor['id']]);
+            $assignments[$chosenLecturerId]['group_ids'][] = $groupId;
+            $addedGroupsByLecturer[$chosenLecturerId][] = $groupId;
         }
 
+        // Chỉ gửi thông báo cho giảng viên được bổ sung thêm nhóm mới
         $notificationStatement = $pdo->prepare(
             "INSERT INTO notifications
                 (user_id, type, title, body, entity_type, actor_user_id)
-             VALUES (?, 'lecturer_assignment', 'Bạn được phân công hướng dẫn nhóm', ?, 'lecturer_assignment', ?)"
+             VALUES (?, 'lecturer_assignment', 'Bạn được phân công thêm nhóm hướng dẫn', ?, 'lecturer_assignment', ?)"
         );
-        foreach ($assignments as $lecturerId => $assignment) {
-            if ($assignment['group_ids'] === []) {
+        foreach ($addedGroupsByLecturer as $lecturerId => $newGroupIds) {
+            if ($newGroupIds === []) {
                 continue;
             }
 
-            $placeholders = implode(',', array_fill(0, count($assignment['group_ids']), '?'));
+            $placeholders = implode(',', array_fill(0, count($newGroupIds), '?'));
             $groupDetailsStatement = queryStatement(
                 $pdo,
                 "SELECT sg.group_code, sg.group_name,
@@ -736,7 +778,7 @@ try {
                  WHERE sg.id IN ($placeholders)
                  GROUP BY sg.id, sg.group_code, sg.group_name
                  ORDER BY sg.group_name, sg.id",
-                $assignment['group_ids']
+                $newGroupIds
             );
             $groupDescriptions = [];
             foreach ($groupDetailsStatement->fetchAll(PDO::FETCH_ASSOC) as $group) {
@@ -753,10 +795,13 @@ try {
 
         $pdo->commit();
         respond(200, [
-            'message' => 'Phân công ngẫu nhiên giảng viên thành công.',
+            'message' => $unassignedGroupIds === []
+                ? 'Tất cả nhóm hiện tại đã có giảng viên, không có nhóm mới nào cần phân công.'
+                : 'Đã bổ sung phân công ngẫu nhiên đều cho các nhóm chưa có giảng viên.',
             'data' => array_values($assignments),
         ]);
     }
+
 
     if ($method === 'POST' && $action === 'create') {
         requireValue(apiIsStudentRole($actor), 403, 'Chỉ sinh viên mới được tạo nhóm.');
