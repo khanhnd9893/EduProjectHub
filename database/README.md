@@ -68,7 +68,7 @@ Do not import `xac_thuc.sql`: it is retired because its previous version created
 
 ## PHP connection
 
-`database/database.php` is the single PDO connection used by every endpoint. XAMPP defaults are `DB_HOST=localhost`, `DB_PORT=3306`, `DB_NAME=eduprojecthub`, `DB_USER=root`, and an empty `DB_PASSWORD`. Override them with PHP environment variables when needed. Do not use the local root account in a deployed environment.
+`Code/Backend/database.php` is the single PDO connection used by every endpoint. XAMPP defaults are `DB_HOST=localhost`, `DB_PORT=3306`, `DB_NAME=eduprojecthub`, `DB_USER=root`, and an empty `DB_PASSWORD`. Override them with PHP environment variables when needed. Do not use the local root account in a deployed environment.
 
 ## API contract
 
@@ -84,15 +84,16 @@ The report workspace displays a group-level average from `GET reports.php?action
 
 | Feature | PHP endpoint | Actions |
 |---|---|---|
-| Authentication | `auth.php` | `POST login`, `GET me`, `POST logout` |
-| Account management | `users.php` | Admin-only `GET users`, `POST create`, `PATCH update`, `DELETE delete` (blocked while referenced) |
-| Groups | `groups.php` | `GET groups/group/available_students/requests/invitations/sent_invitations/lecturer_assignments`, `POST create/request/invite/activate/assign_lecturer/add_member`, `PATCH update/review_request/respond_invitation/transfer_leader`, `DELETE remove_member/leave_group/dissolve` |
-| Topics | `topics.php` | `GET topics/registrations/suggestions`, `POST create/register`, `PATCH update/review_suggestion` |
+| Authentication | `auth.php` | `GET avatar/me/profile`, `POST login/logout/profile_update/change_password`, `PATCH profile/change_password` |
+| Account management | `users.php` | Admin-only `GET users`, `POST create/reset_password`, `PATCH update`, `DELETE delete` (blocked while referenced) |
+| Groups | `groups.php` | `GET csrf/groups/group/available_students/requests/invitations/sent_invitations/lecturer_assignments`, `POST create/request/invite/activate/assign_lecturers_random/add_member`, `PATCH update/review_request/respond_invitation/transfer_leader`, `DELETE remove_member/leave_group/dissolve` |
+| Topics | `topics.php` | `GET topics/topic/registrations/suggestions`, `POST create/register/delete`, `PATCH update/review_suggestion/cancel_registration`, `DELETE delete` |
 | Notifications | `notifications.php` | `GET notifications`, `PATCH read/read_all` |
-| Tasks | `tasks.php` | tasks, task, create/update/status/delete |
-| Progress | `progress.php` | group progress |
+| Tasks | `tasks.php` | `GET csrf/tasks/task`, `POST create`, `PATCH update/status`, `DELETE delete` |
+| Progress | `progress.php` | `GET group` |
 | Semester rounds | `semesters.php` | `GET semesters/semester` (admin read-only), `POST create`, `PATCH update`, `DELETE/POST delete` (training manager) |
-| Reports and grades | `reports.php` | `GET reports/report/download/report_scores/grades`, `POST submit/feedback/reply_feedback` |
+| Reports and grades | `reports.php` | `GET reports/report/download/report_scores/grades`, `POST submit/create/feedback/reply_feedback`, `PATCH update/update_feedback_score` |
+| Defense | `defense.php` | `GET lecturers/councils/schedules/schedule/grade_summary`, `POST create_council/create_schedule/score/save_grade/publish_grades`, `PATCH update_council/update_schedule` |
 | Chatbot | `chatbot.php` | `GET faqs/sessions/messages/manage_faqs`, `POST send/answer_feedback/create_faq`, `PATCH update_faq` |
 
 Report uploads accept PDF/DOC/DOCX/ZIP up to 100 MiB. Files are stored under `Code/Backend/storage/reports`, which denies direct Apache access; only metadata is returned by the API. For Apache with mod_php and AllowOverride enabled, `Code/Backend/.htaccess` sets `upload_max_filesize` to 100M and `post_max_size` to 110M. For other servers configure those PHP limits, enable `file_uploads`, and ensure any web server or proxy body limit also permits at least 110 MiB.
