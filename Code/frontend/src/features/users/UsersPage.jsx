@@ -37,6 +37,7 @@ function UsersPage() {
   const [editingUser, setEditingUser] = useState(null)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [statusTarget, setStatusTarget] = useState(null)
+  const [resetTarget, setResetTarget] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [query, setQuery] = useState('')
   const [roleFilter, setRoleFilter] = useState('all')
@@ -156,6 +157,7 @@ function UsersPage() {
   async function handleStatusChange() {
     if (!statusTarget) return
     setError('')
+    setSuccess('')
     setIsSaving(true)
     const nextStatus = statusTarget.accountStatus === 'active' ? 'locked' : 'active'
     if (
@@ -164,21 +166,23 @@ function UsersPage() {
     ) {
       setError('Không thể khóa hoặc vô hiệu hóa chính tài khoản đang đăng nhập.')
       setIsSaving(false)
+      setStatusTarget(null)
       return
     }
     try {
       const saved = await usersApi.updateStatus(statusTarget.id, nextStatus)
       setUsers((current) => current.map((user) => (user.id === saved.id ? saved : user)))
       setSuccess(nextStatus === 'locked' ? 'Đã khóa tài khoản.' : 'Đã mở khóa tài khoản.')
-      setStatusTarget(null)
     } catch (statusError) {
       setError(statusError.message || 'Không thể đổi trạng thái tài khoản.')
     } finally {
       setIsSaving(false)
+      setStatusTarget(null)
     }
   }
 
   async function handleResetPassword(user) {
+    if (!user) return
     setError('')
     setSuccess('')
     setTemporaryPassword('')
@@ -201,6 +205,7 @@ function UsersPage() {
       setError(resetError.message || 'Không thể reset mật khẩu.')
     } finally {
       setResettingUserId(null)
+      setResetTarget(null)
     }
   }
 
@@ -216,11 +221,11 @@ function UsersPage() {
         current.filter((user) => user.id !== deleteTarget.id),
       )
       setSuccess(`Đã xóa tài khoản ${deleteTarget.username}.`)
-      setDeleteTarget(null)
     } catch (deleteError) {
       setError(deleteError.message || 'Không thể xóa tài khoản.')
     } finally {
       setIsSaving(false)
+      setDeleteTarget(null)
     }
   }
 
@@ -284,7 +289,7 @@ function UsersPage() {
                     className="button-secondary"
                     disabled={resettingUserId === user.id}
                     type="button"
-                    onClick={() => handleResetPassword(user)}
+                    onClick={() => setResetTarget(user)}
                   >
                     {resettingUserId === user.id ? 'Đang gửi...' : 'Reset mật khẩu'}
                   </button>
@@ -304,36 +309,76 @@ function UsersPage() {
         </section>
       )}
       {statusTarget && (
-        <div className="users-modal-backdrop" role="presentation">
-          <section className="workspace-panel users-modal" role="dialog" aria-modal="true" aria-labelledby="user-status-title">
-            <h2 id="user-status-title">{statusTarget.accountStatus === 'active' ? 'Khóa tài khoản?' : 'Mở khóa tài khoản?'}</h2>
-            <p>Bạn có chắc muốn thay đổi trạng thái tài khoản <strong>{statusTarget.username}</strong> không?</p>
-            <div className="users-modal-actions">
-              <button className="button-secondary" type="button" disabled={isSaving} onClick={() => setStatusTarget(null)}>Hủy</button>
-              <button type="button" disabled={isSaving} onClick={handleStatusChange}>{isSaving ? 'Đang lưu...' : 'Xác nhận'}</button>
-            </div>
-          </section>
-        </div>
+        <UsersConfirmModal
+          titleId="user-status-title"
+          title={statusTarget.accountStatus === 'active' ? 'Khóa tài khoản?' : 'Mở khóa tài khoản?'}
+          confirmLabel={isSaving ? 'Đang lưu...' : 'Xác nhận'}
+          isBusy={isSaving}
+          onCancel={() => setStatusTarget(null)}
+          onConfirm={handleStatusChange}
+        >
+          <p>Bạn có chắc muốn thay đổi trạng thái tài khoản <strong>{statusTarget.username}</strong> không?</p>
+        </UsersConfirmModal>
+      )}
+      {resetTarget && (
+        <UsersConfirmModal
+          titleId="user-reset-title"
+          title="Reset mật khẩu?"
+          confirmLabel={resettingUserId === resetTarget.id ? 'Đang gửi...' : 'Reset mật khẩu'}
+          isBusy={resettingUserId === resetTarget.id}
+          onCancel={() => setResetTarget(null)}
+          onConfirm={() => handleResetPassword(resetTarget)}
+        >
+          <p>
+            Bạn có chắc muốn reset mật khẩu cho tài khoản <strong>{resetTarget.username}</strong> ({resetTarget.fullName})?
+          </p>
+          <p className="muted">
+            Hệ thống sẽ tạo mật khẩu tạm thời mới và gửi qua email tới {resetTarget.email}.
+          </p>
+        </UsersConfirmModal>
       )}
       {deleteTarget && (
-        <div className="users-modal-backdrop" role="presentation">
-          <section className="workspace-panel users-modal" role="dialog" aria-modal="true" aria-labelledby="user-delete-title">
-            <h2 id="user-delete-title">Xóa tài khoản?</h2>
-            <p>
-              Bạn có chắc muốn xóa tài khoản <strong>{deleteTarget.username}</strong> ({deleteTarget.fullName})?
-              Thao tác này không thể hoàn tác.
-            </p>
-            <p className="muted">
-              Tài khoản có dữ liệu liên quan sẽ không bị xóa để bảo vệ lịch sử hệ thống.
-            </p>
-            <div className="users-modal-actions">
-              <button className="button-secondary" type="button" disabled={isSaving} onClick={() => setDeleteTarget(null)}>Hủy</button>
-              <button type="button" disabled={isSaving} onClick={handleDeleteUser}>{isSaving ? 'Đang xóa...' : 'Xóa tài khoản'}</button>
-            </div>
-          </section>
-        </div>
+        <UsersConfirmModal
+          titleId="user-delete-title"
+          title="Xóa tài khoản?"
+          confirmLabel={isSaving ? 'Đang xóa...' : 'Xóa tài khoản'}
+          isBusy={isSaving}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={handleDeleteUser}
+        >
+          <p>
+            Bạn có chắc muốn xóa tài khoản <strong>{deleteTarget.username}</strong> ({deleteTarget.fullName})?
+            Thao tác này không thể hoàn tác.
+          </p>
+          <p className="muted">
+            Tài khoản có dữ liệu liên quan sẽ không bị xóa để bảo vệ lịch sử hệ thống.
+          </p>
+        </UsersConfirmModal>
       )}
     </section>
+  )
+}
+
+function UsersConfirmModal({
+  titleId,
+  title,
+  confirmLabel,
+  isBusy,
+  onCancel,
+  onConfirm,
+  children,
+}) {
+  return (
+    <div className="users-modal-backdrop" role="presentation">
+      <section className="workspace-panel users-modal" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <h2 id={titleId}>{title}</h2>
+        {children}
+        <div className="users-modal-actions">
+          <button className="button-secondary" type="button" disabled={isBusy} onClick={onCancel}>Hủy</button>
+          <button type="button" disabled={isBusy} onClick={onConfirm}>{confirmLabel}</button>
+        </div>
+      </section>
+    </div>
   )
 }
 

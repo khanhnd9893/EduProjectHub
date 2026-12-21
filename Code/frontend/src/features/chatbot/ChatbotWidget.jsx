@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import ChatbotPage from './ChatbotPage.jsx'
 
 function ChatbotWidget() {
   const location = useLocation()
+  const navigate = useNavigate()
   const [isOpen, setIsOpen] = useState(false)
   const [hasOpened, setHasOpened] = useState(false)
   const [handledLegacyKey, setHandledLegacyKey] = useState(null)
@@ -15,6 +16,17 @@ function ChatbotWidget() {
     setHasOpened(true)
     setIsOpen(true)
   }
+
+  useEffect(() => {
+    if (!location.state?.openChatbot) return
+
+    const state = { ...location.state }
+    delete state.openChatbot
+    navigate(`${location.pathname}${location.search}${location.hash}`, {
+      replace: true,
+      state,
+    })
+  }, [location, navigate])
 
   function openChat() {
     setHasOpened(true)
