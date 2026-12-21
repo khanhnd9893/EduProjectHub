@@ -1,6 +1,6 @@
 # Bộ Sơ Đồ Hệ Thống EduProjectHub (PlantUML)
 
-Tài liệu này tổng hợp đầy đủ **35 sơ đồ** (**ERD**, **Use Case**, **Flowchart**, **Activity** và **Sequence**) theo cú pháp **PlantUML** (`@startuml ... @enduml`). Các **sơ đồ tổng quát** (`1.1`, `2.1`, `3.1`, `4.1`, `5.1`) đã được **tối ưu bố cục** (gom nhóm màu sắc rõ ràng, phân tầng đều đặn, căn chỉnh `nodesep`/`ranksep`, giảm rối dây nối) để dễ dàng quan sát và chèn vào báo cáo.
+Tài liệu này tổng hợp đầy đủ **36 sơ đồ** (**ERD**, **Use Case**, **Flowchart**, **Activity** và **Sequence**) theo cú pháp **PlantUML** (`@startuml ... @enduml`). Các **sơ đồ tổng quát** (`1.1`, `2.1`, `3.1`, `4.1`, `5.1`) đã được **tối ưu bố cục** (gom nhóm màu sắc rõ ràng, phân tầng đều đặn, căn chỉnh `nodesep`/`ranksep`, giảm rối dây nối) để dễ dàng quan sát và chèn vào báo cáo.
 
 > **Mẹo xem trong VS Code:** Cài extension **PlantUML**, cấu hình `plantuml.render = PlantUMLServer` và `plantuml.server = https://www.plantuml.com/plantuml`, sau đó đặt con trỏ vào bên trong từng khối `@startuml ... @enduml` và nhấn **`Alt + D`**.
 
@@ -14,7 +14,7 @@ Tài liệu này tổng hợp đầy đủ **35 sơ đồ** (**ERD**, **Use Case
 
 4. [Activity — Biểu đồ hoạt động](#4-activity--biểu-đồ-hoạt-động) (5 sơ đồ)
 
-5. [Sequence — Biểu đồ tuần tự](#5-sequence--biểu-đồ-tuần-tự) (11 sơ đồ)
+5. [Sequence — Biểu đồ tuần tự](#5-sequence--biểu-đồ-tuần-tự) (12 sơ đồ)
 
 ## 1. ERD — Sơ đồ thực thể liên kết
 
@@ -22,13 +22,16 @@ Tài liệu này tổng hợp đầy đủ **35 sơ đồ** (**ERD**, **Use Case
 
 ```plantuml
 @startuml
+set separator none
+skinparam legendBackgroundColor #F8FAFC
+skinparam legendBorderColor #CBD5E1
 title ERD TỔNG QUÁT HỆ THỐNG EDUPROJECTHUB (24 BẢNG)
 top to bottom direction
 hide circle
 hide members
 skinparam linetype ortho
-skinparam nodesep 60
-skinparam ranksep 75
+skinparam nodesep 35
+skinparam ranksep 55
 skinparam shadowing false
 skinparam roundcorner 8
 skinparam padding 6
@@ -86,52 +89,51 @@ package "6. Chatbot AI" #ECFEFF {
   entity "chat_messages" as chat_messages
 }
 
-' Nội bộ cụm 1 (Lõi)
+' Chuỗi nghiệp vụ chính
 project_rounds ||--o{ student_groups
-users ||--o{ student_groups : "trưởng nhóm / tạo"
-student_groups ||--o{ group_members
-users ||--o{ group_members
-student_groups ||--o{ group_invitations
-users ||--o{ group_invitations : "mời / được mời"
-student_groups ||--o{ group_requests
-users ||--o{ group_requests : "gửi / duyệt"
-student_groups ||--o{ group_lecturers
-users ||--o{ group_lecturers : "GV / phân công"
-
-' Cụm 2 (Đề tài)
 project_rounds ||--o{ project_topics
-users |o--o{ project_topics : "GVHD / tạo"
-project_topics ||--o{ topic_registrations
-student_groups ||--o{ topic_registrations
 project_rounds ||--o{ topic_suggestions
+project_rounds ||--o{ defense_councils
+
+student_groups ||--o{ group_members
+student_groups ||--o{ group_invitations
+student_groups ||--o{ group_requests
+student_groups ||--o{ group_lecturers
+student_groups ||--o{ topic_registrations
 student_groups ||--o{ topic_suggestions
-project_topics |o--o{ topic_suggestions : "tạo từ"
-
-' Cụm 3 (Nhiệm vụ & Thông báo)
 student_groups ||--o{ tasks
-users |o--o{ tasks : "giao / tạo"
-users ||--o{ notifications : "nhận / tác nhân"
-
-' Cụm 4 (Báo cáo)
 student_groups ||--o{ reports
+student_groups ||--o{ defense_schedules
+student_groups ||--o{ final_grades
+
+project_topics ||--o{ topic_registrations
+project_topics |o--o{ topic_suggestions
 reports ||--o{ report_versions
 report_versions ||--o{ report_feedback
 report_feedback ||--o{ report_feedback_replies
-
-' Cụm 5 (Bảo vệ & Điểm)
-project_rounds ||--o{ defense_councils
 defense_councils ||--o{ defense_council_members
-users ||--o{ defense_council_members
 defense_councils ||--o{ defense_schedules
-student_groups ||--o{ defense_schedules
 defense_schedules ||--o{ defense_scores
-student_groups ||--o{ final_grades
-users ||--o{ final_grades
-
-' Cụm 6 (Chatbot)
-users |o--o{ chatbot_faqs : "tạo"
-users ||--o{ chat_sessions
 chat_sessions ||--o{ chat_messages
+
+' Quan hệ chính của users
+users ||--o{ student_groups
+users ||--o{ group_members
+users ||--o{ group_lecturers
+users ||--o{ notifications
+users ||--o{ chat_sessions
+users |o--o{ chatbot_faqs
+
+' Xếp cụm 5, 6 xuống hàng dưới cho gọn
+topic_registrations -[hidden]down- defense_councils
+topic_suggestions -[hidden]down- final_grades
+notifications -[hidden]down- chat_sessions
+
+legend bottom left
+  **Quan hệ của users được lược bớt cho dễ nhìn** (xem đủ ở 1.2 - 1.7). users còn nối 1-n tới:
+  group_invitations, group_requests, project_topics, topic_registrations, topic_suggestions, tasks, reports, report_versions,
+  report_feedback, report_feedback_replies, defense_council_members, defense_scores, final_grades
+end legend
 @enduml
 ```
 
@@ -139,11 +141,11 @@ chat_sessions ||--o{ chat_messages
 
 ```plantuml
 @startuml
+title ERD: TÀI KHOẢN, ĐỢT ĐỒ ÁN & NHÓM
 left to right direction
 hide circle
-skinparam linetype ortho
-skinparam nodesep 55
-skinparam ranksep 85
+skinparam nodesep 45
+skinparam ranksep 110
 skinparam shadowing false
 skinparam roundcorner 6
 skinparam class {
@@ -270,11 +272,11 @@ users ||--o{ group_lecturers : "assigned_by"
 
 ```plantuml
 @startuml
+title ERD: ĐỀ TÀI, GỢI Ý & ĐĂNG KÝ ĐỀ TÀI
 left to right direction
 hide circle
-skinparam linetype ortho
-skinparam nodesep 55
-skinparam ranksep 85
+skinparam nodesep 45
+skinparam ranksep 110
 skinparam shadowing false
 skinparam roundcorner 6
 skinparam class {
@@ -371,11 +373,11 @@ project_topics |o--o{ topic_suggestions : "created_topic_id"
 
 ```plantuml
 @startuml
+title ERD: NHIỆM VỤ & THÔNG BÁO
 left to right direction
 hide circle
-skinparam linetype ortho
-skinparam nodesep 55
-skinparam ranksep 85
+skinparam nodesep 45
+skinparam ranksep 110
 skinparam shadowing false
 skinparam roundcorner 6
 skinparam class {
@@ -440,11 +442,11 @@ users |o--o{ notifications : "actor_user_id"
 
 ```plantuml
 @startuml
+title ERD: BÁO CÁO, NHẬN XÉT & PHẢN HỒI
 left to right direction
 hide circle
-skinparam linetype ortho
-skinparam nodesep 55
-skinparam ranksep 85
+skinparam nodesep 45
+skinparam ranksep 110
 skinparam shadowing false
 skinparam roundcorner 6
 skinparam class {
@@ -531,11 +533,11 @@ users |o--o{ report_feedback_replies : "lecturer_user_id"
 
 ```plantuml
 @startuml
+title ERD: HỘI ĐỒNG, LỊCH BẢO VỆ & ĐIỂM TỔNG KẾT
 left to right direction
 hide circle
-skinparam linetype ortho
-skinparam nodesep 55
-skinparam ranksep 85
+skinparam nodesep 45
+skinparam ranksep 110
 skinparam shadowing false
 skinparam roundcorner 6
 skinparam class {
@@ -631,11 +633,11 @@ users ||--o{ final_grades : "student_user_id"
 
 ```plantuml
 @startuml
+title ERD: CHATBOT FAQ & LỊCH SỬ HỘI THOẠI
 left to right direction
 hide circle
-skinparam linetype ortho
-skinparam nodesep 55
-skinparam ranksep 85
+skinparam nodesep 45
+skinparam ranksep 110
 skinparam shadowing false
 skinparam roundcorner 6
 skinparam class {
@@ -700,13 +702,16 @@ title USE CASE TỔNG QUÁT HỆ THỐNG EDUPROJECTHUB
 left to right direction
 skinparam shadowing false
 skinparam actorStyle awesome
-skinparam nodesep 40
-skinparam ranksep 110
 skinparam packageStyle rectangle
+skinparam nodesep 22
+skinparam ranksep 90
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
 skinparam usecase {
   BackgroundColor #EFF6FF
   BorderColor #2563EB
-  ArrowColor #475569
   FontSize 12
 }
 skinparam rectangle {
@@ -714,85 +719,73 @@ skinparam rectangle {
   BorderColor #64748B
   FontStyle bold
 }
+skinparam ArrowColor #475569
+skinparam legendBackgroundColor #F8FAFC
+skinparam legendBorderColor #CBD5E1
 
+actor "Người dùng\n(cả 5 vai trò)" as User #F1F5F9
 actor "Quản trị viên\n(admin)" as Admin #DBEAFE
 actor "Người đào tạo\n(training_manager)" as TM #DCFCE7
-actor "Giảng viên\n(lecturer)" as Lec #F3E8FF
-actor "Trưởng nhóm\n(team_leader)" as Leader #FEF3C7
-actor "Sinh viên\n(student)" as Stu #F1F5F9
 
 rectangle "Hệ thống EduProjectHub" {
   package "Dùng chung" #F8FAFC {
-    usecase "Đăng nhập 3 cổng / Hồ sơ / Đổi MK" as UC_Auth
-    usecase "Thông báo" as UC_Noti
-    usecase "Chatbot FAQ & Gemini AI" as UC_Chat
+    usecase "Đăng nhập 3 cổng / Hồ sơ / Đổi mật khẩu" as UC_Auth
+    usecase "Xem thông báo" as UC_Noti
+    usecase "Hỏi đáp Chatbot FAQ & Gemini AI" as UC_Chat
   }
-
   package "Quản trị & Tổ chức" #F0FDF4 {
-    usecase "Quản lý tài khoản & Reset MK SMTP" as UC_Users
+    usecase "Quản lý tài khoản & reset mật khẩu" as UC_Users
+    usecase "Tra cứu dữ liệu toàn hệ thống (chỉ đọc)" as UC_Read
     usecase "Quản lý đợt đồ án" as UC_Sem
+    usecase "Phân công giảng viên cho nhóm" as UC_Assign
+    usecase "Quản lý đề tài & duyệt gợi ý" as UC_TopicM
   }
-
   package "Nghiệp vụ đồ án" #EFF6FF {
-    usecase "Quản lý, gợi ý & đăng ký đề tài" as UC_Topic
-    usecase "Quản lý nhóm & phân công GV" as UC_Group
-    usecase "Quản lý nhiệm vụ & tiến độ" as UC_Task
-    usecase "Báo cáo, chấm điểm & phản hồi" as UC_Report
-    usecase "Hội đồng, lịch bảo vệ & điểm tổng kết" as UC_Def
+    usecase "Hội đồng, lịch bảo vệ & điểm tổng kết\n(mới có API)" as UC_Def
+    usecase "Tạo đợt báo cáo, nhận xét & chấm điểm" as UC_Grade
+    usecase "Giao & sửa nhiệm vụ" as UC_TaskM
+    usecase "Quản lý nhóm, mời & duyệt thành viên" as UC_GroupM
+    usecase "Đăng ký / gợi ý / tạo đề tài cho nhóm" as UC_TopicR
+    usecase "Tạo nhóm / xin vào nhóm / nhận lời mời" as UC_Join
+    usecase "Cập nhật nhiệm vụ & xem tiến độ" as UC_Task
+    usecase "Nộp báo cáo, phản hồi & xem điểm" as UC_Report
   }
 }
 
-' Admin
-Admin --> UC_Auth
-Admin --> UC_Users
-Admin --> UC_Noti
-Admin --> UC_Chat
-Admin ..> UC_Sem : "Chỉ đọc"
-Admin ..> UC_Topic : "Chỉ đọc"
-Admin ..> UC_Group : "Chỉ đọc"
-Admin ..> UC_Task : "Chỉ đọc"
-Admin ..> UC_Report : "Chỉ đọc"
-Admin ..> UC_Def : "Chỉ đọc"
+actor "Giảng viên\n(lecturer)" as Lec #F3E8FF
+actor "Trưởng nhóm\n(team_leader)" as Leader #FEF3C7
+actor "Sinh viên\n(student)" as Stu #FFEDD5
 
-' Training Manager
-TM --> UC_Auth
-TM --> UC_Sem
-TM --> UC_Topic
-TM --> UC_Group
-TM --> UC_Task
-TM --> UC_Report
-TM --> UC_Def
-TM --> UC_Noti
-TM --> UC_Chat
+User -- UC_Auth
+User -- UC_Noti
+User -- UC_Chat
 
-' Lecturer
-Lec --> UC_Auth
-Lec ..> UC_Sem : "Chỉ đọc"
-Lec ..> UC_Topic : "Chỉ đọc"
-Lec ..> UC_Group : "Chỉ đọc"
-Lec --> UC_Task
-Lec --> UC_Report
-Lec --> UC_Def
-Lec --> UC_Noti
-Lec --> UC_Chat
+Admin -- UC_Users
+Admin -- UC_Read
 
-' Team Leader
-Leader --> UC_Auth
-Leader --> UC_Topic
-Leader --> UC_Group
-Leader --> UC_Task
-Leader --> UC_Report
-Leader --> UC_Noti
-Leader --> UC_Chat
+TM -- UC_Sem
+TM -- UC_Assign
+TM -- UC_TopicM
+TM -- UC_Def
 
-' Student
-Stu --> UC_Auth
-Stu --> UC_Topic
-Stu --> UC_Group
-Stu --> UC_Task
-Stu --> UC_Report
-Stu --> UC_Noti
-Stu --> UC_Chat
+UC_Def -- Lec
+UC_Grade -- Lec
+UC_TaskM -- Lec
+
+UC_TaskM -- Leader
+UC_GroupM -- Leader
+UC_TopicR -- Leader
+
+UC_Join -- Stu
+UC_Task -- Stu
+UC_Report -- Stu
+
+Leader -|> Stu
+
+legend bottom left
+  Cả 5 vai trò đều kế thừa **Người dùng** (không vẽ mũi tên cho đỡ rối).
+  **Trưởng nhóm** kế thừa mọi chức năng của **Sinh viên**.
+end legend
 @enduml
 ```
 
@@ -800,16 +793,30 @@ Stu --> UC_Chat
 
 ```plantuml
 @startuml
+title USE CASE: XÁC THỰC, HỒ SƠ & QUẢN LÝ TÀI KHOẢN
 left to right direction
 skinparam shadowing false
 skinparam actorStyle awesome
-skinparam linetype ortho
-skinparam nodesep 30
-skinparam ranksep 85
+skinparam packageStyle rectangle
+skinparam nodesep 22
+skinparam ranksep 90
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
 skinparam usecase {
   BackgroundColor #EFF6FF
   BorderColor #2563EB
+  FontSize 12
 }
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #64748B
+  FontStyle bold
+}
+skinparam ArrowColor #475569
+skinparam legendBackgroundColor #F8FAFC
+skinparam legendBorderColor #CBD5E1
 
 actor "Người dùng\n(5 vai trò)" as U
 actor "Quản trị viên\n(admin)" as A
@@ -827,16 +834,21 @@ rectangle "Xác thực, Hồ sơ & Tài khoản" {
   usecase "Xóa tài khoản (chưa ràng buộc FK)" as A5
 }
 
-U --> U1 : "xác thực"
-U --> U2 : "thoát phiên"
-U --> U3 : "cập nhật"
-U --> U4 : "upload ảnh"
-U --> U5 : "đổi MK"
-A --> A1 : "tra cứu"
-A --> A2 : "tạo mới"
-A --> A3 : "chỉnh sửa"
-A --> A4 : "reset MK"
-A --> A5 : "xóa"
+U -- U1
+U -- U2
+U -- U3
+U -- U4
+U -- U5
+A -|> U
+A -- A1
+A -- A2
+A -- A3
+A -- A4
+A -- A5
+
+legend bottom left
+  Quản trị viên cũng là Người dùng nên có đủ các chức năng dùng chung.
+end legend
 @enduml
 ```
 
@@ -844,16 +856,30 @@ A --> A5 : "xóa"
 
 ```plantuml
 @startuml
+title USE CASE: ĐỢT ĐỒ ÁN & ĐỀ TÀI
 left to right direction
 skinparam shadowing false
 skinparam actorStyle awesome
-skinparam linetype ortho
-skinparam nodesep 30
-skinparam ranksep 85
+skinparam packageStyle rectangle
+skinparam nodesep 22
+skinparam ranksep 90
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
 skinparam usecase {
   BackgroundColor #EFF6FF
   BorderColor #2563EB
+  FontSize 12
 }
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #64748B
+  FontStyle bold
+}
+skinparam ArrowColor #475569
+skinparam legendBackgroundColor #F8FAFC
+skinparam legendBorderColor #CBD5E1
 
 actor "Người đào tạo" as TM
 actor "Quản trị viên" as A
@@ -874,22 +900,27 @@ rectangle "Đợt đồ án & Đề tài" {
   usecase "Đăng ký / hủy đăng ký đề tài" as T7
 }
 
-A ..> S1 : "chỉ đọc"
-A ..> T1 : "chỉ đọc"
-L ..> S1 : "chỉ đọc"
-L ..> T1 : "chỉ đọc"
-TM --> S1 : "xem"
-TM --> S2 : "quản lý"
-TM --> S3 : "xóa"
-TM --> T1 : "xem"
-TM --> T2 : "quản lý"
-TM --> T3 : "lưu trữ"
-TM --> T4 : "duyệt"
-TL --> T1 : "xem"
-TL --> T5 : "đề xuất"
-TL --> T6 : "tạo & nhận"
-TL --> T7 : "đăng ký"
-S --> T1 : "xem"
+A -- S1
+A -- T1
+L -- S1
+L -- T1
+TM -- S1
+TM -- S2
+TM -- S3
+TM -- T1
+TM -- T2
+TM -- T3
+TM -- T4
+TL -|> S
+TL -- T5
+TL -- T6
+TL -- T7
+S -- T1
+
+legend bottom left
+  Trưởng nhóm kế thừa Sinh viên.
+  Quản trị viên và Giảng viên chỉ xem, không sửa.
+end legend
 @enduml
 ```
 
@@ -897,16 +928,30 @@ S --> T1 : "xem"
 
 ```plantuml
 @startuml
+title USE CASE: NHÓM & PHÂN CÔNG GIẢNG VIÊN
 left to right direction
 skinparam shadowing false
 skinparam actorStyle awesome
-skinparam linetype ortho
-skinparam nodesep 30
-skinparam ranksep 85
+skinparam packageStyle rectangle
+skinparam nodesep 22
+skinparam ranksep 90
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
 skinparam usecase {
   BackgroundColor #EFF6FF
   BorderColor #2563EB
+  FontSize 12
 }
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #64748B
+  FontStyle bold
+}
+skinparam ArrowColor #475569
+skinparam legendBackgroundColor #F8FAFC
+skinparam legendBorderColor #CBD5E1
 
 actor "Người đào tạo" as TM
 actor "Quản trị viên" as A
@@ -916,7 +961,7 @@ actor "Sinh viên" as S
 
 rectangle "Nhóm & Phân công GV" {
   usecase "Xem danh sách & chi tiết nhóm" as G1
-  usecase "Phân công GV ngẫu nhiên (<= 3 nhóm/GV)" as G2
+  usecase "Phân công GV ngẫu nhiên cho nhóm chưa có GV\n(<= 3 nhóm/GV)" as G2
   usecase "Tạo nhóm mới (tự nâng team_leader)" as G3
   usecase "Xin vào nhóm bằng mã nhóm" as G4
   usecase "Phản hồi lời mời / rời nhóm" as G5
@@ -926,18 +971,24 @@ rectangle "Nhóm & Phân công GV" {
   usecase "Chuyển trưởng nhóm / kích hoạt nhóm (API)" as G9
 }
 
-A ..> G1 : "chỉ đọc"
-L ..> G1 : "chỉ đọc"
-TM --> G1 : "xem"
-TM --> G2 : "phân công"
-S --> G1 : "xem"
-S --> G3 : "tạo nhóm"
-S --> G4 : "gửi yêu cầu"
-S --> G5 : "phản hồi"
-TL --> G6 : "mời"
-TL --> G7 : "duyệt"
-TL --> G8 : "quản lý"
-TL --> G9 : "chuyển quyền"
+A -- G1
+L -- G1
+TM -- G1
+TM -- G2
+S -- G1
+S -- G3
+S -- G4
+S -- G5
+TL -|> S
+TL -- G6
+TL -- G7
+TL -- G8
+TL -- G9
+
+legend bottom left
+  Trưởng nhóm kế thừa Sinh viên, nhưng phải chuyển quyền trưởng nhóm trước khi rời nhóm.
+  Quản trị viên và Giảng viên chỉ xem, không sửa.
+end legend
 @enduml
 ```
 
@@ -945,16 +996,30 @@ TL --> G9 : "chuyển quyền"
 
 ```plantuml
 @startuml
+title USE CASE: NHIỆM VỤ & TIẾN ĐỘ
 left to right direction
 skinparam shadowing false
 skinparam actorStyle awesome
-skinparam linetype ortho
-skinparam nodesep 30
-skinparam ranksep 85
+skinparam packageStyle rectangle
+skinparam nodesep 22
+skinparam ranksep 90
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
 skinparam usecase {
   BackgroundColor #EFF6FF
   BorderColor #2563EB
+  FontSize 12
 }
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #64748B
+  FontStyle bold
+}
+skinparam ArrowColor #475569
+skinparam legendBackgroundColor #F8FAFC
+skinparam legendBorderColor #CBD5E1
 
 actor "Quản trị viên" as A
 actor "Người đào tạo" as TM
@@ -971,22 +1036,25 @@ rectangle "Nhiệm vụ & Tiến độ" {
   usecase "Xóa nhiệm vụ" as K6
 }
 
-A ..> K1 : "chỉ đọc"
-A ..> K2 : "chỉ đọc"
-TM --> K1 : "xem"
-TM --> K2 : "xem"
-TM --> K6 : "xóa"
-L --> K1 : "xem"
-L --> K2 : "xem"
-L --> K3 : "tạo / sửa"
-TL --> K1 : "xem"
-TL --> K2 : "xem"
-TL --> K3 : "tạo / sửa"
-TL --> K4 : "cập nhật"
-TL --> K5 : "hủy"
-S --> K1 : "xem"
-S --> K2 : "xem"
-S --> K4 : "cập nhật"
+A -- K1
+A -- K2
+TM -- K1
+TM -- K2
+TM -- K6
+L -- K1
+L -- K2
+L -- K3
+TL -|> S
+TL -- K3
+TL -- K5
+S -- K1
+S -- K2
+S -- K4
+
+legend bottom left
+  Trưởng nhóm kế thừa Sinh viên và cập nhật được trạng thái mọi nhiệm vụ của nhóm.
+  Quản trị viên chỉ xem, không sửa.
+end legend
 @enduml
 ```
 
@@ -994,16 +1062,30 @@ S --> K4 : "cập nhật"
 
 ```plantuml
 @startuml
+title USE CASE: BÁO CÁO, BẢO VỆ, THÔNG BÁO & CHATBOT
 left to right direction
 skinparam shadowing false
 skinparam actorStyle awesome
-skinparam linetype ortho
-skinparam nodesep 30
-skinparam ranksep 85
+skinparam packageStyle rectangle
+skinparam nodesep 22
+skinparam ranksep 90
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
 skinparam usecase {
   BackgroundColor #EFF6FF
   BorderColor #2563EB
+  FontSize 12
 }
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #64748B
+  FontStyle bold
+}
+skinparam ArrowColor #475569
+skinparam legendBackgroundColor #F8FAFC
+skinparam legendBorderColor #CBD5E1
 
 actor "Người đào tạo" as TM
 actor "Giảng viên" as L
@@ -1013,33 +1095,42 @@ actor "Tất cả vai trò" as U
 rectangle "Báo cáo, Bảo vệ, Thông báo & Chatbot" {
   usecase "Tạo đợt báo cáo" as R1
   usecase "Chỉnh sửa đợt báo cáo" as R2
-  usecase "Nộp tệp (<= 100MB) / link & tải tệp" as R3
+  usecase "Nộp tệp (<= 100MB) / link" as R3
+  usecase "Tải tệp đã nộp" as R7
   usecase "Nhận xét, chấm điểm (1 điểm/GV/đợt) & sửa điểm" as R4
   usecase "Phản hồi hai chiều dưới nhận xét" as R5
   usecase "Xem điểm trung bình báo cáo" as R6
   usecase "Quản lý hội đồng & lịch bảo vệ (API)" as D1
-  usecase "Chấm điểm bảo vệ & công bố điểm (API)" as D2
+  usecase "Chấm điểm bảo vệ (API)" as D2
+  usecase "Tổng hợp & công bố điểm (API)" as D3
   usecase "Xem & đánh dấu đã đọc thông báo" as N1
   usecase "Hỏi đáp Chatbot Gemini AI & báo sai" as C1
   usecase "Quản lý FAQ (API)" as C2
 }
 
-L --> R1 : "tạo đợt"
-L --> R3 : "tải tệp"
-L --> R4 : "chấm điểm"
-L --> R5 : "trả lời"
-L --> R6 : "xem điểm"
-L --> D2 : "chấm BV"
-L --> C2 : "quản lý FAQ"
-TM --> R2 : "chỉnh sửa"
-TM --> R6 : "xem điểm"
-TM --> D1 : "lập HĐ/lịch"
-TM --> D2 : "công bố điểm"
-S --> R3 : "nộp bài"
-S --> R5 : "phản hồi"
-S --> R6 : "xem điểm"
-U --> N1 : "xem / đánh dấu"
-U --> C1 : "hỏi đáp"
+L -- R1
+L -- R7
+L -- R4
+L -- R5
+L -- R6
+L -- D2
+L -- D3
+L -- C2
+TM -- R2
+TM -- R6
+TM -- D1
+TM -- D3
+S -- R3
+S -- R7
+S -- R5
+S -- R6
+U -- N1
+U -- C1
+
+legend bottom left
+  (API): đã có API, chưa có giao diện web.
+  Công bố điểm: Người đào tạo hoặc giảng viên là chủ tịch hội đồng.
+end legend
 @enduml
 ```
 
@@ -1067,7 +1158,7 @@ partition "Giai đoạn 1: Khởi tạo & Chuẩn bị" #F8FAFC {
   :1. Admin đăng nhập /admin-login & tạo tài khoản;
   :2. Người đào tạo tạo & mở đợt đồ án;
   :3. Sinh viên tạo nhóm hoặc tham gia nhóm;
-  :4. Người đào tạo phân công GV ngẫu nhiên (<= 3 nhóm/GV);
+  :4. Người đào tạo phân công GV cho nhóm chưa có GV (<= 3 nhóm/GV);
   :5. Trưởng nhóm đăng ký / gợi ý / tạo đề tài;
 }
 
@@ -1080,8 +1171,8 @@ partition "Giai đoạn 2: Thực hiện & Báo cáo định kỳ" #F0FDF4 {
 }
 
 partition "Giai đoạn 3: Bảo vệ & Tổng kết" #FAF5FF {
-  :8. Tạo hội đồng, xếp lịch bảo vệ & chấm điểm;
-  :9. Công bố final_grades (published);
+  :8. Tạo hội đồng, xếp lịch bảo vệ & chấm điểm\n(mới có API, chưa có giao diện);
+  :9. Công bố điểm tổng kết (mới có API);
   :10. Người đào tạo đóng đợt đồ án;
 }
 stop
@@ -1092,6 +1183,7 @@ stop
 
 ```plantuml
 @startuml
+title FLOWCHART: ĐĂNG NHẬP 3 CỔNG
 skinparam shadowing false
 skinparam roundcorner 10
 skinparam nodesep 40
@@ -1114,11 +1206,12 @@ else (Có)
     :Trả 401: Sai tài khoản hoặc mật khẩu;
     stop
   else (Có)
-    if (Role khớp cổng đăng nhập?) then (Không)
-      :Hủy phiên & báo sai cổng;
+    :Cập nhật last_login_at, regenerate session\n& tạo CSRF token, trả 200 kèm role;
+    if (Frontend: role khớp cổng đăng nhập?) then (Không)
+      :Gọi API logout để hủy phiên;
+      :Báo "Tài khoản không thuộc cổng này";
       stop
     else (Có)
-      :Regenerate session, tạo CSRF token, cập nhật last_login_at;
       :Chuyển vào /dashboard;
       stop
     endif
@@ -1131,6 +1224,7 @@ endif
 
 ```plantuml
 @startuml
+title FLOWCHART: RESET MẬT KHẨU & GỬI EMAIL
 skinparam shadowing false
 skinparam roundcorner 10
 skinparam nodesep 40
@@ -1175,6 +1269,7 @@ endif
 
 ```plantuml
 @startuml
+title FLOWCHART: ĐÓNG ĐỢT ĐỒ ÁN
 skinparam shadowing false
 skinparam roundcorner 10
 skinparam nodesep 40
@@ -1213,6 +1308,7 @@ endif
 
 ```plantuml
 @startuml
+title FLOWCHART: NỘP BÁO CÁO
 skinparam shadowing false
 skinparam roundcorner 10
 skinparam nodesep 40
@@ -1256,6 +1352,7 @@ endif
 
 ```plantuml
 @startuml
+title FLOWCHART: CHATBOT HỎI ĐÁP GEMINI AI
 skinparam shadowing false
 skinparam roundcorner 10
 skinparam nodesep 40
@@ -1324,16 +1421,14 @@ fork again
   |#FFFBEB|Sinh viên / Trưởng nhóm|
   :Tạo hoặc tham gia nhóm;
   |#F0FDF4|Người đào tạo|
-  :Phân công GV ngẫu nhiên;
-  |#FAF5FF|Giảng viên|
-  :Giao & sửa nhiệm vụ;
+  :Phân công GV cho nhóm;
 end fork
 
 |#FFFBEB|Sinh viên / Trưởng nhóm|
 :Đăng ký / tạo đề tài;
 
 |#FAF5FF|Giảng viên|
-:Tạo đợt báo cáo;
+:Giao nhiệm vụ & tạo đợt báo cáo;
 
 |#FFFBEB|Sinh viên / Trưởng nhóm|
 :Làm nhiệm vụ & nộp báo cáo;
@@ -1345,10 +1440,10 @@ end fork
 :Phản hồi nhận xét & xem điểm;
 
 |#F0FDF4|Người đào tạo|
-:Quản lý hội đồng & lịch bảo vệ;
+:Quản lý hội đồng & lịch bảo vệ\n(mới có API);
 
 |#FAF5FF|Giảng viên|
-:Chấm điểm hội đồng bảo vệ;
+:Chấm điểm bảo vệ\n(mới có API);
 
 |#F0FDF4|Người đào tạo|
 :Công bố điểm & đóng đợt đồ án;
@@ -1363,40 +1458,48 @@ stop
 
 ```plantuml
 @startuml
+title ACTIVITY: GỢI Ý / TẠO & THAM GIA / ĐĂNG KÝ ĐỀ TÀI
 skinparam shadowing false
 skinparam roundcorner 10
-skinparam swimlaneWidth same
-skinparam nodesep 35
-skinparam ranksep 45
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #475569
+  FontSize 12
+  DiamondBackgroundColor #FEF3C7
+  DiamondBorderColor #D97706
+}
 
 |#FFFBEB|Trưởng nhóm|
 start
 switch (Chọn hình thức?)
 case (Đăng ký đề tài có sẵn)
-  :Chọn đề tài open còn chỉ tiêu;
+  :Chọn đề tài open\ncòn chỉ tiêu;
   |#F8FAFC|Hệ thống (topics.php)|
-  :Kiểm tra nhóm, đợt mở & chưa có đề tài;
-  :Tạo topic_registrations = approved;
+  :Kiểm tra nhóm, đợt mở\n& chưa có đề tài;
+  :Tạo đăng ký\n(approved);
 case (Tạo và tham gia ngay)
   |#FFFBEB|Trưởng nhóm|
-  :Nhập mã, tên, mô tả đề tài;
+  :Nhập mã, tên,\nmô tả đề tài;
   |#F8FAFC|Hệ thống (topics.php)|
-  :Kiểm tra nhóm, đợt mở & chưa có đề tài;
-  :Tạo project_topics (open) + registration (approved);
+  :Kiểm tra nhóm, đợt mở\n& chưa có đề tài;
+  :Tạo đề tài (open)\n& đăng ký (approved);
 case (Gửi gợi ý)
   |#FFFBEB|Trưởng nhóm|
   :Nhập đề xuất đề tài;
   |#F8FAFC|Hệ thống (topics.php)|
-  :Tạo topic_suggestions = pending;
+  :Tạo gợi ý\n(pending);
   |#F0FDF4|Người đào tạo|
   if (Duyệt gợi ý?) then (Đồng ý)
     |#F8FAFC|Hệ thống (topics.php)|
-    :Tạo project_topics (open) & cập nhật suggestion;
+    :Tạo đề tài (open)\n& cập nhật gợi ý;
   else (Từ chối)
     |#F0FDF4|Người đào tạo|
     :Từ chối (rejected);
   endif
 endswitch
+|#FFFBEB|Trưởng nhóm|
 stop
 @enduml
 ```
@@ -1405,29 +1508,45 @@ stop
 
 ```plantuml
 @startuml
+title ACTIVITY: PHÂN CÔNG GIẢNG VIÊN NGẪU NHIÊN
 skinparam shadowing false
 skinparam roundcorner 10
-skinparam nodesep 35
-skinparam ranksep 45
+skinparam nodesep 30
+skinparam ranksep 40
 skinparam activity {
-  BackgroundColor #F0FDF4
-  BorderColor #16A34A
+  BackgroundColor #FFFFFF
+  BorderColor #475569
+  FontSize 12
+  DiamondBackgroundColor #FEF3C7
+  DiamondBorderColor #D97706
 }
 
+|#F0FDF4|Người đào tạo|
 start
-:Người đào tạo bấm Phân công ngẫu nhiên;
-:BEGIN & khóa users (lecturer active) và student_groups (!= dissolved);
-if (Số nhóm <= số GV * 3?) then (Không)
-  :ROLLBACK & trả 409;
+:Bấm Phân công ngẫu nhiên & xác nhận;
+|#F8FAFC|Hệ thống (groups.php)|
+:BEGIN: khóa giảng viên active,\nđọc phân công hiện có (giữ nguyên);
+:Lấy các nhóm chưa giải tán\nvà CHƯA có giảng viên;
+if (Có nhóm chưa có giảng viên?) then (Không)
+  :COMMIT, trả 200:\nTất cả nhóm đã có giảng viên;
   stop
 else (Có)
-  :Xóa phân công cũ trong group_lecturers;
-  :Xáo trộn danh sách GV và danh sách nhóm;
-  :Gán xoay vòng, đảm bảo mỗi GV tối đa 3 nhóm;
-  :Tạo thông báo kèm tên nhóm & đề tài cho từng GV;
-  :COMMIT & trả danh sách phân công mới;
-  stop
+  if (Đủ chỗ trống?\n(mỗi GV tối đa 3 nhóm)) then (Không)
+    :ROLLBACK, trả 409;
+    stop
+  else (Có)
+    :Xáo trộn danh sách giảng viên & nhóm;
+    repeat
+      :Chọn giảng viên đang có ít nhóm nhất (< 3)\n& thêm vào group_lecturers;
+    repeat while (Còn nhóm chưa có giảng viên?) is (Còn)
+    ->Hết;
+    :Gửi thông báo cho giảng viên\nđược thêm nhóm mới;
+    :COMMIT, trả 200 kèm danh sách phân công;
+  endif
 endif
+|#F0FDF4|Người đào tạo|
+:Xem kết quả phân công;
+stop
 @enduml
 ```
 
@@ -1435,25 +1554,40 @@ endif
 
 ```plantuml
 @startuml
+title ACTIVITY: NHIỆM VỤ & TIẾN ĐỘ
 skinparam shadowing false
 skinparam roundcorner 10
-skinparam swimlaneWidth same
-skinparam nodesep 35
-skinparam ranksep 45
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #475569
+  FontSize 12
+  DiamondBackgroundColor #FEF3C7
+  DiamondBorderColor #D97706
+}
 
-|#EFF6FF|Trưởng nhóm / GV được phân công|
+|#EFF6FF|Trưởng nhóm / Giảng viên|
 start
-:Tạo hoặc chỉnh sửa nhiệm vụ;
+:Tạo hoặc sửa nhiệm vụ;
 :Giao cho thành viên active;
-fork
+|#FFFBEB|Sinh viên được giao|
+:Nhận thông báo nhiệm vụ;
+|#EFF6FF|Trưởng nhóm / Giảng viên|
+switch (Xử lý nhiệm vụ?)
+case (Làm tiếp)
   |#FFFBEB|Sinh viên được giao|
-  :Nhận thông báo nhiệm vụ;
-  :Cập nhật: todo -> in_progress -> completed;
-fork again
-  |#FEF2F2|Hủy / Xóa|
-  :Trưởng nhóm hủy (cancelled);
-  :Người đào tạo xóa nhiệm vụ;
-end fork
+  :Bắt đầu làm\n(in_progress);
+  :Hoàn thành\n(completed);
+case (Hủy)
+  |#EFF6FF|Trưởng nhóm / Giảng viên|
+  :Trưởng nhóm hủy\n(cancelled);
+case (Tạo nhầm)
+  |#F0FDF4|Người đào tạo|
+  :Xóa nhiệm vụ;
+endswitch
+|#EFF6FF|Trưởng nhóm / Giảng viên|
+:Xem tiến độ nhóm;
 stop
 @enduml
 ```
@@ -1462,11 +1596,18 @@ stop
 
 ```plantuml
 @startuml
+title ACTIVITY: BẢO VỆ & CÔNG BỐ ĐIỂM (MỚI CÓ API)
 skinparam shadowing false
 skinparam roundcorner 10
-skinparam swimlaneWidth same
-skinparam nodesep 35
-skinparam ranksep 45
+skinparam nodesep 30
+skinparam ranksep 40
+skinparam activity {
+  BackgroundColor #FFFFFF
+  BorderColor #475569
+  FontSize 12
+  DiamondBackgroundColor #FEF3C7
+  DiamondBorderColor #D97706
+}
 
 |#F0FDF4|Người đào tạo|
 start
@@ -1494,6 +1635,21 @@ title SEQUENCE TỔNG QUÁT CHO MỌI REQUEST GHI (SESSION + CSRF)
 autonumber
 skinparam shadowing false
 skinparam sequenceMessageAlign center
+skinparam maxMessageSize 210
+skinparam participant {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+skinparam database {
+  BackgroundColor #FEF3C7
+  BorderColor #D97706
+}
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
+skinparam ArrowColor #334155
+hide footbox
 
 actor "Người dùng" as User
 box "Frontend (React)" #EFF6FF
@@ -1526,9 +1682,25 @@ Client --> UI : Cập nhật trạng thái giao diện
 
 ```plantuml
 @startuml
+title SEQUENCE: ĐĂNG NHẬP & CẬP NHẬT HỒ SƠ
 autonumber
 skinparam shadowing false
 skinparam sequenceMessageAlign center
+skinparam maxMessageSize 210
+skinparam participant {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+skinparam database {
+  BackgroundColor #FEF3C7
+  BorderColor #D97706
+}
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
+skinparam ArrowColor #334155
+hide footbox
 
 actor "Người dùng" as User
 participant "LoginPage / ProfilePage" as UI
@@ -1542,6 +1714,13 @@ Auth -> DB : SELECT user WHERE username=? AND status='active'
 Auth -> Auth : password_verify() + session_regenerate_id(true)
 Auth -> DB : UPDATE users SET last_login_at = NOW()
 Auth --> UI : 200 { data: { user } } + Set-Cookie
+alt role không khớp cổng đăng nhập
+  UI -> Auth : POST ?action=logout
+  Auth --> UI : 200 (đã hủy phiên)
+  UI --> User : Báo tài khoản không thuộc cổng này
+else role khớp
+  UI --> User : Chuyển vào /dashboard
+end
 
 User -> UI : Sửa hồ sơ & chọn ảnh avatar
 UI -> Auth : POST ?action=profile_update (multipart + CSRF)
@@ -1556,9 +1735,25 @@ Auth --> UI : 200 { data: updatedProfile }
 
 ```plantuml
 @startuml
+title SEQUENCE: RESET MẬT KHẨU & GỬI EMAIL
 autonumber
 skinparam shadowing false
 skinparam sequenceMessageAlign center
+skinparam maxMessageSize 210
+skinparam participant {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+skinparam database {
+  BackgroundColor #FEF3C7
+  BorderColor #D97706
+}
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
+skinparam ArrowColor #334155
+hide footbox
 
 actor "Quản trị viên" as Admin
 participant "UsersPage" as UI
@@ -1585,9 +1780,25 @@ UI --> Admin : Hiển thị mật khẩu tạm (1 lần) & trạng thái email
 
 ```plantuml
 @startuml
+title SEQUENCE: ĐÓNG ĐỢT ĐỒ ÁN
 autonumber
 skinparam shadowing false
 skinparam sequenceMessageAlign center
+skinparam maxMessageSize 210
+skinparam participant {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+skinparam database {
+  BackgroundColor #FEF3C7
+  BorderColor #D97706
+}
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
+skinparam ArrowColor #334155
+hide footbox
 
 actor "Người đào tạo" as TM
 participant "SemestersPage" as UI
@@ -1612,9 +1823,25 @@ end
 
 ```plantuml
 @startuml
+title SEQUENCE: GỢI Ý, DUYỆT & ĐĂNG KÝ ĐỀ TÀI
 autonumber
 skinparam shadowing false
 skinparam sequenceMessageAlign center
+skinparam maxMessageSize 210
+skinparam participant {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+skinparam database {
+  BackgroundColor #FEF3C7
+  BorderColor #D97706
+}
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
+skinparam ArrowColor #334155
+hide footbox
 
 actor "Trưởng nhóm" as TL
 actor "Người đào tạo" as TM
@@ -1643,9 +1870,25 @@ API --> UI : 201 { id, status: 'approved' }
 
 ```plantuml
 @startuml
+title SEQUENCE: TẠO NHÓM & PHÂN CÔNG GIẢNG VIÊN
 autonumber
 skinparam shadowing false
 skinparam sequenceMessageAlign center
+skinparam maxMessageSize 210
+skinparam participant {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+skinparam database {
+  BackgroundColor #FEF3C7
+  BorderColor #D97706
+}
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
+skinparam ArrowColor #334155
+hide footbox
 
 actor "Sinh viên" as Stu
 actor "Người đào tạo" as TM
@@ -1662,8 +1905,10 @@ API --> UI : 201 { data: { id } }
 
 TM -> UI : Nhấn Phân công ngẫu nhiên
 UI -> API : POST ?action=assign_lecturers_random {}
-API -> DB : BEGIN: khóa GV & nhóm, DELETE/INSERT group_lecturers (<= 3/GV)
-API -> DB : INSERT notifications cho từng giảng viên
+API -> DB : BEGIN: khóa GV, đọc phân công hiện có & nhóm chưa có GV
+API -> DB : INSERT group_lecturers cho nhóm chưa có GV (GV ít nhóm nhất, <= 3/GV)
+note right of DB : Phân công cũ giữ nguyên
+API -> DB : INSERT notifications cho GV được thêm nhóm
 API -> DB : COMMIT
 API --> UI : 200 { data: assignments }
 @enduml
@@ -1673,9 +1918,25 @@ API --> UI : 200 { data: assignments }
 
 ```plantuml
 @startuml
+title SEQUENCE: NHIỆM VỤ & TIẾN ĐỘ
 autonumber
 skinparam shadowing false
 skinparam sequenceMessageAlign center
+skinparam maxMessageSize 210
+skinparam participant {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+skinparam database {
+  BackgroundColor #FEF3C7
+  BorderColor #D97706
+}
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
+skinparam ArrowColor #334155
+hide footbox
 
 actor "Trưởng nhóm / GV" as TL
 actor "Sinh viên được giao" as Stu
@@ -1706,9 +1967,25 @@ ProgAPI --> UI : 200 { group, progress, members }
 
 ```plantuml
 @startuml
+title SEQUENCE: NỘP BÁO CÁO, CHẤM ĐIỂM & PHẢN HỒI
 autonumber
 skinparam shadowing false
 skinparam sequenceMessageAlign center
+skinparam maxMessageSize 210
+skinparam participant {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+skinparam database {
+  BackgroundColor #FEF3C7
+  BorderColor #D97706
+}
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
+skinparam ArrowColor #334155
+hide footbox
 
 actor "Sinh viên" as Stu
 actor "Giảng viên" as GV
@@ -1742,9 +2019,25 @@ API --> UI : 201 { id, feedback_id }
 
 ```plantuml
 @startuml
+title SEQUENCE: BẢO VỆ & ĐIỂM TỔNG KẾT (MỚI CÓ API)
 autonumber
 skinparam shadowing false
 skinparam sequenceMessageAlign center
+skinparam maxMessageSize 210
+skinparam participant {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+skinparam database {
+  BackgroundColor #FEF3C7
+  BorderColor #D97706
+}
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
+skinparam ArrowColor #334155
+hide footbox
 
 actor "Người đào tạo" as TM
 actor "Giảng viên HĐ" as GV
@@ -1774,9 +2067,25 @@ API --> TM : 200 { published }
 
 ```plantuml
 @startuml
+title SEQUENCE: THÔNG BÁO
 autonumber
 skinparam shadowing false
 skinparam sequenceMessageAlign center
+skinparam maxMessageSize 210
+skinparam participant {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+skinparam database {
+  BackgroundColor #FEF3C7
+  BorderColor #D97706
+}
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
+skinparam ArrowColor #334155
+hide footbox
 
 actor "Người dùng" as User
 participant "MainLayout / NotificationsPage" as Layout
@@ -1799,9 +2108,25 @@ API --> Layout : 200 { updated }
 
 ```plantuml
 @startuml
+title SEQUENCE: CHATBOT HỎI ĐÁP GEMINI AI
 autonumber
 skinparam shadowing false
 skinparam sequenceMessageAlign center
+skinparam maxMessageSize 210
+skinparam participant {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+skinparam database {
+  BackgroundColor #FEF3C7
+  BorderColor #D97706
+}
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
+skinparam ArrowColor #334155
+hide footbox
 
 actor "Người dùng" as User
 participant "ChatbotWidget" as Widget
@@ -1828,6 +2153,66 @@ opt Người dùng báo câu trả lời sai
   Widget -> API : POST ?action=answer_feedback { message_id }
   API -> DB : UPDATE chat_messages SET answer_feedback='incorrect'
   API --> Widget : 200
+end
+@enduml
+```
+
+### 5.12. Sequence đơn lẻ: Mời thành viên & chấp nhận lời mời (`groups.php`, `notifications.php`)
+
+```plantuml
+@startuml
+title SEQUENCE: MỜI THÀNH VIÊN & PHẢN HỒI LỜI MỜI
+autonumber
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam maxMessageSize 210
+skinparam participant {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+}
+skinparam database {
+  BackgroundColor #FEF3C7
+  BorderColor #D97706
+}
+skinparam actor {
+  BackgroundColor #DBEAFE
+  BorderColor #1E40AF
+}
+skinparam ArrowColor #334155
+hide footbox
+
+actor "Trưởng nhóm" as TL
+actor "Sinh viên được mời" as Stu
+participant "TeamsPage" as UI
+participant "NotificationsPage" as Noti
+participant "groups.php" as API
+participant "notifications.php" as NAPI
+database "MySQL" as DB
+
+TL -> UI : Chọn sinh viên & gửi lời mời
+UI -> API : POST ?action=invite { group_id, invited_user_id, message }
+API -> DB : Kiểm tra quyền trưởng nhóm, hạn 2 ngày, sinh viên chưa có nhóm trong đợt
+API -> DB : BEGIN: INSERT group_invitations (pending) & notifications, COMMIT
+API --> UI : 201 { id, invite_code }
+
+Stu -> Noti : Mở trang Thông báo
+Noti -> NAPI : GET ?action=notifications
+NAPI -> DB : SELECT notifications
+NAPI --> Noti : 200 (lời mời kèm trạng thái)
+Stu -> Noti : Bấm Xem lời mời
+Noti -> UI : Chuyển sang trang Nhóm
+
+alt Chấp nhận
+  Stu -> UI : Bấm Chấp nhận
+  UI -> API : PATCH ?action=respond_invitation { invitation_id, status: 'accepted' }
+  API -> DB : BEGIN: khóa lời mời, kiểm tra hạn & số thành viên tối đa
+  API -> DB : INSERT group_members, UPDATE lời mời = accepted, COMMIT
+  API --> UI : 200 (đã vào nhóm)
+else Từ chối
+  Stu -> UI : Bấm Từ chối
+  UI -> API : PATCH ?action=respond_invitation { invitation_id, status: 'rejected' }
+  API -> DB : UPDATE lời mời = rejected
+  API --> UI : 200
 end
 @enduml
 ```
