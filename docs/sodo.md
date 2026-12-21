@@ -2,6 +2,8 @@
 
 Tài liệu này tổng hợp đầy đủ **36 sơ đồ** (**ERD**, **Use Case**, **Flowchart**, **Activity** và **Sequence**) theo cú pháp **PlantUML** (`@startuml ... @enduml`). Các **sơ đồ tổng quát** (`1.1`, `2.1`, `3.1`, `4.1`, `5.1`) đã được **tối ưu bố cục** (gom nhóm màu sắc rõ ràng, phân tầng đều đặn, căn chỉnh `nodesep`/`ranksep`, giảm rối dây nối) để dễ dàng quan sát và chèn vào báo cáo.
 
+> Ảnh PNG của từng sơ đồ nằm trong `docs/images/sodo/`. Khi sửa mã PlantUML, nhớ xuất lại ảnh tương ứng.
+>
 > **Mẹo xem trong VS Code:** Cài extension **PlantUML**, cấu hình `plantuml.render = PlantUMLServer` và `plantuml.server = https://www.plantuml.com/plantuml`, sau đó đặt con trỏ vào bên trong từng khối `@startuml ... @enduml` và nhấn **`Alt + D`**.
 
 ## Mục lục
@@ -19,6 +21,11 @@ Tài liệu này tổng hợp đầy đủ **36 sơ đồ** (**ERD**, **Use Case
 ## 1. ERD — Sơ đồ thực thể liên kết
 
 ### 1.1. ERD tổng quát (24 bảng trong `eduprojecthub`) — *Đã tối ưu bố cục*
+
+![Sơ đồ 1.1. ERD tổng quát (24 bảng trong eduprojecthub)](images/sodo/so-do-1.1.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -137,7 +144,14 @@ end legend
 @enduml
 ```
 
+</details>
+
 ### 1.2. ERD đơn lẻ: Tài khoản, Đợt đồ án & Nhóm
+
+![Sơ đồ 1.2. ERD đơn lẻ: Tài khoản, Đợt đồ án & Nhóm](images/sodo/so-do-1.2.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -268,7 +282,14 @@ users ||--o{ group_lecturers : "assigned_by"
 @enduml
 ```
 
+</details>
+
 ### 1.3. ERD đơn lẻ: Đề tài, Gợi ý & Đăng ký đề tài
+
+![Sơ đồ 1.3. ERD đơn lẻ: Đề tài, Gợi ý & Đăng ký đề tài](images/sodo/so-do-1.3.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -369,7 +390,14 @@ project_topics |o--o{ topic_suggestions : "created_topic_id"
 @enduml
 ```
 
+</details>
+
 ### 1.4. ERD đơn lẻ: Nhiệm vụ & Thông báo
+
+![Sơ đồ 1.4. ERD đơn lẻ: Nhiệm vụ & Thông báo](images/sodo/so-do-1.4.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -438,7 +466,14 @@ users |o--o{ notifications : "actor_user_id"
 @enduml
 ```
 
+</details>
+
 ### 1.5. ERD đơn lẻ: Báo cáo, Nhận xét & Phản hồi
+
+![Sơ đồ 1.5. ERD đơn lẻ: Báo cáo, Nhận xét & Phản hồi](images/sodo/so-do-1.5.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -529,7 +564,14 @@ users |o--o{ report_feedback_replies : "lecturer_user_id"
 @enduml
 ```
 
+</details>
+
 ### 1.6. ERD đơn lẻ: Hội đồng, Lịch bảo vệ & Điểm tổng kết
+
+![Sơ đồ 1.6. ERD đơn lẻ: Hội đồng, Lịch bảo vệ & Điểm tổng kết](images/sodo/so-do-1.6.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -629,7 +671,14 @@ users ||--o{ final_grades : "student_user_id"
 @enduml
 ```
 
+</details>
+
 ### 1.7. ERD đơn lẻ: Chatbot FAQ & Lịch sử hội thoại
+
+![Sơ đồ 1.7. ERD đơn lẻ: Chatbot FAQ & Lịch sử hội thoại](images/sodo/so-do-1.7.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -692,9 +741,16 @@ chat_sessions ||--o{ chat_messages : "session_id"
 @enduml
 ```
 
+</details>
+
 ## 2. Use Case — Biểu đồ ca sử dụng
 
 ### 2.1. Use Case tổng quát toàn hệ thống — *Đã tối ưu bố cục*
+
+![Sơ đồ 2.1. Use Case tổng quát toàn hệ thống](images/sodo/so-do-2.1.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -789,7 +845,14 @@ end legend
 @enduml
 ```
 
+</details>
+
 ### 2.2. Use Case đơn lẻ: Xác thực, Hồ sơ & Quản lý tài khoản
+
+![Sơ đồ 2.2. Use Case đơn lẻ: Xác thực, Hồ sơ & Quản lý tài khoản](images/sodo/so-do-2.2.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -852,7 +915,14 @@ end legend
 @enduml
 ```
 
+</details>
+
 ### 2.3. Use Case đơn lẻ: Đợt đồ án & Đề tài
+
+![Sơ đồ 2.3. Use Case đơn lẻ: Đợt đồ án & Đề tài](images/sodo/so-do-2.3.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -924,7 +994,14 @@ end legend
 @enduml
 ```
 
+</details>
+
 ### 2.4. Use Case đơn lẻ: Nhóm & Phân công giảng viên
+
+![Sơ đồ 2.4. Use Case đơn lẻ: Nhóm & Phân công giảng viên](images/sodo/so-do-2.4.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -992,7 +1069,14 @@ end legend
 @enduml
 ```
 
+</details>
+
 ### 2.5. Use Case đơn lẻ: Nhiệm vụ & Tiến độ
+
+![Sơ đồ 2.5. Use Case đơn lẻ: Nhiệm vụ & Tiến độ](images/sodo/so-do-2.5.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1058,7 +1142,14 @@ end legend
 @enduml
 ```
 
+</details>
+
 ### 2.6. Use Case đơn lẻ: Báo cáo, Bảo vệ, Thông báo & Chatbot
+
+![Sơ đồ 2.6. Use Case đơn lẻ: Báo cáo, Bảo vệ, Thông báo & Chatbot](images/sodo/so-do-2.6.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1134,9 +1225,16 @@ end legend
 @enduml
 ```
 
+</details>
+
 ## 3. Flowchart — Lưu đồ nghiệp vụ
 
 ### 3.1. Flowchart tổng quát vòng đời đồ án — *Đã tối ưu bố cục*
+
+![Sơ đồ 3.1. Flowchart tổng quát vòng đời đồ án](images/sodo/so-do-3.1.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1179,7 +1277,14 @@ stop
 @enduml
 ```
 
+</details>
+
 ### 3.2. Flowchart đơn lẻ: Đăng nhập 3 cổng & xác thực
+
+![Sơ đồ 3.2. Flowchart đơn lẻ: Đăng nhập 3 cổng & xác thực](images/sodo/so-do-3.2.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1220,7 +1325,14 @@ endif
 @enduml
 ```
 
+</details>
+
 ### 3.3. Flowchart đơn lẻ: Admin reset mật khẩu & gửi email SMTP
+
+![Sơ đồ 3.3. Flowchart đơn lẻ: Admin reset mật khẩu & gửi email SMTP](images/sodo/so-do-3.3.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1265,7 +1377,14 @@ endif
 @enduml
 ```
 
+</details>
+
 ### 3.4. Flowchart đơn lẻ: Đóng đợt đồ án (`semesters.php`)
+
+![Sơ đồ 3.4. Flowchart đơn lẻ: Đóng đợt đồ án (semesters.php)](images/sodo/so-do-3.4.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1304,7 +1423,14 @@ endif
 @enduml
 ```
 
+</details>
+
 ### 3.5. Flowchart đơn lẻ: Nộp báo cáo & kiểm tra tệp (`reports.php`)
+
+![Sơ đồ 3.5. Flowchart đơn lẻ: Nộp báo cáo & kiểm tra tệp (reports.php)](images/sodo/so-do-3.5.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1348,7 +1474,14 @@ endif
 @enduml
 ```
 
+</details>
+
 ### 3.6. Flowchart đơn lẻ: Chatbot hỏi đáp Gemini AI (`chatbot.php`)
+
+![Sơ đồ 3.6. Flowchart đơn lẻ: Chatbot hỏi đáp Gemini AI (chatbot.php)](images/sodo/so-do-3.6.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1390,9 +1523,16 @@ endif
 @enduml
 ```
 
+</details>
+
 ## 4. Activity — Biểu đồ hoạt động
 
 ### 4.1. Activity tổng quát liên vai trò (Swimlanes) — *Đã tối ưu bố cục*
+
+![Sơ đồ 4.1. Activity tổng quát liên vai trò (Swimlanes)](images/sodo/so-do-4.1.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1454,7 +1594,14 @@ stop
 @enduml
 ```
 
+</details>
+
 ### 4.2. Activity đơn lẻ: Đề tài (Gợi ý / Tạo & Tham gia / Đăng ký)
+
+![Sơ đồ 4.2. Activity đơn lẻ: Đề tài (Gợi ý / Tạo & Tham gia / Đăng ký)](images/sodo/so-do-4.2.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1504,7 +1651,14 @@ stop
 @enduml
 ```
 
+</details>
+
 ### 4.3. Activity đơn lẻ: Phân công giảng viên ngẫu nhiên
+
+![Sơ đồ 4.3. Activity đơn lẻ: Phân công giảng viên ngẫu nhiên](images/sodo/so-do-4.3.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1550,7 +1704,14 @@ stop
 @enduml
 ```
 
+</details>
+
 ### 4.4. Activity đơn lẻ: Nhiệm vụ & Tiến độ
+
+![Sơ đồ 4.4. Activity đơn lẻ: Nhiệm vụ & Tiến độ](images/sodo/so-do-4.4.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1592,7 +1753,14 @@ stop
 @enduml
 ```
 
+</details>
+
 ### 4.5. Activity đơn lẻ: Hội đồng, Lịch bảo vệ & Công bố điểm
+
+![Sơ đồ 4.5. Activity đơn lẻ: Hội đồng, Lịch bảo vệ & Công bố điểm](images/sodo/so-do-4.5.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1625,9 +1793,16 @@ stop
 @enduml
 ```
 
+</details>
+
 ## 5. Sequence — Biểu đồ tuần tự
 
 ### 5.1. Sequence tổng quát cho mọi request ghi (Session + CSRF) — *Đã tối ưu bố cục*
+
+![Sơ đồ 5.1. Sequence tổng quát cho mọi request ghi (Session + CSRF)](images/sodo/so-do-5.1.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1678,7 +1853,14 @@ Client --> UI : Cập nhật trạng thái giao diện
 @enduml
 ```
 
+</details>
+
 ### 5.2. Sequence đơn lẻ: Đăng nhập & cập nhật hồ sơ / avatar (`auth.php`)
+
+![Sơ đồ 5.2. Sequence đơn lẻ: Đăng nhập & cập nhật hồ sơ / avatar (auth.php)](images/sodo/so-do-5.2.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1731,7 +1913,14 @@ Auth --> UI : 200 { data: updatedProfile }
 @enduml
 ```
 
+</details>
+
 ### 5.3. Sequence đơn lẻ: Quản lý tài khoản & Reset mật khẩu SMTP (`users.php`)
+
+![Sơ đồ 5.3. Sequence đơn lẻ: Quản lý tài khoản & Reset mật khẩu SMTP (users.php)](images/sodo/so-do-5.3.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1776,7 +1965,14 @@ UI --> Admin : Hiển thị mật khẩu tạm (1 lần) & trạng thái email
 @enduml
 ```
 
+</details>
+
 ### 5.4. Sequence đơn lẻ: Quản lý đợt đồ án (`semesters.php`)
+
+![Sơ đồ 5.4. Sequence đơn lẻ: Quản lý đợt đồ án (semesters.php)](images/sodo/so-do-5.4.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1819,7 +2015,14 @@ end
 @enduml
 ```
 
+</details>
+
 ### 5.5. Sequence đơn lẻ: Quản lý & đăng ký đề tài (`topics.php`)
+
+![Sơ đồ 5.5. Sequence đơn lẻ: Quản lý & đăng ký đề tài (topics.php)](images/sodo/so-do-5.5.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1866,7 +2069,14 @@ API --> UI : 201 { id, status: 'approved' }
 @enduml
 ```
 
+</details>
+
 ### 5.6. Sequence đơn lẻ: Tạo nhóm & phân công giảng viên (`groups.php`)
+
+![Sơ đồ 5.6. Sequence đơn lẻ: Tạo nhóm & phân công giảng viên (groups.php)](images/sodo/so-do-5.6.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1914,7 +2124,14 @@ API --> UI : 200 { data: assignments }
 @enduml
 ```
 
+</details>
+
 ### 5.7. Sequence đơn lẻ: Nhiệm vụ & tiến độ (`tasks.php`, `progress.php`)
+
+![Sơ đồ 5.7. Sequence đơn lẻ: Nhiệm vụ & tiến độ (tasks.php, progress.php)](images/sodo/so-do-5.7.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -1963,7 +2180,14 @@ ProgAPI --> UI : 200 { group, progress, members }
 @enduml
 ```
 
+</details>
+
 ### 5.8. Sequence đơn lẻ: Nộp báo cáo, chấm điểm & phản hồi (`reports.php`)
+
+![Sơ đồ 5.8. Sequence đơn lẻ: Nộp báo cáo, chấm điểm & phản hồi (reports.php)](images/sodo/so-do-5.8.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -2015,7 +2239,14 @@ API --> UI : 201 { id, feedback_id }
 @enduml
 ```
 
+</details>
+
 ### 5.9. Sequence đơn lẻ: Hội đồng, lịch bảo vệ & điểm tổng kết (`defense.php`)
+
+![Sơ đồ 5.9. Sequence đơn lẻ: Hội đồng, lịch bảo vệ & điểm tổng kết (defense.php)](images/sodo/so-do-5.9.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -2063,7 +2294,14 @@ API --> TM : 200 { published }
 @enduml
 ```
 
+</details>
+
 ### 5.10. Sequence đơn lẻ: Thông báo (`notifications.php`)
+
+![Sơ đồ 5.10. Sequence đơn lẻ: Thông báo (notifications.php)](images/sodo/so-do-5.10.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -2104,7 +2342,14 @@ API --> Layout : 200 { updated }
 @enduml
 ```
 
+</details>
+
 ### 5.11. Sequence đơn lẻ: Chatbot hỏi đáp Gemini AI (`chatbot.php`)
+
+![Sơ đồ 5.11. Sequence đơn lẻ: Chatbot hỏi đáp Gemini AI (chatbot.php)](images/sodo/so-do-5.11.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -2157,7 +2402,14 @@ end
 @enduml
 ```
 
+</details>
+
 ### 5.12. Sequence đơn lẻ: Mời thành viên & chấp nhận lời mời (`groups.php`, `notifications.php`)
+
+![Sơ đồ 5.12. Sequence đơn lẻ: Mời thành viên & chấp nhận lời mời (groups.php, notifications.php)](images/sodo/so-do-5.12.png)
+
+<details>
+<summary>Mã PlantUML</summary>
 
 ```plantuml
 @startuml
@@ -2216,3 +2468,5 @@ else Từ chối
 end
 @enduml
 ```
+
+</details>
