@@ -18,7 +18,7 @@ Apache must allow `.htaccess` overrides and enable `mod_rewrite` so frontend rou
 
 ## API contract
 
-Frontend feature pages call their service in `src/api`. JavaScript models use camelCase; PHP and MySQL use snake_case, with conversion handled by the service layer. PHP responses use `{ "data": ... }` and `{ "error": ... }`. Authenticated mutations use the PHP session cookie and a CSRF token. `auth.php`, `users.php`, `groups.php`, `tasks.php`, `progress.php`, `semesters.php`, `reports.php`, `notifications.php`, `topics.php`, `defense.php`, and `chatbot.php` use the shared database connection in `../../database/database.php`.
+Frontend feature pages call their service in `src/api`. JavaScript models use camelCase; PHP and MySQL use snake_case, with conversion handled by the service layer. PHP responses use `{ "data": ... }` and `{ "error": ... }`. Authenticated mutations use the PHP session cookie and a CSRF token. `auth.php`, `users.php`, `groups.php`, `tasks.php`, `progress.php`, `semesters.php`, `reports.php`, `notifications.php`, `topics.php`, `defense.php`, and `chatbot.php` use the shared database connection in `../Backend/database.php`.
 
 The login identity is `users.username`; PHP keeps the authenticated user ID in the session. A stored browser user object is only a display cache and is validated against `auth.php?action=me` on page load.
 
@@ -27,7 +27,7 @@ The login identity is `users.username`; PHP keeps the authenticated user ID in t
 `chatbot.php` answers with the Gemini API, using the published FAQs and the signed-in user's own project data as context. Each developer needs their own API key.
 
 1. Create a key at https://aistudio.google.com/api-keys.
-2. Paste it into `gemini_api_key` in `Code/Backend/config/local.php` (the file is committed with an empty key). Then run `git update-index --skip-worktree Code/Backend/config/local.php` once so your key is never committed. Alternatively set the `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) environment variable for Apache, which takes precedence over the file.
+2. Set the `GEMINI_API_KEY` (and optionally `GEMINI_MODEL`) environment variable for Apache. The tracked `Code/Backend/config/local.php` is also read, but must not contain committed secrets.
 3. Keep `VITE_USE_MOCK=false` (the default in `.env.example`). Mock mode uses a separate keyword-matching chatbot.
 
 PHP's cURL extension must be enabled (it is by default in XAMPP). Without a key the chatbot returns HTTP 503.

@@ -68,7 +68,7 @@ Do not import `xac_thuc.sql`: it is retired because its previous version created
 
 ## PHP connection
 
-`database/database.php` is the single PDO connection used by every endpoint. XAMPP defaults are `DB_HOST=localhost`, `DB_PORT=3306`, `DB_NAME=eduprojecthub`, `DB_USER=root`, and an empty `DB_PASSWORD`. Override them with PHP environment variables when needed. Do not use the local root account in a deployed environment.
+`Code/Backend/database.php` is the single PDO connection used by every endpoint. XAMPP defaults are `DB_HOST=localhost`, `DB_PORT=3306`, `DB_NAME=eduprojecthub`, `DB_USER=root`, and an empty `DB_PASSWORD`. Override them with PHP environment variables when needed. Do not use the local root account in a deployed environment.
 
 ## API contract
 

@@ -82,7 +82,7 @@ Xây dựng hệ thống web quản lý đồ án sinh viên xuyên suốt vòng
 - Quản trị viên tạo, tìm kiếm, cập nhật, khóa/mở khóa, xóa (khi chưa có ràng buộc khóa ngoại) và đặt lại mật khẩu tạm thời cho tài khoản.
 - Dashboard hiển thị số liệu phù hợp theo từng vai trò.
 - Quản lý đợt đồ án (tạo, sửa, đóng/mở, xóa khi chưa có dữ liệu liên quan, tự động đóng đợt hết hạn).
-- Quản lý đề tài đồ án, tìm kiếm và đăng ký/duyệt đăng ký đề tài theo nhóm.
+- Quản lý và tìm kiếm đề tài; trưởng nhóm đăng ký đề tài được xác nhận ngay hoặc gửi đề xuất để người đào tạo xét duyệt.
 - Quản lý nhóm sinh viên: tạo nhóm, xin vào nhóm bằng mã nhóm, mời/duyệt thành viên, chuyển trưởng nhóm, rời nhóm, giải tán nhóm; cho phép giảng viên, quản trị viên và người đào tạo theo dõi các nhóm mới tạo và nhóm đã xóa.
 - Phân công giảng viên hướng dẫn với giới hạn tối đa 3 nhóm cho mỗi giảng viên.
 - Quản lý nhiệm vụ, theo dõi tiến độ theo nhóm/thành viên và cảnh báo quá hạn.
@@ -161,7 +161,7 @@ Kế thừa toàn bộ quyền của Sinh viên, đồng thời tại nhóm mìn
 
 - Đăng nhập qua `/lecturer-login`, đăng xuất, cập nhật hồ sơ và đổi mật khẩu.
 - Tại mục **Nhóm**: xem toàn bộ danh sách và chi tiết **các nhóm mới tạo (`forming`)** và **các nhóm đã xóa (`dissolved`)** của sinh viên/trưởng nhóm ở chế độ chỉ đọc (kèm bộ lọc trạng thái, tìm kiếm, thông tin người tạo và thành viên trước khi xóa).
-- Tại **Đề tài**: xem, tạo, cập nhật đề tài và duyệt/từ chối đăng ký đề tài.
+- Tại **Đề tài**: xem, tạo và cập nhật đề tài.
 - Tại **Tổng quan**, **Nhiệm vụ**, **Tiến độ**, **Báo cáo**: truy cập các nhóm được phân công hướng dẫn, không yêu cầu số nhóm tối thiểu; tạo và chỉnh sửa nhiệm vụ (không xóa nhiệm vụ hoặc đổi trạng thái); tạo đợt báo cáo cho nhóm được phân công, tải tệp đã nộp, gửi nhận xét và nhập một điểm cho mỗi đợt (thang 0–10, tối đa 2 chữ số thập phân). Có thể sửa điểm của chính mình.
 - Nhận thông báo phân công có tên nhóm và đề tài; khi sinh viên phản hồi nhận xét, thông báo cho giảng viên hiển thị tên nhóm thực hiện.
 - Tham gia hội đồng và chấm điểm bảo vệ qua API [defense.php](Code/Backend/defense.php); quản lý FAQ chatbot qua API [chatbot.php](Code/Backend/chatbot.php).
@@ -170,7 +170,7 @@ Kế thừa toàn bộ quyền của Sinh viên, đồng thời tại nhóm mìn
 
 - Đăng nhập qua `/admin-login`, đăng xuất, cập nhật hồ sơ và đổi mật khẩu.
 - Xem, tạo, cập nhật, đóng/mở và xóa (khi chưa có dữ liệu liên quan) đợt đồ án.
-- Xem, tạo, cập nhật đề tài và xử lý đăng ký đề tài.
+- Xem, tạo, cập nhật đề tài và xét duyệt đề xuất đề tài của trưởng nhóm.
 - Xem toàn bộ danh sách và chi tiết nhóm (bao gồm nhóm mới tạo và nhóm đã xóa); phân công giảng viên hướng dẫn ngay tại mục **Nhóm**, tối đa 3 nhóm cho mỗi giảng viên.
 - Xem nhiệm vụ và tiến độ các nhóm; chỉnh sửa đợt báo cáo đã được giảng viên tạo (không tạo đợt báo cáo).
 - Khi đóng đợt đồ án, hệ thống từ chối nếu còn đơn đăng ký đề tài chờ duyệt hoặc nhóm chưa có điểm bảo vệ chính thức; lỗi liệt kê nhóm chưa được đánh giá và giảng viên phụ trách.
@@ -186,7 +186,7 @@ Kế thừa toàn bộ quyền của Sinh viên, đồng thời tại nhóm mìn
 
 - API: [auth.php](Code/Backend/auth.php), [users.php](Code/Backend/users.php), [api_common.php](Code/Backend/api_common.php).
 - Giao diện: [LoginPage.jsx](Code/frontend/src/features/auth/LoginPage.jsx), [LecturerLoginPage.jsx](Code/frontend/src/features/auth/LecturerLoginPage.jsx), [AdminLoginPage.jsx](Code/frontend/src/features/auth/AdminLoginPage.jsx), [ProfilePage.jsx](Code/frontend/src/features/profile/ProfilePage.jsx), [UsersPage.jsx](Code/frontend/src/features/users/UsersPage.jsx).
-- Mật khẩu băm bằng `password_hash()`, xác thực bằng session PHP cookie (`HttpOnly`, `SameSite=Lax`) và bảo vệ thao tác ghi bằng `X-CSRF-Token`. Khôi phục mật khẩu qua email chưa triển khai.
+- Mật khẩu băm bằng `password_hash()`, xác thực bằng session PHP cookie (`HttpOnly`, `SameSite=Lax`) và bảo vệ thao tác ghi bằng `X-CSRF-Token`. Quản trị viên có thể đặt lại mật khẩu và gửi mật khẩu tạm qua email; người dùng chưa có luồng tự khôi phục mật khẩu.
 
 ### 6.2. Đợt đồ án / học kỳ
 
@@ -196,9 +196,9 @@ Kế thừa toàn bộ quyền của Sinh viên, đồng thời tại nhóm mìn
 
 ### 6.3. Đề tài và đăng ký đề tài
 
-- API: [topics.php](Code/Backend/topics.php) (`GET topics/topic/registrations`, `POST create/register`, `PATCH update/review`).
+- API: [topics.php](Code/Backend/topics.php) (`GET topics/topic/registrations/suggestions`, `POST create/register`, `PATCH update/review_suggestion/cancel_registration`, `DELETE delete`).
 - Giao diện: [TopicsPage.jsx](Code/frontend/src/features/topics/TopicsPage.jsx).
-- Hỗ trợ tìm kiếm, phân trang, đăng ký đề tài theo nhóm thuộc cùng đợt, kiểm tra giới hạn `max_groups` và duyệt/từ chối đăng ký. Xóa đề tài chưa triển khai.
+- Hỗ trợ tìm kiếm, phân trang và đăng ký đề tài theo nhóm thuộc cùng đợt; đăng ký hợp lệ được xác nhận ngay sau khi kiểm tra giới hạn `max_groups`. Trưởng nhóm có thể đề xuất đề tài để người đào tạo xét duyệt. Người đào tạo có thể lưu trữ đề tài bản nháp chưa có nhóm đăng ký.
 
 ### 6.4. Nhóm và phân công giảng viên
 
@@ -235,7 +235,7 @@ Kế thừa toàn bộ quyền của Sinh viên, đồng thời tại nhóm mìn
 
 - API: [notifications.php](Code/Backend/notifications.php) (`GET notifications`, `PATCH read/read_all`).
 - Giao diện: [NotificationsPage.jsx](Code/frontend/src/features/notifications/NotificationsPage.jsx).
-- Thông báo được tạo cho phân công giảng viên (liệt kê nhóm và đề tài), nhiệm vụ, nhận xét/điểm báo cáo, phản hồi của sinh viên (hiển thị nhóm) và lịch bảo vệ. Mục **Thông báo** có chấm đỏ khi còn thông báo chưa đọc; có thể đánh dấu từng thông báo hoặc tất cả là đã đọc. Email hoặc push notification chưa hỗ trợ.
+- Thông báo trong hệ thống được tạo cho phân công giảng viên (liệt kê nhóm và đề tài), nhiệm vụ, nhận xét/điểm báo cáo, phản hồi của sinh viên (hiển thị nhóm) và lịch bảo vệ. Mục **Thông báo** có chấm đỏ khi còn thông báo chưa đọc; có thể đánh dấu từng thông báo hoặc tất cả là đã đọc. Email hiện được dùng khi quản trị viên đặt lại mật khẩu; chưa hỗ trợ push notification.
 
 ### 6.9. Chatbot FAQ & Gemini AI
 
@@ -276,7 +276,7 @@ Kế thừa toàn bộ quyền của Sinh viên, đồng thời tại nhóm mìn
 
 - **Presentation Layer (`Code/frontend/src`)**: React 19, Vite 8, định tuyến tại [routes/index.jsx](Code/frontend/src/routes/index.jsx), trạng thái đăng nhập tại [AuthContext.jsx](Code/frontend/src/contexts/AuthContext.jsx), lớp gọi API và chuyển đổi `snake_case ↔ camelCase` tại `src/api/*Api.js` (kèm mock mode `VITE_USE_MOCK=true` phục vụ demo UI).
 - **Application Layer (`Code/Backend`)**: Các endpoint PHP theo từng miền nghiệp vụ dùng chung bộ kiểm tra xác thực, vai trò và CSRF tại [api_common.php](Code/Backend/api_common.php).
-- **Data Layer (`database/`)**: Kết nối PDO dùng chung tại [database/database.php](database/database.php), sử dụng prepared statements, transaction (`FOR UPDATE`), khóa ngoại, view (`tao_view.sql`) và trigger (`kiem_tra_tien_do.sql`, `danh_sach_de_tai.sql`).
+- **Data Layer**: Kết nối PDO dùng chung tại [Code/Backend/database.php](Code/Backend/database.php); các schema, view và trigger nằm trong `database/`. Truy vấn sử dụng prepared statements và transaction (`FOR UPDATE`).
 - **Chatbot Service**: [chatbot.php](Code/Backend/chatbot.php) kết hợp [chatbot_context.php](Code/Backend/chatbot_context.php) và [gemini_service.php](Code/Backend/gemini_service.php) gọi Gemini API qua PHP cURL ở phía server (không lộ API key ra trình duyệt).
 
 ### 8.2. Luồng xử lý tổng quát
@@ -297,7 +297,9 @@ EduProjectHub/
 │
 ├── Code/
 │   ├── Backend/                  # PHP JSON APIs
-│   │   ├── config/local.php      # Cấu hình Gemini API key cục bộ (không commit key thật)
+│   │   ├── config/local.php      # Cấu hình Gemini và email (không commit bí mật)
+│   │   ├── database.php          # Kết nối PDO dùng chung
+│   │   ├── mail_service.php      # Gửi email qua SMTP hoặc PHP mail()
 │   │   ├── api_common.php        # Auth, phân quyền vai trò, CSRF, helper chung
 │   │   ├── auth.php              # Đăng nhập, đăng xuất, me, hồ sơ, đổi mật khẩu
 │   │   ├── users.php             # Quản lý tài khoản (Admin)
@@ -329,7 +331,6 @@ EduProjectHub/
 │           └── utils/roles.js    # Định nghĩa vai trò và quyền hiển thị
 ├── database/
 │   ├── README.md                 # Hướng dẫn nạp DB, API contract và quy tắc phân quyền
-│   ├── database.php              # Kết nối PDO dùng chung
 │   ├── filetong/                 # Gói SQL trọn bộ eduprojecthub-xampp.sql cho DB mới
 │   ├── Tai_khoan.sql             # Database & bảng users
 │   ├── quan_ly_do_an.sql         # project_rounds
@@ -344,10 +345,7 @@ EduProjectHub/
 │   ├── bao_cao_do_an.sql         # reports, report_versions, report_feedback, replies
 │   ├── bao_ve_diem_so.sql        # defense_councils, schedules, final_grades
 │   ├── chatbot-faqs.sql          # chatbot_faqs, chat_sessions, chat_messages
-│   ├── danh_sach_de_tai.sql      # project_topics, topic_registrations, notifications, triggers
-│   ├── file examp.sql            # Dữ liệu demo cốt lõi
-│   ├── expam_bao_ve_diem_so.sql  # Dữ liệu demo bảo vệ & điểm
-│   ├── exam_chatbot-faqs.sql     # Dữ liệu demo FAQ
+│   ├── quan_ly_de_tai.sql        # Đề tài, đăng ký, đề xuất và thông báo
 │   ├── kiem_thu.sql              # Truy vấn kiểm thử tham khảo
 │   └── upgrade-*.sql             # Các script nâng cấp cho DB cũ
 ├── docs/                         # requirements.md, system-architecture.md, database-design.md,
@@ -396,11 +394,11 @@ Cơ sở dữ liệu `eduprojecthub` dùng charset `utf8mb4` và engine `InnoDB`
 
 ### 11.1. Quy trình chuẩn bị đợt, đề tài và lập nhóm
 
-1. Người đào tạo tạo đợt đồ án (`open`), tạo/duyệt đề tài cùng giảng viên.
+1. Người đào tạo tạo đợt đồ án (`open`); người đào tạo hoặc giảng viên tạo đề tài.
 2. Sinh viên đăng nhập, tạo nhóm mới (tự nâng vai trò thành Trưởng nhóm) hoặc gửi yêu cầu tham gia bằng mã nhóm / chấp nhận lời mời từ trưởng nhóm.
 3. Giảng viên, quản trị viên và người đào tạo theo dõi các nhóm mới tạo và các nhóm đã giải tán tại mục **Nhóm**.
 4. Người đào tạo phân công giảng viên cho các nhóm chưa giải tán, mỗi giảng viên tối đa 3 nhóm; giảng viên nhận thông báo tên nhóm và đề tài được giao.
-5. Trưởng nhóm đăng ký đề tài cho nhóm; người đào tạo hoặc giảng viên duyệt đăng ký.
+5. Trưởng nhóm đăng ký đề tài đang mở cho nhóm; đăng ký hợp lệ được xác nhận ngay. Đề xuất đề tài mới được gửi để người đào tạo xét duyệt.
 
 ### 11.2. Quy trình thực hiện đồ án và đánh giá
 
@@ -429,7 +427,7 @@ Cơ sở dữ liệu `eduprojecthub` dùng charset `utf8mb4` và engine `InnoDB`
 - Kiểm tra vai trò và quyền truy cập dữ liệu ở backend từ DB cho từng request; không tin cậy dữ liệu vai trò lưu trên trình duyệt.
 - Truy vấn CSDL hoàn toàn bằng PDO prepared statements.
 - Kiểm tra MIME, phần mở rộng (`pdf`, `doc`, `docx`, `zip`) và dung lượng tệp (tối đa 100 MB); tệp lưu ngoài web access tại `Code/Backend/storage/reports` và tải qua `reports.php?action=download`.
-- API key Gemini lưu ở biến môi trường `GEMINI_API_KEY` hoặc file cấu hình cục bộ phía server (`Code/Backend/config/local.php`), không đưa vào frontend hay commit key thật lên Git.
+- API key Gemini và thông tin SMTP nên được cấu hình bằng biến môi trường phía server, không đưa vào frontend hay commit bí mật lên Git. `Code/Backend/config/local.php` là file được Git theo dõi.
 
 ---
 
@@ -446,42 +444,34 @@ Cơ sở dữ liệu `eduprojecthub` dùng charset `utf8mb4` và engine `InnoDB`
 
 1. Đặt repository tại thư mục web root của Apache (ví dụ `C:\xampp\htdocs\EduProjectHub` hoặc `D:\xamp\htdocs\EduProjectHub`, hoặc tạo directory junction tới thư mục dự án).
 2. Bật **Apache** và **MySQL** trong XAMPP.
-3. Mở `http://localhost/phpmyadmin` và import [database/filetong/eduprojecthub-xampp.sql](database/filetong/eduprojecthub-xampp.sql) vào database mới theo hướng dẫn tại [database/README.md](database/README.md) (hoặc xem [database/filetong/readme.md](database/filetong/readme.md)).
-4. *(Tùy chọn cho Chatbot AI)* Tạo Gemini API key tại Google AI Studio và cấu hình biến môi trường `GEMINI_API_KEY` hoặc điền vào `Code/Backend/config/local.php` theo [Code/frontend/README.md](Code/frontend/README.md).
+3. Với cài đặt mới, mở `http://localhost/phpmyadmin`, chọn **Import** từ trang chủ phpMyAdmin và import [database/filetong/eduprojecthub-xampp.sql](database/filetong/eduprojecthub-xampp.sql). Không import gói này vào CSDL đang có dữ liệu; sao lưu và làm theo hướng dẫn CSDL hiện có tại [database/README.md](database/README.md).
+4. Backend dùng [Code/Backend/database.php](Code/Backend/database.php). Mặc định XAMPP: `DB_HOST=localhost`, `DB_PORT=3306`, `DB_NAME=eduprojecthub`, `DB_USER=root`, `DB_PASSWORD` rỗng. Nếu khác, cấu hình các biến môi trường cho Apache; production phải dùng tài khoản CSDL riêng.
+5. *(Tùy chọn)* Cấu hình `GEMINI_API_KEY` cho chatbot. Để gửi email khi quản trị viên đặt lại mật khẩu, cấu hình SMTP qua `MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` và `APP_URL`, hoặc cấu hình dịch vụ gửi mail của PHP. Không commit thông tin bí mật.
 
 ### 13.3. Chạy Frontend (Chế độ phát triển hoặc Production build)
 
 Mở PowerShell tại thư mục repository:
 
 ```powershell
-cd Code/frontend
+cd Code\frontend
 Copy-Item .env.example .env
-npm install
+npm ci
 npm run dev
 ```
 
-- Truy cập URL Vite in trên terminal (mặc định `http://localhost:5173`). Proxy trong `vite.config.js` chuyển tiếp `/EduProjectHub` tới `http://localhost` (cổng 80).
-- Nếu Apache chạy ở cổng khác hoặc muốn chạy bản build trực tiếp qua Apache, làm theo [Code/frontend/README.md](Code/frontend/README.md):
+- Truy cập URL Vite in trên terminal (mặc định `http://localhost:5173`). Proxy trong `vite.config.js` chuyển tiếp `/EduProjectHub/Code/Backend` tới `http://localhost` (cổng 80).
+- Để chạy bản build trực tiếp qua Apache, từ thư mục `Code\frontend`:
 
 ```powershell
-cd Code/frontend
 Copy-Item .env.example .env.production
 npm run build
 ```
 
-Sau đó mở `http://localhost/EduProjectHub/Code/frontend/dist/`. Khi kiểm thử nhiều vai trò cùng lúc, dùng cửa sổ ẩn danh hoặc trình duyệt riêng vì phiên đăng nhập dùng chung cookie.
+Sau đó mở `http://localhost/EduProjectHub/Code/frontend/dist/`. Nếu triển khai tại đường dẫn khác, cấu hình `VITE_API_URL`, base của Vite và Apache rewrite phù hợp trước khi build; xem [Code/frontend/README.md](Code/frontend/README.md). Khi kiểm thử nhiều vai trò cùng lúc, dùng cửa sổ ẩn danh hoặc trình duyệt riêng vì phiên đăng nhập dùng chung cookie.
 
-### 13.4. Tài khoản demo
+### 13.4. Tài khoản ban đầu
 
-CSDL demo tạo sẵn các tài khoản sau với mật khẩu chung `123456` (chỉ dùng cho môi trường local):
-
-| Vai trò | Tên đăng nhập | Cổng đăng nhập |
-|---|---|---|
-| Sinh viên | `sv` (và `sv2` – `sv6`) | `/login` |
-| Trưởng nhóm | `truongnhom` | `/login` |
-| Giảng viên | `gv` | `/lecturer-login` |
-| Người đào tạo | `daotao` | `/admin-login` |
-| Quản trị viên | `admin` | `/admin-login` |
+Gói SQL cài đặt mới chỉ tạo tài khoản `admin` với mật khẩu `123456`; đăng nhập tại `/admin-login` để tạo các tài khoản khác. Đổi mật khẩu mặc định trước khi đưa hệ thống lên mạng. Tài khoản mock ở frontend chỉ dùng khi bật `VITE_USE_MOCK=true` trong môi trường phát triển, không phải tài khoản CSDL.
 
 ---
 
@@ -495,15 +485,14 @@ CSDL demo tạo sẵn các tài khoản sau với mật khẩu chung `123456` (c
   ```powershell
   Get-ChildItem Code\Backend -Filter *.php -Recurse | ForEach-Object { php -l $_.FullName }
   ```
-- **Kiểm tra PHP kết nối DB** (cần bật MySQL trước):
+- **Kiểm thử PHP** (kiểm tra yêu cầu cụ thể trong từng file):
   ```powershell
-  php Code\Backend\test.php
   php tests\chatbot-message-times.test.php
   php tests\report-scores.test.php
   ```
 - **Lint, build và unit test Frontend:**
   ```powershell
-  cd Code/frontend
+  cd Code\frontend
   npm run lint
   npm run build
   node --test --test-concurrency=1 src/api/teamApi.test.js src/api/reportApi.test.js src/features/reports/ReportsCalendar.test.js src/features/chatbot/ChatbotWidget.test.js
@@ -555,7 +544,7 @@ Kế hoạch và bộ kịch bản kiểm thử chi tiết theo từng vai trò 
 
 1. Tạo nhánh mới từ `Demo` theo quy ước (`feature/...`, `fix/...`, `docs/...`).
 2. Thực hiện thay đổi và chạy lint/build/test trước khi tạo Pull Request.
-3. Không commit mật khẩu, thông tin kết nối thật, dữ liệu sinh viên thật hoặc Gemini API key (dùng `Code/Backend/config/local.php` với `git update-index --skip-worktree`).
+3. Không commit mật khẩu, thông tin kết nối thật, dữ liệu sinh viên thật hoặc Gemini API key; ưu tiên dùng biến môi trường phía server.
 4. Cập nhật tài liệu (`README.md`, `database/README.md`, `docs/`) khi thay đổi API, schema hoặc quyền hạn.
 
 ---
