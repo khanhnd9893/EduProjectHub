@@ -30,8 +30,6 @@ Tài liệu này tổng hợp đầy đủ **36 sơ đồ** (**ERD**, **Use Case
 ```plantuml
 @startuml
 set separator none
-skinparam legendBackgroundColor #F8FAFC
-skinparam legendBorderColor #CBD5E1
 title ERD TỔNG QUÁT HỆ THỐNG EDUPROJECTHUB (24 BẢNG)
 top to bottom direction
 hide circle
@@ -136,11 +134,6 @@ topic_registrations -[hidden]down- defense_councils
 topic_suggestions -[hidden]down- final_grades
 notifications -[hidden]down- chat_sessions
 
-legend bottom left
-  **Quan hệ của users được lược bớt cho dễ nhìn** (xem đủ ở 1.2 - 1.7). users còn nối 1-n tới:
-  group_invitations, group_requests, project_topics, topic_registrations, topic_suggestions, tasks, reports, report_versions,
-  report_feedback, report_feedback_replies, defense_council_members, defense_scores, final_grades
-end legend
 @enduml
 ```
 
