@@ -2,7 +2,7 @@
 
 Tài liệu này tổng hợp đầy đủ **36 sơ đồ** (**ERD**, **Use Case**, **Flowchart**, **Activity** và **Sequence**) theo cú pháp **PlantUML** (`@startuml ... @enduml`). Các **sơ đồ tổng quát** (`1.1`, `2.1`, `3.1`, `4.1`, `5.1`) đã được **tối ưu bố cục** (gom nhóm màu sắc rõ ràng, phân tầng đều đặn, căn chỉnh `nodesep`/`ranksep`, giảm rối dây nối) để dễ dàng quan sát và chèn vào báo cáo.
 
-> Ảnh PNG của từng sơ đồ nằm trong `docs/images/sodo/`. Khi sửa mã PlantUML, nhớ xuất lại ảnh tương ứng.
+> Ảnh PNG của từng sơ đồ nằm trong `docs/images/sodo/`. Khi sửa mã PlantUML, nhớ xuất lại ảnh tương ứng. Riêng sơ đồ 1.1 là hình SVG vẽ riêng, không có mã PlantUML.
 >
 > **Mẹo xem trong VS Code:** Cài extension **PlantUML**, cấu hình `plantuml.render = PlantUMLServer` và `plantuml.server = https://www.plantuml.com/plantuml`, sau đó đặt con trỏ vào bên trong từng khối `@startuml ... @enduml` và nhấn **`Alt + D`**.
 
@@ -24,120 +24,7 @@ Tài liệu này tổng hợp đầy đủ **36 sơ đồ** (**ERD**, **Use Case
 
 ![Sơ đồ 1.1. ERD tổng quát (24 bảng trong eduprojecthub)](images/sodo/so-do-1.1.png)
 
-<details>
-<summary>Mã PlantUML</summary>
-
-```plantuml
-@startuml
-set separator none
-title ERD TỔNG QUÁT HỆ THỐNG EDUPROJECTHUB (24 BẢNG)
-top to bottom direction
-hide circle
-hide members
-skinparam linetype ortho
-skinparam nodesep 35
-skinparam ranksep 55
-skinparam shadowing false
-skinparam roundcorner 8
-skinparam padding 6
-skinparam class {
-  BackgroundColor #FFFFFF
-  BorderColor #475569
-  FontSize 12
-  FontStyle bold
-}
-skinparam package {
-  FontSize 13
-  FontStyle bold
-  BorderThickness 1.5
-}
-
-package "1. Lõi: Tài khoản, Đợt đồ án & Nhóm" #EFF6FF {
-  entity "users" as users
-  entity "project_rounds" as project_rounds
-  entity "student_groups" as student_groups
-  entity "group_members" as group_members
-  entity "group_invitations" as group_invitations
-  entity "group_requests" as group_requests
-  entity "group_lecturers" as group_lecturers
-}
-
-package "2. Đề tài & Đăng ký" #F0FDF4 {
-  entity "project_topics" as project_topics
-  entity "topic_registrations" as topic_registrations
-  entity "topic_suggestions" as topic_suggestions
-}
-
-package "3. Nhiệm vụ & Thông báo" #FFFBEB {
-  entity "tasks" as tasks
-  entity "notifications" as notifications
-}
-
-package "4. Báo cáo & Phản hồi" #FAF5FF {
-  entity "reports" as reports
-  entity "report_versions" as report_versions
-  entity "report_feedback" as report_feedback
-  entity "report_feedback_replies" as report_feedback_replies
-}
-
-package "5. Hội đồng & Điểm tổng kết" #FEF2F2 {
-  entity "defense_councils" as defense_councils
-  entity "defense_council_members" as defense_council_members
-  entity "defense_schedules" as defense_schedules
-  entity "defense_scores" as defense_scores
-  entity "final_grades" as final_grades
-}
-
-package "6. Chatbot AI" #ECFEFF {
-  entity "chatbot_faqs" as chatbot_faqs
-  entity "chat_sessions" as chat_sessions
-  entity "chat_messages" as chat_messages
-}
-
-' Chuỗi nghiệp vụ chính
-project_rounds ||--o{ student_groups
-project_rounds ||--o{ project_topics
-project_rounds ||--o{ topic_suggestions
-project_rounds ||--o{ defense_councils
-
-student_groups ||--o{ group_members
-student_groups ||--o{ group_invitations
-student_groups ||--o{ group_requests
-student_groups ||--o{ group_lecturers
-student_groups ||--o{ topic_registrations
-student_groups ||--o{ topic_suggestions
-student_groups ||--o{ tasks
-student_groups ||--o{ reports
-student_groups ||--o{ defense_schedules
-student_groups ||--o{ final_grades
-
-project_topics ||--o{ topic_registrations
-project_topics |o--o{ topic_suggestions
-reports ||--o{ report_versions
-report_versions ||--o{ report_feedback
-report_feedback ||--o{ report_feedback_replies
-defense_councils ||--o{ defense_council_members
-defense_councils ||--o{ defense_schedules
-defense_schedules ||--o{ defense_scores
-chat_sessions ||--o{ chat_messages
-
-' Quan hệ chính của users
-users ||--o{ student_groups
-users ||--o{ group_members
-users ||--o{ group_lecturers
-users ||--o{ notifications
-users ||--o{ chat_sessions
-users |o--o{ chatbot_faqs
-
-' Xếp cụm 5, 6 xuống hàng dưới cho gọn
-topic_registrations -[hidden]down- defense_councils
-topic_suggestions -[hidden]down- final_grades
-notifications -[hidden]down- chat_sessions
-
-@enduml
-```
-
-</details>
+Sơ đồ này được vẽ riêng để tránh chồng dây, không sinh từ PlantUML. Khi cần sửa, mở file [so-do-1.1.svg](images/sodo/so-do-1.1.svg) rồi xuất lại ảnh PNG.
 
 ### 1.2. ERD đơn lẻ: Tài khoản, Đợt đồ án & Nhóm
 
