@@ -769,8 +769,6 @@ skinparam rectangle {
   FontStyle bold
 }
 skinparam ArrowColor #475569
-skinparam legendBackgroundColor #F8FAFC
-skinparam legendBorderColor #CBD5E1
 
 actor "Người dùng\n(cả 5 vai trò)" as User #F1F5F9
 actor "Quản trị viên\n(admin)" as Admin #DBEAFE
@@ -830,11 +828,6 @@ UC_Task -- Stu
 UC_Report -- Stu
 
 Leader -|> Stu
-
-legend bottom left
-  Cả 5 vai trò đều kế thừa **Người dùng** (không vẽ mũi tên cho đỡ rối).
-  **Trưởng nhóm** kế thừa mọi chức năng của **Sinh viên**.
-end legend
 @enduml
 ```
 
@@ -871,8 +864,6 @@ skinparam rectangle {
   FontStyle bold
 }
 skinparam ArrowColor #475569
-skinparam legendBackgroundColor #F8FAFC
-skinparam legendBorderColor #CBD5E1
 
 actor "Người dùng\n(5 vai trò)" as U
 actor "Quản trị viên\n(admin)" as A
@@ -901,10 +892,6 @@ A -- A2
 A -- A3
 A -- A4
 A -- A5
-
-legend bottom left
-  Quản trị viên cũng là Người dùng nên có đủ các chức năng dùng chung.
-end legend
 @enduml
 ```
 
@@ -941,8 +928,6 @@ skinparam rectangle {
   FontStyle bold
 }
 skinparam ArrowColor #475569
-skinparam legendBackgroundColor #F8FAFC
-skinparam legendBorderColor #CBD5E1
 
 actor "Người đào tạo" as TM
 actor "Quản trị viên" as A
@@ -979,11 +964,6 @@ TL -- T5
 TL -- T6
 TL -- T7
 S -- T1
-
-legend bottom left
-  Trưởng nhóm kế thừa Sinh viên.
-  Quản trị viên và Giảng viên chỉ xem, không sửa.
-end legend
 @enduml
 ```
 
@@ -1020,8 +1000,6 @@ skinparam rectangle {
   FontStyle bold
 }
 skinparam ArrowColor #475569
-skinparam legendBackgroundColor #F8FAFC
-skinparam legendBorderColor #CBD5E1
 
 actor "Người đào tạo" as TM
 actor "Quản trị viên" as A
@@ -1054,11 +1032,6 @@ TL -- G6
 TL -- G7
 TL -- G8
 TL -- G9
-
-legend bottom left
-  Trưởng nhóm kế thừa Sinh viên, nhưng phải chuyển quyền trưởng nhóm trước khi rời nhóm.
-  Quản trị viên và Giảng viên chỉ xem, không sửa.
-end legend
 @enduml
 ```
 
@@ -1095,8 +1068,6 @@ skinparam rectangle {
   FontStyle bold
 }
 skinparam ArrowColor #475569
-skinparam legendBackgroundColor #F8FAFC
-skinparam legendBorderColor #CBD5E1
 
 actor "Quản trị viên" as A
 actor "Người đào tạo" as TM
@@ -1127,11 +1098,6 @@ TL -- K5
 S -- K1
 S -- K2
 S -- K4
-
-legend bottom left
-  Trưởng nhóm kế thừa Sinh viên và cập nhật được trạng thái mọi nhiệm vụ của nhóm.
-  Quản trị viên chỉ xem, không sửa.
-end legend
 @enduml
 ```
 
@@ -1168,8 +1134,6 @@ skinparam rectangle {
   FontStyle bold
 }
 skinparam ArrowColor #475569
-skinparam legendBackgroundColor #F8FAFC
-skinparam legendBorderColor #CBD5E1
 
 actor "Người đào tạo" as TM
 actor "Giảng viên" as L
@@ -1210,11 +1174,6 @@ S -- R5
 S -- R6
 U -- N1
 U -- C1
-
-legend bottom left
-  (API): đã có API, chưa có giao diện web.
-  Công bố điểm: Người đào tạo hoặc giảng viên là chủ tịch hội đồng.
-end legend
 @enduml
 ```
 
