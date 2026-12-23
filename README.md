@@ -1,45 +1,43 @@
 # 🎓 HỆ THỐNG QUẢN LÝ ĐỒ ÁN SINH VIÊN KẾT HỢP CHATBOT
 
-**Student Project Management System with Chatbot**
+**Student Project Management System with Chatbot (`EduProjectHub`)**
 
-Hệ thống quản lý đồ án sinh viên là ứng dụng web hỗ trợ quản lý toàn bộ quá trình thực hiện đồ án, từ đăng ký đề tài, phân công giảng viên hướng dẫn, quản lý tiến độ, nộp báo cáo đến đánh giá kết quả. Hệ thống tích hợp chatbot nhằm hỗ trợ sinh viên tra cứu thông tin, giải đáp các câu hỏi thường gặp và hướng dẫn sử dụng hệ thống.
-
----
-
- 📌 MỤC LỤC
-
-- [1. Giới thiệu dự án](#-1-giới-thiệu-dự-án)
-- [2. Lý do chọn đề tài](#-2-lý-do-chọn-đề-tài)
-- [3. Mục tiêu dự án](#-3-mục-tiêu-dự-án)
-- [4. Phạm vi dự án](#-4-phạm-vi-dự-án)
-- [5. Đối tượng sử dụng](#-5-đối-tượng-sử-dụng)
-- [6. Chức năng hệ thống](#-6-chức-năng-hệ-thống)
-- [7. Công nghệ sử dụng](#-7-công-nghệ-sử-dụng)
-- [8. Kiến trúc hệ thống](#-8-kiến-trúc-hệ-thống)
-- [9. Cấu trúc thư mục](#-9-cấu-trúc-thư-mục)
-- [10. Thiết kế cơ sở dữ liệu](#-10-thiết-kế-cơ-sở-dữ-liệu)
-- [11. Quy trình nghiệp vụ](#-11-quy-trình-nghiệp-vụ)
-- [12. Bảo mật hệ thống](#-12-bảo-mật-hệ-thống)
-- [13. Cài đặt và chạy dự án](#-13-cài-đặt-và-chạy-dự-án)
-- [14. Kiểm thử](#-14-kiểm-thử)
-- [15. Kế hoạch phát triển](#-15-kế-hoạch-phát-triển)
-- [16. Hướng dẫn đóng góp](#-16-hướng-dẫn-đóng-góp)
-- [17. Tác giả](#-17-tác-giả)
-- [18. Giấy phép](#-18-giấy-phép)
+Hệ thống quản lý đồ án sinh viên là ứng dụng web sử dụng giao diện **React 19 + Vite 8** và backend **PHP 8.x + MySQL/MariaDB**. Hệ thống hỗ trợ các luồng nghiệp vụ cốt lõi: đăng nhập 3 cổng theo vai trò, hồ sơ cá nhân (kèm tải ảnh đại diện), quản lý tài khoản (kèm reset mật khẩu gửi qua email SMTP), quản lý đợt đồ án, quản lý/gợi ý/đăng ký đề tài, thành lập nhóm, phân công giảng viên ngẫu nhiên, giao/sửa nhiệm vụ, theo dõi tiến độ, nộp báo cáo kèm lịch hạn nộp, nhận xét/chấm điểm và phản hồi hai chiều, thông báo, dashboard theo vai trò và chatbot trợ lý tích hợp **Google Gemini API** dựa trên FAQ. Phần hội đồng và lịch bảo vệ đã có API backend ([defense.php](Code/Backend/defense.php)); giao diện quản trị hội đồng/lịch bảo vệ riêng và quản trị FAQ chưa được gắn route.
 
 ---
 
- 📖 1. GIỚI THIỆU DỰ ÁN
+## 📌 MỤC LỤC
 
-Trong quá trình đào tạo tại các trường đại học, việc quản lý đồ án sinh viên thường liên quan đến nhiều công việc như đăng ký đề tài, phân công giảng viên hướng dẫn, theo dõi tiến độ, trao đổi tài liệu và đánh giá kết quả.
+- [1. Giới thiệu dự án](#muc-1)
+- [2. Lý do chọn đề tài](#muc-2)
+- [3. Mục tiêu dự án](#muc-3)
+- [4. Phạm vi dự án](#muc-4)
+- [5. Đối tượng sử dụng và phân quyền](#muc-5)
+- [6. Chức năng hệ thống](#muc-6)
+- [7. Công nghệ sử dụng](#muc-7)
+- [8. Kiến trúc hệ thống](#muc-8)
+- [9. Cấu trúc thư mục](#muc-9)
+- [10. Thiết kế cơ sở dữ liệu](#muc-10)
+- [11. Quy trình nghiệp vụ](#muc-11)
+- [12. Bảo mật hệ thống](#muc-12)
+- [13. Cài đặt và chạy dự án](#muc-13)
+- [14. Kiểm thử](#muc-14)
+- [15. Lộ trình và trạng thái dự án](#muc-15)
+- [16. Hướng dẫn đóng góp](#muc-16)
+- [17. Tác giả](#muc-17)
+- [18. Giấy phép](#muc-18)
 
-Nếu các công việc này được thực hiện thủ công hoặc thông qua nhiều công cụ riêng biệt, việc theo dõi tiến độ và quản lý thông tin có thể mất nhiều thời gian.
+---
 
-Dự án **Student Project Management System with Chatbot** được xây dựng nhằm tập trung các nghiệp vụ quản lý đồ án vào một nền tảng web thống nhất.
+<a id="muc-1"></a>
 
-Hệ thống cung cấp giao diện riêng cho quản trị viên, giảng viên và sinh viên. Bên cạnh các chức năng quản lý truyền thống, chatbot hỗ trợ trả lời câu hỏi thường gặp và hướng dẫn người dùng tra cứu thông tin.
+## 📖 1. GIỚI THIỆU DỰ ÁN
 
- Thông tin dự án
+Trong quá trình đào tạo tại các trường đại học, việc quản lý đồ án sinh viên liên quan đến nhiều nghiệp vụ như quản lý đợt đồ án, đề tài, thành lập nhóm, phân công giảng viên hướng dẫn, giao nhiệm vụ, theo dõi tiến độ, nộp/nhận xét báo cáo và đánh giá kết quả.
+
+**EduProjectHub** tập trung toàn bộ các nghiệp vụ này vào một nền tảng web thống nhất với 5 vai trò: **Quản trị viên (`admin`)**, **Người đào tạo (`training_manager`)**, **Giảng viên (`lecturer`)**, **Trưởng nhóm (`team_leader`)** và **Sinh viên (`student`)**. Mọi quyền truy cập được xác thực ở backend từ phiên đăng nhập và cơ sở dữ liệu; quyền trưởng nhóm chỉ áp dụng cho đúng nhóm mà tài khoản đang phụ trách (`student_groups.leader_user_id`).
+
+### Thông tin dự án
 
 | Thuộc tính | Nội dung |
 |---|---|
@@ -47,925 +45,458 @@ Hệ thống cung cấp giao diện riêng cho quản trị viên, giảng viên
 | Tên tiếng Anh | Student Project Management System with Chatbot |
 | Loại dự án | Ứng dụng web |
 | Lĩnh vực | Giáo dục, quản lý đào tạo |
-| Backend | PHP 8.x |
-| Frontend | HTML5, CSS3, JavaScript, Bootstrap 5 |
-| Cơ sở dữ liệu | MySQL |
-| Môi trường phát triển | Visual Studio Code, XAMPP |
+| Backend | PHP 8.x (PDO + REST/JSON APIs, SMTP mailer) |
+| Frontend | React 19, JavaScript/JSX, React Router 7, Axios, Inter Variable Font, CSS, Vite 8 |
+| Cơ sở dữ liệu | MySQL / MariaDB (`utf8mb4`, `InnoDB`) |
+| Môi trường phát triển | Visual Studio Code, XAMPP, Node.js |
 | Quản lý mã nguồn | Git và GitHub |
 | Ngôn ngữ giao diện | Tiếng Việt |
-| Trạng thái | Đang phát triển |
+| Trạng thái | Đang hoàn thiện |
 
 ---
 
- 🎯 2. LÝ DO CHỌN ĐỀ TÀI
+<a id="muc-2"></a>
 
-Đề tài được lựa chọn dựa trên nhu cầu số hóa quy trình quản lý đồ án tại các cơ sở đào tạo.
+## 🎯 2. LÝ DO CHỌN ĐỀ TÀI
 
-Các vấn đề cần giải quyết bao gồm:
-
-- Thông tin đề tài được lưu trữ ở nhiều nơi.
-- Sinh viên khó theo dõi trạng thái và thời hạn hoàn thành đồ án.
-- Giảng viên cần một công cụ thống nhất để theo dõi sinh viên được phân công hướng dẫn.
-- Việc trao đổi tài liệu và nhận xét có thể thiếu tính tập trung.
-- Quản trị viên cần quản lý người dùng, đề tài và học kỳ hiệu quả hơn.
-- Sinh viên có thể mất thời gian tìm kiếm hướng dẫn sử dụng hoặc câu trả lời cho các câu hỏi thường gặp.
-
-Việc xây dựng hệ thống giúp chuẩn hóa quy trình, tập trung dữ liệu và cải thiện khả năng trao đổi thông tin giữa các bên.
-
-Chatbot được tích hợp nhằm giảm thời gian tra cứu những thông tin cơ bản, giúp người dùng tiếp cận hướng dẫn nhanh chóng hơn.
+- Thông tin đợt đồ án, đề tài, nhóm và tài liệu thường bị phân tán ở nhiều nơi.
+- Sinh viên gặp khó khăn khi theo dõi hạn nhiệm vụ, hạn nộp báo cáo và phản hồi từ giảng viên.
+- Giảng viên cần một nơi tập trung để theo dõi nhóm, giao/sửa nhiệm vụ, xem tiến độ và chấm điểm báo cáo.
+- Quản trị viên cần quản lý tài khoản và tra cứu dữ liệu toàn hệ thống; người đào tạo cần công cụ điều phối đợt đồ án, đề tài, gợi ý đề tài, phân công giảng viên và lịch báo cáo.
+- Chatbot giúp các vai trò tra cứu nhanh quy định, FAQ và thông tin đồ án trong phạm vi quyền được phép.
 
 ---
 
- 🚀 3. MỤC TIÊU DỰ ÁN
+<a id="muc-3"></a>
 
- 3.1. Mục tiêu tổng quát
+## 🚀 3. MỤC TIÊU DỰ ÁN
 
-Xây dựng một hệ thống web hỗ trợ quản lý đồ án sinh viên xuyên suốt vòng đời thực hiện đồ án, đồng thời tích hợp chatbot để hỗ trợ tra cứu thông tin và hướng dẫn người dùng.
-
- 3.2. Mục tiêu cụ thể
-
-- Quản lý tài khoản và phân quyền người dùng.
-- Quản lý danh sách đề tài đồ án.
-- Hỗ trợ đăng ký và phân công đề tài.
-- Quản lý nhóm sinh viên thực hiện đồ án.
-- Hỗ trợ phân công giảng viên hướng dẫn.
-- Theo dõi tiến độ thực hiện đồ án.
-- Quản lý nhiệm vụ và thời hạn hoàn thành.
-- Cho phép nộp báo cáo và tài liệu liên quan.
-- Hỗ trợ giảng viên nhận xét và đánh giá tiến độ.
-- Gửi thông báo về các hoạt động quan trọng.
-- Tích hợp chatbot hỗ trợ các câu hỏi thường gặp.
-- Bảo vệ dữ liệu và giới hạn quyền truy cập theo vai trò.
-- Xây dựng cơ sở dữ liệu có cấu trúc, dễ bảo trì và mở rộng.
+- Đăng nhập bằng `username` qua 3 cổng riêng: sinh viên/trưởng nhóm (`/login`), giảng viên (`/lecturer-login`), quản trị viên/người đào tạo (`/admin-login`); từ chối đăng nhập sai cổng.
+- Xem và cập nhật hồ sơ cá nhân, tải ảnh đại diện (JPEG/PNG/WebP tối đa 5 MB, 4096 × 4096 px) và đổi mật khẩu; mã sinh viên ở chế độ chỉ đọc.
+- Quản trị viên tạo, tìm kiếm, lọc, cập nhật, khóa/mở khóa, xóa tài khoản (khi chưa có ràng buộc khóa ngoại) và đặt lại mật khẩu tạm thời (sinh ngẫu nhiên 12 ký tự và gửi qua email SMTP nếu đã cấu hình).
+- Quản lý đợt đồ án (tạo, sửa, đóng/mở, xóa khi chưa có dữ liệu liên quan, tự động đóng đợt hết hạn).
+- Quản lý đề tài đồ án, tìm kiếm, gợi ý đề tài từ trưởng nhóm, duyệt/từ chối gợi ý, tạo & tham gia đề tài trực tiếp, đăng ký/hủy đăng ký và lưu trữ đề tài nháp (`deleted`).
+- Quản lý nhóm sinh viên: tạo nhóm, xin vào nhóm bằng mã nhóm, mời/duyệt thành viên (kèm `invite_code`, trong vòng 2 ngày kể từ lúc tạo nhóm), rời nhóm, chuyển trưởng nhóm (API), kích hoạt nhóm (API) và xóa nhóm.
+- Phân công giảng viên hướng dẫn ngẫu nhiên theo giao dịch nguyên tử với giới hạn tối đa 3 nhóm cho mỗi giảng viên.
+- Quản lý nhiệm vụ, theo dõi tiến độ theo nhóm/thành viên và cảnh báo quá hạn.
+- Nộp báo cáo (PDF/DOC/DOCX/ZIP tối đa 100 MB kèm tùy chọn liên kết đính kèm), lịch hạn nộp, tải tệp đã nộp, nhận xét/chấm điểm (mỗi giảng viên một điểm/đợt, có thể sửa) và phản hồi hai chiều giữa sinh viên và giảng viên.
+- Hệ thống thông báo theo sự kiện kèm chấm đỏ chưa đọc và chatbot trợ lý FAQ + Gemini AI.
 
 ---
 
- 📋 4. PHẠM VI DỰ ÁN
+<a id="muc-4"></a>
 
- 4.1. Phạm vi chức năng
+## 📋 4. PHẠM VI DỰ ÁN
 
-Dự án tập trung vào các nghiệp vụ:
+### 4.1. Phạm vi chức năng trong repository
 
-1. Quản lý tài khoản và phân quyền.
-2. Quản lý đề tài đồ án.
-3. Đăng ký và quản lý nhóm sinh viên.
-4. Phân công giảng viên hướng dẫn.
-5. Quản lý nhiệm vụ và tiến độ.
-6. Nộp và quản lý tài liệu.
-7. Nhận xét và đánh giá.
+1. Xác thực 3 cổng, hồ sơ cá nhân (kèm upload avatar) và quản lý tài khoản (kèm gửi email mật khẩu tạm thời qua SMTP).
+2. Quản lý đợt đồ án / học kỳ.
+3. Quản lý đề tài, gợi ý đề tài và đăng ký/hủy đăng ký đề tài.
+4. Quản lý nhóm sinh viên và phân công giảng viên hướng dẫn ngẫu nhiên.
+5. Quản lý nhiệm vụ và theo dõi tiến độ.
+6. Lịch báo cáo, nộp phiên bản tài liệu, tải tệp, nhận xét, phản hồi hai chiều và điểm trung bình báo cáo.
+7. API quản lý hội đồng, lịch bảo vệ và điểm tổng kết ([defense.php](Code/Backend/defense.php)).
 8. Thông báo trong hệ thống.
-9. Chatbot hỏi đáp thông tin.
-10. Thống kê và báo cáo phục vụ quản lý.
+9. Chatbot trợ lý (FAQ + Gemini API + ngữ cảnh theo quyền người dùng + báo câu trả lời chưa đúng).
+10. Dashboard tổng quan theo vai trò.
 
- 4.2. Phạm vi triển khai ban đầu
+### 4.2. Môi trường triển khai
 
-Phiên bản đầu tiên hướng đến một ứng dụng web chạy trong môi trường phát triển cục bộ, sử dụng PHP và MySQL.
+Ứng dụng chạy cục bộ qua XAMPP (Apache + MySQL/MariaDB + PHP 8.x có bật cURL) kết hợp Vite dev server hoặc bản build tĩnh `Code/frontend/dist/` phục vụ qua Apache. Chi tiết cấu hình xem tại [Code/frontend/README.md](Code/frontend/README.md).
 
-Chatbot có thể bắt đầu bằng cơ chế câu hỏi thường gặp được lưu trữ trong hệ thống. Sau khi chức năng cơ bản hoạt động ổn định, dự án có thể được mở rộng để tích hợp dịch vụ AI thông qua API.
+### 4.3. Ngoài phạm vi hiện tại (hướng mở rộng)
 
- 4.3. Ngoài phạm vi phiên bản đầu tiên
-
-Các chức năng sau có thể được cân nhắc trong những phiên bản tiếp theo:
-
-- Ứng dụng di động độc lập.
-- Tích hợp chữ ký số.
-- Tích hợp hệ thống quản lý học tập của trường.
-- Phân tích tiến độ bằng mô hình học máy.
-- Chatbot AI có khả năng truy xuất tài liệu nội bộ.
-- Triển khai hạ tầng đám mây quy mô lớn.
+- Giao diện React riêng cho quản lý hội đồng/lịch bảo vệ (`defense.php`) và quản trị FAQ (`chatbot.php`).
+- Ứng dụng di động độc lập, tích hợp chữ ký số hoặc LMS.
+- Chatbot đọc trực tiếp nội dung tệp báo cáo tải lên (RAG trên PDF/DOCX).
+- Nhật ký hoạt động quản trị (`audit_logs`), cấu hình hệ thống động và sao lưu/khôi phục trực tiếp trên web.
 
 ---
 
- 👥 5. ĐỐI TƯỢNG SỬ DỤNG
+<a id="muc-5"></a>
 
-Hệ thống dự kiến có ba nhóm người dùng chính.
+## 👥 5. ĐỐI TƯỢNG SỬ DỤNG VÀ PHÂN QUYỀN
 
- 5.1. Quản trị viên — Administrator
+Mọi quyền hạn đều được xác thực ở backend từ phiên đăng nhập và truy vấn trực tiếp bảng `users` / quyền sở hữu nhóm; route check ở frontend chỉ phục vụ điều hướng.
 
-Quản trị viên chịu trách nhiệm quản lý dữ liệu và vận hành hệ thống.
+### 5.1. Quản trị viên — `admin`
 
-Quyền hạn dự kiến:
+- Đăng nhập qua `/admin-login`, đăng xuất, cập nhật hồ sơ/avatar và đổi mật khẩu.
+- Quản lý tài khoản (`users.php`): tạo, tìm kiếm/lọc, cập nhật thông tin/vai trò, khóa/mở khóa, đặt lại mật khẩu tạm thời (kèm gửi email qua `mail_service.php`) và xóa tài khoản chưa phát sinh dữ liệu liên quan.
+- Xem toàn bộ nhóm (kể cả trạng thái `dissolved` nếu có), đợt đồ án, đề tài (kể cả đề tài đã lưu trữ `deleted`), đăng ký đề tài, nhiệm vụ, tiến độ, báo cáo, điểm và FAQ ở chế độ **chỉ đọc**.
 
-- Quản lý tài khoản người dùng.
-- Quản lý thông tin sinh viên.
-- Quản lý thông tin giảng viên.
-- Quản lý học kỳ và thời gian đăng ký.
-- Quản lý danh sách đề tài.
-- Theo dõi các đồ án đang thực hiện.
-- Quản lý dữ liệu và cấu hình hệ thống.
-- Xem thống kê tổng quan.
+### 5.2. Người đào tạo — `training_manager`
 
- 5.2. Giảng viên — Lecturer
+- Đăng nhập qua `/admin-login`, đăng xuất, cập nhật hồ sơ/avatar và đổi mật khẩu.
+- Tạo, cập nhật, đóng/mở và xóa (khi chưa có dữ liệu liên quan) đợt đồ án. Khi đóng đợt, backend từ chối nếu còn đăng ký đề tài `pending` hoặc còn nhóm `forming`/`active` chưa có điểm bảo vệ công bố (`final_grades.status = 'published'`).
+- Tạo, cập nhật, lưu trữ đề tài `draft` chưa có đăng ký, phân công giảng viên phụ trách đề tài và duyệt/từ chối gợi ý đề tài từ trưởng nhóm (`review_suggestion`).
+- Xem toàn bộ nhóm và phân công giảng viên hướng dẫn ngẫu nhiên (`assign_lecturers_random`, tối đa 3 nhóm/giảng viên).
+- Xem nhiệm vụ/tiến độ và **xóa nhiệm vụ** (`tasks.php?action=delete`, với nhóm chưa giải tán); chỉnh sửa đợt báo cáo đã được giảng viên tạo (không tạo đợt báo cáo).
+- Quản lý hội đồng, lịch bảo vệ và điểm tổng kết qua API [defense.php](Code/Backend/defense.php).
 
-Giảng viên sử dụng hệ thống để quản lý các đồ án được phân công hướng dẫn.
+### 5.3. Giảng viên — `lecturer`
 
-Quyền hạn dự kiến:
+- Đăng nhập qua `/lecturer-login`, đăng xuất, cập nhật hồ sơ/avatar và đổi mật khẩu.
+- Xem toàn bộ nhóm ở chế độ chỉ đọc; tại **Tổng quan**, **Nhiệm vụ**, **Tiến độ**, **Báo cáo** chỉ truy cập các nhóm được phân công hướng dẫn.
+- Tạo và chỉnh sửa nhiệm vụ cho nhóm được phân công (không xóa/hủy nhiệm vụ hoặc đổi trạng thái).
+- Tạo đợt báo cáo cho nhóm được phân công, tải tệp đã nộp, gửi nhận xét, nhập một điểm cho mỗi đợt báo cáo (0–10), sửa điểm của chính mình và trả lời phản hồi của sinh viên.
+- Tham gia hội đồng và chấm điểm bảo vệ qua API [defense.php](Code/Backend/defense.php); quản lý FAQ chatbot qua API [chatbot.php](Code/Backend/chatbot.php).
 
-- Xem danh sách đồ án được phân công.
-- Theo dõi tiến độ thực hiện của sinh viên.
-- Giao nhiệm vụ và thời hạn hoàn thành.
-- Xem tài liệu sinh viên đã nộp.
-- Gửi nhận xét và phản hồi.
-- Đánh giá tiến độ thực hiện.
-- Trao đổi thông tin liên quan đến đồ án.
+### 5.4. Sinh viên — `student`
 
- 5.3. Sinh viên — Student
+- Đăng nhập qua `/login`, đăng xuất, cập nhật hồ sơ/avatar và đổi mật khẩu.
+- Xem đề tài đang mở; tạo nhóm mới (tài khoản tự động nâng thành `team_leader`), xin vào nhóm bằng mã nhóm (`group_code`), phản hồi lời mời và rời nhóm.
+- Xem nhiệm vụ/tiến độ của nhóm mình; cập nhật trạng thái nhiệm vụ được giao cho bản thân (`todo`, `in_progress`, `completed`).
+- Xem lịch/danh sách báo cáo, nộp tệp báo cáo kèm liên kết đính kèm tùy chọn, tải tệp đã nộp, phản hồi nhận xét của giảng viên và xem điểm trung bình báo cáo tại `/reports?tab=grades`.
+- Xem thông báo cá nhân và sử dụng chatbot trợ lý nổi.
 
-Sinh viên sử dụng hệ thống để đăng ký, thực hiện và theo dõi đồ án.
+### 5.5. Trưởng nhóm — `team_leader`
 
-Quyền hạn dự kiến:
+Kế thừa toàn bộ quyền của Sinh viên, đồng thời tại nhóm mình làm trưởng nhóm (`student_groups.leader_user_id`) có thể:
 
-- Cập nhật thông tin cá nhân được phép chỉnh sửa.
-- Xem danh sách đề tài.
-- Đăng ký đề tài theo quy định.
-- Tham gia nhóm thực hiện đồ án.
-- Xem thông tin giảng viên hướng dẫn.
-- Theo dõi nhiệm vụ và thời hạn.
-- Cập nhật tiến độ thực hiện.
-- Nộp báo cáo và tài liệu.
-- Xem nhận xét của giảng viên.
-- Nhận thông báo.
-- Sử dụng chatbot để tra cứu thông tin.
+- Cập nhật thông tin nhóm, thêm/mời thành viên (trong vòng 2 ngày kể từ lúc tạo nhóm), duyệt/từ chối yêu cầu tham gia, xóa thành viên, chuyển quyền trưởng nhóm (API), kích hoạt nhóm (API) và xóa nhóm (`groups.php?action=dissolve`).
+- Đăng ký đề tài, hủy đăng ký đề tài, gửi gợi ý đề tài cho người đào tạo (`intent: suggest`) hoặc tự tạo đề tài và tham gia ngay (`intent: create_and_join`).
+- Tạo, chỉnh sửa, giao việc và hủy nhiệm vụ (`status = 'cancelled'`) của nhóm.
+
+*(Khi chuyển trưởng nhóm hoặc xóa nhóm mà không còn làm trưởng nhóm khác đang hoạt động, vai trò tài khoản tự động trở về `student`.)*
 
 ---
 
- ⚙️ 6. CHỨC NĂNG HỆ THỐNG
+<a id="muc-6"></a>
 
- 6.1. Xác thực và phân quyền
+## ⚙️ 6. CHỨC NĂNG VÀ API BACKEND
 
-- Đăng nhập bằng tài khoản.
-- Đăng xuất khỏi hệ thống.
-- Kiểm tra thông tin đăng nhập.
-- Quản lý phiên đăng nhập.
-- Phân quyền theo vai trò.
-- Kiểm tra quyền truy cập trước khi thực hiện nghiệp vụ.
+Mọi endpoint sử dụng kết nối PDO dùng chung tại [Code/Backend/database.php](Code/Backend/database.php), trả JSON dạng `{ "data": ... }` hoặc `{ "error": "..." }` và yêu cầu `X-CSRF-Token` (lấy từ `groups.php?action=csrf` hoặc `tasks.php?action=csrf`) cho mọi thao tác `POST`, `PATCH`, `DELETE`.
 
- 6.2. Quản lý tài khoản
+| Miền chức năng | Endpoint PHP | Các action chính | Giao diện frontend |
+|---|---|---|---|
+| Xác thực & Hồ sơ | [auth.php](Code/Backend/auth.php) | `GET avatar/me/profile`, `POST login/logout/profile_update/change_password`, `PATCH profile/change_password` | `LoginPage`, `LecturerLoginPage`, `AdminLoginPage`, `ProfilePage` |
+| Tài khoản | [users.php](Code/Backend/users.php) | `GET users`, `POST create/reset_password`, `PATCH update`, `DELETE delete` | `UsersPage` (`/users`) |
+| Đợt đồ án | [semesters.php](Code/Backend/semesters.php) | `GET semesters/semester`, `POST create`, `PATCH update`, `DELETE/POST delete` | `SemestersPage` (`/semesters`) |
+| Đề tài | [topics.php](Code/Backend/topics.php) | `GET topics/topic/registrations/suggestions`, `POST create/register/delete`, `PATCH update/review_suggestion/cancel_registration`, `DELETE delete` | `TopicsPage` (`/topics`) |
+| Nhóm & Phân công GV | [groups.php](Code/Backend/groups.php) | `GET csrf/lecturer_assignments/groups/group/available_students/requests/invitations/sent_invitations`, `POST request/invite/assign_lecturers_random/create/add_member/activate`, `PATCH review_request/respond_invitation/update/transfer_leader`, `DELETE remove_member/leave_group/dissolve` | `TeamsPage` (`/teams`) |
+| Nhiệm vụ | [tasks.php](Code/Backend/tasks.php) | `GET csrf/tasks/task`, `POST create`, `PATCH update/status`, `DELETE delete` | `TasksPage` (`/tasks`) |
+| Tiến độ | [progress.php](Code/Backend/progress.php) | `GET group` | `ProgressPage` (`/progress`) |
+| Báo cáo & Điểm | [reports.php](Code/Backend/reports.php) | `GET reports/report/download/report_scores/grades`, `POST submit/create/feedback/reply_feedback`, `PATCH update/update_feedback_score` | `ReportsWorkspace` (`/reports`, `/reports?tab=grades`, `/grades`) |
+| Hội đồng & Bảo vệ | [defense.php](Code/Backend/defense.php) | `GET lecturers/councils/schedules/schedule/grade_summary`, `POST create_council/create_schedule/score/save_grade/publish_grades`, `PATCH update_council/update_schedule` | *(Chưa gắn route riêng)* |
+| Thông báo | [notifications.php](Code/Backend/notifications.php) | `GET notifications`, `PATCH read/read_all` | `NotificationsPage` (`/notifications`) |
+| Chatbot FAQ & AI | [chatbot.php](Code/Backend/chatbot.php) | `GET faqs/sessions/messages/manage_faqs`, `POST send/answer_feedback/create_faq`, `PATCH update_faq` | `ChatbotWidget` (mọi trang sau đăng nhập; `/chatbot` tự mở widget) |
 
-- Tạo tài khoản.
-- Xem danh sách tài khoản.
-- Cập nhật thông tin người dùng.
-- Khóa hoặc vô hiệu hóa tài khoản.
-- Phân loại người dùng theo vai trò.
-- Quản lý hồ sơ sinh viên và giảng viên.
+> **Lưu ý về email reset mật khẩu:** [users.php](Code/Backend/users.php) gọi [mail_service.php](Code/Backend/mail_service.php) khi chạy `action=reset_password`. Dịch vụ hỗ trợ gửi SMTP qua SSL/TLS (`AUTH LOGIN`/`AUTH PLAIN`) hoặc fallback sang hàm `mail()` của PHP. API luôn trả kèm `temporary_password`, `email_sent` và `email_error` để quản trị viên biết trạng thái gửi email.
 
- 6.3. Quản lý đề tài
-
-- Thêm đề tài.
-- Chỉnh sửa thông tin đề tài.
-- Xem chi tiết đề tài.
-- Tìm kiếm đề tài.
-- Lọc đề tài theo trạng thái hoặc học kỳ.
-- Theo dõi số lượng nhóm đăng ký.
-- Quản lý trạng thái đề tài.
-
-Các trạng thái đề tài dự kiến gồm:
-
-- Chờ đăng ký.
-- Đang đăng ký.
-- Đã đủ số lượng.
-- Đang thực hiện.
-- Đã hoàn thành.
-- Đã hủy.
-
- 6.4. Quản lý nhóm sinh viên
-
-- Tạo nhóm thực hiện đồ án.
-- Thêm thành viên vào nhóm.
-- Xem danh sách thành viên.
-- Xác định trưởng nhóm.
-- Liên kết nhóm với đề tài.
-- Theo dõi thông tin nhóm theo học kỳ.
-
-Các quy tắc như số lượng thành viên tối đa, quyền rời nhóm và thời hạn đăng ký sẽ được cấu hình theo yêu cầu thực tế.
-
- 6.5. Phân công giảng viên hướng dẫn
-
-- Gán giảng viên cho đồ án.
-- Xem danh sách giảng viên hướng dẫn.
-- Theo dõi các đồ án của từng giảng viên.
-- Xem thông tin liên hệ phục vụ trao đổi.
-- Quản lý lịch sử phân công nếu cần.
-
- 6.6. Quản lý tiến độ
-
-- Tạo nhiệm vụ cho đồ án.
-- Gán nhiệm vụ cho thành viên hoặc nhóm.
-- Thiết lập ngày bắt đầu và hạn hoàn thành.
-- Cập nhật trạng thái nhiệm vụ.
-- Ghi nhận tiến độ.
-- Theo dõi các nhiệm vụ quá hạn.
-- Hiển thị tiến độ tổng quan.
-
-Trạng thái nhiệm vụ dự kiến:
-
-- Chưa bắt đầu.
-- Đang thực hiện.
-- Chờ đánh giá.
-- Hoàn thành.
-- Quá hạn.
-
- 6.7. Quản lý báo cáo và tài liệu
-
-- Nộp báo cáo theo từng giai đoạn.
-- Tải lên tài liệu liên quan.
-- Lưu thời gian nộp.
-- Quản lý phiên bản báo cáo nếu được triển khai.
-- Xem trạng thái tiếp nhận tài liệu.
-- Hỗ trợ giảng viên xem và nhận xét.
-
-Các tệp tải lên cần được kiểm tra định dạng, dung lượng và quyền truy cập trước khi lưu hoặc cho phép tải xuống.
-
- 6.8. Nhận xét và đánh giá
-
-- Giảng viên nhận xét kết quả thực hiện.
-- Sinh viên xem phản hồi.
-- Theo dõi lịch sử nhận xét.
-- Đánh giá tiến độ theo từng giai đoạn.
-- Lưu kết quả đánh giá theo quy định của hệ thống.
-
-Công thức tính điểm cuối cùng, nếu có, sẽ được xác định theo quy chế đào tạo thực tế.
-
- 6.9. Hệ thống thông báo
-
-- Thông báo khi được phân công đề tài.
-- Thông báo khi có nhiệm vụ mới.
-- Nhắc hạn nộp báo cáo.
-- Thông báo khi giảng viên gửi nhận xét.
-- Hiển thị thông báo chưa đọc.
-- Lưu lịch sử thông báo.
-
- 6.10. Chatbot hỗ trợ người dùng
-
-Chatbot được thiết kế để hỗ trợ tra cứu nhanh các thông tin liên quan đến hệ thống.
-
-Các chủ đề hỗ trợ dự kiến:
-
-- Hướng dẫn đăng nhập.
-- Hướng dẫn đăng ký đề tài.
-- Hướng dẫn tham gia nhóm.
-- Hướng dẫn nộp báo cáo.
-- Tra cứu quy trình thực hiện đồ án.
-- Giải thích các trạng thái nhiệm vụ.
-- Hướng dẫn sử dụng những chức năng chính.
-- Trả lời các câu hỏi thường gặp.
-
-**Lộ trình chatbot:**
-
-**Giai đoạn 1 — FAQ Chatbot**
-
-Sử dụng tập câu hỏi và câu trả lời được chuẩn bị trước. Hệ thống tìm câu trả lời phù hợp dựa trên nội dung người dùng nhập.
-
-**Giai đoạn 2 — Chatbot có ngữ cảnh**
-
-Mở rộng khả năng nhận diện ý định và lưu lịch sử hội thoại phù hợp với chính sách dữ liệu của hệ thống.
-
-**Giai đoạn 3 — AI Chatbot**
-
-Có thể tích hợp mô hình AI thông qua API để hỗ trợ câu hỏi linh hoạt hơn. Việc tích hợp cần quản lý API key an toàn, chi phí và quyền truy cập dữ liệu.
-
-Chatbot không tự ý thay đổi điểm số, phân công đề tài hoặc thực hiện nghiệp vụ quản trị nếu không có cơ chế xác thực và phân quyền tương ứng.
-
- 6.11. Thống kê và báo cáo
-
-Các chỉ số có thể được thống kê:
-
-- Tổng số sinh viên.
-- Tổng số giảng viên.
-- Tổng số đề tài.
-- Số đồ án đang thực hiện.
-- Số đồ án đã hoàn thành.
-- Số nhiệm vụ quá hạn.
-- Tình trạng nộp báo cáo.
-- Tiến độ thực hiện theo học kỳ.
+> **Lưu ý về lưu trữ tệp tải lên:**
+> - Báo cáo chấp nhận PDF/DOC/DOCX/ZIP tối đa **100 MB**, lưu tại `Code/Backend/storage/reports` (chặn truy cập trực tiếp bởi `storage/.htaccess`, tải qua `reports.php?action=download`). [Code/Backend/.htaccess](Code/Backend/.htaccess) cấu hình `upload_max_filesize 100M` và `post_max_size 110M`.
+> - Ảnh đại diện chấp nhận JPEG/PNG/WebP tối đa **5 MB** và `4096 × 4096` px, lưu tại `Code/Backend/storage/avatars` và trả qua `auth.php?action=avatar`.
 
 ---
 
- 🛠️ 7. CÔNG NGHỆ SỬ DỤNG
+<a id="muc-7"></a>
+
+## 🛠️ 7. CÔNG NGHỆ SỬ DỤNG
 
 | Công nghệ | Vai trò |
 |---|---|
-| PHP 8.x | Xử lý nghiệp vụ phía máy chủ |
-| MySQL | Lưu trữ dữ liệu |
-| HTML5 | Xây dựng cấu trúc giao diện |
-| CSS3 | Thiết kế và định dạng giao diện |
-| JavaScript | Xử lý tương tác phía trình duyệt |
-| Bootstrap 5 | Xây dựng giao diện responsive |
-| Apache | Máy chủ web trong môi trường phát triển |
-| XAMPP | Môi trường PHP, Apache và MySQL cục bộ |
-| Visual Studio Code | Trình soạn thảo mã nguồn |
-| Git | Quản lý phiên bản |
-| GitHub | Lưu trữ mã nguồn và theo dõi công việc |
-
- Công cụ phát triển
-
-- Hệ điều hành: Windows hoặc hệ điều hành tương thích.
-- Trình duyệt: Google Chrome, Microsoft Edge hoặc Firefox.
-- Công cụ quản lý cơ sở dữ liệu: phpMyAdmin hoặc MySQL client.
-- Công cụ quản lý mã nguồn: GitHub.
-
- Nguyên tắc lựa chọn công nghệ
-
-Dự án sử dụng PHP và MySQL nhằm tạo ra một hệ thống có cấu trúc tương đối đơn giản, thuận tiện cho việc học tập, triển khai trên máy cá nhân và phát triển theo từng giai đoạn.
+| PHP 8.x | REST/JSON API, session cookie, PDO, cURL (Gemini), SMTP socket mailer |
+| MySQL / MariaDB | Lưu trữ dữ liệu, khóa ngoại, views và triggers nghiệp vụ |
+| React 19 & JSX | Xây dựng giao diện SPA theo feature |
+| React Router 7 | Định tuyến và bảo vệ route theo vai trò |
+| Axios | HTTP client tự động đính kèm `withCredentials` và `X-CSRF-Token` |
+| `@fontsource-variable/inter` | Bộ phông chữ Inter tích hợp cục bộ |
+| Vite 8 | Dev server, proxy API và build production |
+| Google Gemini API | Trả lời hội thoại chatbot kết hợp FAQ và ngữ cảnh người dùng |
+| `oxlint` & `node:test` | Kiểm tra chất lượng mã nguồn và unit test frontend |
+| Apache (XAMPP) | Phục vụ PHP API và bản build tĩnh `Code/frontend/dist/` |
 
 ---
 
- 🏗️ 8. KIẾN TRÚC HỆ THỐNG
+<a id="muc-8"></a>
 
-Hệ thống được định hướng theo mô hình phân tầng để tách biệt giao diện, nghiệp vụ và dữ liệu.
+## 🏗️ 8. KIẾN TRÚC HỆ THỐNG
 
- 8.1. Các tầng chính
+- **Presentation Layer (`Code/frontend/src`)**: Định tuyến tại [routes/index.jsx](Code/frontend/src/routes/index.jsx), trạng thái phiên đăng nhập tại [AuthContext.jsx](Code/frontend/src/contexts/AuthContext.jsx), lớp gọi API và chuyển đổi `snake_case ↔ camelCase` tại `src/api/*Api.js` (chế độ mock `VITE_USE_MOCK=true` bị chặn trong production build bởi [runtime.js](Code/frontend/src/config/runtime.js)).
+- **Application Layer (`Code/Backend`)**: Các endpoint PHP theo miền nghiệp vụ dùng chung kiểm tra xác thực, phân quyền và CSRF trong [api_common.php](Code/Backend/api_common.php); tính điểm báo cáo tách tại [report_scores.php](Code/Backend/report_scores.php); dịch vụ tích hợp ngoài nằm tại [gemini_service.php](Code/Backend/gemini_service.php) và [mail_service.php](Code/Backend/mail_service.php).
+- **Data Layer (`database/` + `Code/Backend/database.php`)**: Kết nối PDO với prepared statements, transaction (`FOR UPDATE`), khóa ngoại, 2 views (`tao_view.sql`) và 17 triggers (`kiem_tra_tien_do.sql`, `quan_ly_de_tai.sql` / `eduprojecthub-xampp.sql`).
 
-**Presentation Layer — Tầng giao diện**
+### Luồng xử lý yêu cầu ghi
 
-Chịu trách nhiệm hiển thị thông tin và tiếp nhận thao tác của người dùng.
-
-Công nghệ dự kiến:
-
-- HTML5.
-- CSS3.
-- JavaScript.
-- Bootstrap 5.
-
-**Application Layer — Tầng xử lý nghiệp vụ**
-
-Chịu trách nhiệm xử lý các yêu cầu từ giao diện, xác thực quyền truy cập và thực hiện nghiệp vụ.
-
-Các thành phần dự kiến:
-
-- Controllers.
-- Models.
-- Services.
-- Middleware.
-
-**Data Layer — Tầng dữ liệu**
-
-Chịu trách nhiệm lưu trữ và truy xuất thông tin.
-
-Công nghệ:
-
-- MySQL.
-- PDO hoặc cơ chế truy cập cơ sở dữ liệu tương đương.
-
-**Chatbot Service — Dịch vụ chatbot**
-
-Chịu trách nhiệm tiếp nhận câu hỏi, xử lý nội dung và trả về câu trả lời phù hợp.
-
-Ban đầu, dịch vụ có thể sử dụng dữ liệu FAQ nội bộ. Việc tích hợp AI là một hướng mở rộng.
-
- 8.2. Luồng xử lý tổng quát
-
-1. Người dùng truy cập hệ thống bằng trình duyệt.
-2. Người dùng gửi yêu cầu thông qua giao diện.
-3. Máy chủ tiếp nhận yêu cầu.
-4. Hệ thống xác thực phiên và kiểm tra quyền truy cập.
-5. Tầng nghiệp vụ xử lý yêu cầu.
-6. Hệ thống truy vấn hoặc cập nhật dữ liệu MySQL.
-7. Kết quả được trả về giao diện.
-8. Nếu yêu cầu liên quan đến chatbot, dịch vụ chatbot xử lý câu hỏi và trả về nội dung phù hợp.
-
- 8.3. Nguyên tắc thiết kế
-
-- Phân chia mã nguồn theo trách nhiệm.
-- Hạn chế trộn truy vấn SQL với mã hiển thị giao diện.
-- Tái sử dụng các thành phần dùng chung.
-- Kiểm tra dữ liệu đầu vào.
-- Xử lý lỗi rõ ràng.
-- Thiết kế cơ sở dữ liệu có ràng buộc.
-- Cho phép mở rộng thêm chức năng mà không phải viết lại toàn bộ hệ thống.
+1. Trình duyệt gửi request với session cookie (`withCredentials: true`).
+2. Interceptor trong [client.js](Code/frontend/src/api/client.js) tự động lấy `csrf_token` từ `groups.php?action=csrf` và đính kèm header `X-CSRF-Token`.
+3. Endpoint PHP gọi `apiRequireActor()` để xác thực người dùng đang hoạt động trực tiếp từ MySQL, kiểm tra vai trò và quyền trên bản ghi, rồi ghi xuống CSDL trong transaction khi cần.
 
 ---
 
- 📁 9. CẤU TRÚC THƯ MỤC
+<a id="muc-9"></a>
 
-Cấu trúc mục tiêu của dự án:
+## 📁 9. CẤU TRÚC THƯ MỤC
 
 ```text
-student-project-management-chatbot/
-│
-├── app/
-│   ├── Controllers/
-│   │   ├── AuthController.php
-│   │   ├── DashboardController.php
-│   │   ├── ProjectController.php
-│   │   ├── TaskController.php
-│   │   ├── SubmissionController.php
-│   │   └── ChatbotController.php
-│   │
-│   ├── Models/
-│   │   ├── User.php
-│   │   ├── Project.php
-│   │   ├── Task.php
-│   │   ├── Submission.php
-│   │   └── ChatMessage.php
-│   │
-│   ├── Services/
-│   │   ├── AuthService.php
-│   │   ├── ProjectService.php
-│   │   └── ChatbotService.php
-│   │
-│   └── Middleware/
-│       ├── AuthMiddleware.php
-│       └── RoleMiddleware.php
-│
-├── config/
-│   ├── app.php
-│   └── database.php
-│
+EduProjectHub/
+├── Code/
+│   ├── Backend/
+│   │   ├── .htaccess                  # Giới hạn upload 100M / post_max_size 110M
+│   │   ├── config/local.php           # Cấu hình Gemini API key & SMTP cục bộ
+│   │   ├── storage/                   # Thư mục lưu avatars & reports (chặn truy cập trực tiếp)
+│   │   ├── database.php               # Kết nối PDO dùng chung tới MySQL
+│   │   ├── api_common.php             # Auth, phân quyền vai trò, CSRF, helper JSON
+│   │   ├── auth.php                   # Đăng nhập, đăng xuất, me, hồ sơ, avatar, đổi mật khẩu
+│   │   ├── users.php                  # Quản lý tài khoản & reset mật khẩu gửi email (Admin)
+│   │   ├── semesters.php              # Quản lý đợt đồ án
+│   │   ├── topics.php                 # Quản lý, gợi ý & đăng ký/hủy đăng ký đề tài
+│   │   ├── groups.php                 # Nhóm, thành viên, lời mời, yêu cầu, phân công GV
+│   │   ├── tasks.php                  # Nhiệm vụ nhóm
+│   │   ├── progress.php               # Tiến độ nhóm và thành viên
+│   │   ├── reports.php                # Báo cáo, tải tệp, nhận xét, trả lời hai chiều, điểm
+│   │   ├── report_scores.php          # Tính điểm trung bình báo cáo theo nhóm
+│   │   ├── defense.php                # API hội đồng, lịch bảo vệ và điểm tổng kết
+│   │   ├── notifications.php          # Thông báo người dùng
+│   │   ├── chatbot.php                # Chatbot FAQ + Gemini + answer_feedback
+│   │   ├── chatbot_context.php        # Ngữ cảnh dữ liệu theo quyền cho chatbot
+│   │   ├── chatbot_message_times.php  # Xử lý thời gian tin nhắn chatbot
+│   │   ├── gemini_service.php         # Gọi Google Gemini API qua cURL
+│   │   └── mail_service.php           # Gửi email SMTP (SSL/TLS) / fallback PHP mail()
+│   └── frontend/
+│       ├── public/.htaccess           # Rewrite SPA cho Apache
+│       ├── .env.example               # VITE_USE_MOCK=false
+│       ├── .env.production            # VITE_USE_MOCK=false
+│       ├── vite.config.js             # Proxy /EduProjectHub/Code/Backend -> http://localhost
+│       └── src/
+│           ├── api/                   # Service API, mock/* và *.test.js
+│           ├── components/            # ProtectedRoute, RoleRoute, PageHeading, StatCard
+│           ├── config/runtime.js      # Kiểm soát chế độ mock
+│           ├── contexts/              # AuthContext
+│           ├── features/              # auth, chatbot, dashboard, grades, notifications,
+│           │                          # profile, progress, reports, semesters, tasks,
+│           │                          # teams, topics, users
+│           ├── layouts/               # MainLayout (menu, chấm đỏ thông báo, ChatbotWidget)
+│           ├── routes/                # AppRoutes
+│           ├── styles/                # CSS tokens và giao diện dùng chung
+│           └── utils/roles.js         # Định nghĩa vai trò và quyền hiển thị
 ├── database/
-│   ├── schema.sql
-│   └── seed.sql
-│
-├── docs/
-│   ├── requirements.md
-│   ├── database-design.md
-│   ├── system-architecture.md
-│   └── user-manual.md
-│
-├── public/
-│   ├── index.php
-│   ├── assets/
-│   │   ├── css/
-│   │   ├── js/
-│   │   └── images/
-│   └── uploads/
-│
-├── views/
-│   ├── layouts/
-│   ├── auth/
-│   ├── admin/
-│   ├── lecturer/
-│   ├── student/
-│   ├── projects/
-│   └── chatbot/
-│
-├── tests/
-│   └── test-cases.md
-│
-├── .gitignore
-├── LICENSE
+│   ├── README.md                      # Hướng dẫn cài đặt, migration, API contract
+│   ├── filetong/
+│   │   ├── eduprojecthub-xampp.sql    # Gói SQL trọn bộ (schema + triggers + views + tài khoản admin)
+│   │   └── readme.md
+│   ├── Tai_khoan.sql                  # Tạo DB, bảng users & tài khoản admin mặc định
+│   ├── quan_ly_do_an.sql              # project_rounds
+│   ├── quan_ly_nhom.sql               # student_groups
+│   ├── quan_ly_thanh_vien.sql         # group_members
+│   ├── quan_ly_loi_moi.sql            # group_invitations
+│   ├── quan_ly_yeu_cau.sql            # group_requests
+│   ├── phan_cong_giang_vien.sql       # group_lecturers
+│   ├── quan_ly_nhiem_vu.sql           # tasks
+│   ├── kiem_tra_tien_do.sql           # Triggers kiểm tra nghiệp vụ nhóm/thành viên/GV
+│   ├── tao_view.sql                   # Views vw_group_list, vw_group_member_details
+│   ├── bao_cao_do_an.sql              # reports, report_versions, report_feedback, replies
+│   ├── bao_ve_diem_so.sql             # defense_councils, schedules, scores, final_grades
+│   ├── chatbot-faqs.sql               # chatbot_faqs, chat_sessions, chat_messages
+│   ├── quan_ly_de_tai.sql             # project_topics, registrations, suggestions, notifications & triggers
+│   ├── quan_ly_hoc_ky.sql             # Schema project_rounds bổ sung
+│   ├── kiem_thu.sql                   # Truy vấn kiểm thử tham khảo
+│   └── upgrade-*.sql                  # Các script nâng cấp cho CSDL cũ
+├── docs/                              # requirements, system-architecture, database-design, user-manual, api-defense-for-m1
+├── tests/                             # test-cases.md, m2-qa/test-plan.md, *.test.php
+├── LICENSE                            # Giấy phép MIT
 └── README.md
 ```
 
- 🗄️ 10. THIẾT KẾ CƠ SỞ DỮ LIỆU
+---
 
-Cơ sở dữ liệu được thiết kế để quản lý người dùng, đề tài, nhóm thực hiện, nhiệm vụ, tài liệu và hội thoại chatbot.
+<a id="muc-10"></a>
 
- 10.1. Các bảng dữ liệu dự kiến
+## 🗄️ 10. THIẾT KẾ CƠ SỞ DỮ LIỆU
+
+Cơ sở dữ liệu `eduprojecthub` dùng charset `utf8mb4` và engine `InnoDB`. Thứ tự import từng file lẻ và danh sách migration nâng cấp xem chi tiết tại [database/README.md](database/README.md).
+
+### Các bảng dữ liệu chính
 
 | Bảng | Mục đích |
 |---|---|
-| `users` | Lưu thông tin tài khoản và vai trò |
-| `students` | Lưu thông tin bổ sung của sinh viên |
-| `lecturers` | Lưu thông tin bổ sung của giảng viên |
-| `semesters` | Quản lý học kỳ |
-| `projects` | Lưu thông tin đề tài đồ án |
-| `project_members` | Liên kết sinh viên với đề tài hoặc nhóm |
-| `supervisions` | Quản lý phân công giảng viên hướng dẫn |
-| `tasks` | Quản lý nhiệm vụ và tiến độ |
-| `submissions` | Lưu thông tin các lần nộp tài liệu |
-| `feedback` | Lưu nhận xét và đánh giá |
-| `notifications` | Lưu thông báo gửi đến người dùng |
-| `chat_sessions` | Quản lý phiên hội thoại chatbot |
-| `chat_messages` | Lưu nội dung tin nhắn hội thoại |
+| `users` | Tài khoản, `username`, `student_code`, hồ sơ, `avatar_url` và 5 vai trò |
+| `project_rounds` | Học kỳ / đợt đồ án và giới hạn số thành viên |
+| `project_topics`, `topic_registrations`, `topic_suggestions` | Đề tài, đăng ký đề tài và hàng đợi gợi ý đề tài |
+| `student_groups`, `group_members` | Nhóm đồ án và lịch sử thành viên |
+| `group_invitations`, `group_requests` | Lời mời (kèm `invite_code`) và yêu cầu tham gia nhóm |
+| `group_lecturers` | Phân công giảng viên hướng dẫn (tối đa 3 nhóm/giảng viên) |
+| `tasks` | Nhiệm vụ, người phụ trách, hạn hoàn thành và trạng thái |
+| `reports`, `report_versions`, `report_feedback`, `report_feedback_replies` | Đợt báo cáo, phiên bản nộp (tệp + liên kết), nhận xét/điểm và phản hồi hai chiều |
+| `defense_councils`, `defense_council_members`, `defense_schedules`, `defense_scores`, `final_grades` | Hội đồng, lịch bảo vệ, điểm bảo vệ và điểm tổng kết |
+| `notifications` | Thông báo người dùng theo sự kiện |
+| `chatbot_faqs`, `chat_sessions`, `chat_messages` | FAQ theo `visibility`, phiên hội thoại và `answer_feedback` |
 
-Danh sách và cấu trúc chính xác của các bảng sẽ được điều chỉnh theo yêu cầu nghiệp vụ và phiên bản cơ sở dữ liệu thực tế.
-
- 10.2. Quan hệ dữ liệu tổng quát
-
-- Một tài khoản có thể liên kết với hồ sơ sinh viên hoặc giảng viên.
-- Một học kỳ có thể có nhiều đề tài.
-- Một đề tài có thể có nhiều thành viên.
-- Một đề tài có thể được phân công giảng viên hướng dẫn.
-- Một đề tài có thể có nhiều nhiệm vụ.
-- Một nhiệm vụ có thể có nhiều lần cập nhật trạng thái.
-- Một đồ án có thể có nhiều lần nộp tài liệu.
-- Một lần nộp có thể nhận được nhận xét từ giảng viên.
-- Một người dùng có thể nhận nhiều thông báo.
-- Một phiên chatbot có thể chứa nhiều tin nhắn.
-
- 10.3. Nguyên tắc thiết kế cơ sở dữ liệu
-
-- Xác định khóa chính cho từng bảng.
-- Sử dụng khóa ngoại khi phù hợp.
-- Thiết lập ràng buộc dữ liệu.
-- Lựa chọn kiểu dữ liệu phù hợp.
-- Xây dựng chỉ mục cho các trường thường xuyên truy vấn.
-- Tránh lưu trùng lặp thông tin không cần thiết.
-- Sử dụng giao dịch cho các nghiệp vụ cần tính toàn vẹn dữ liệu.
-- Kiểm tra quyền truy cập trước khi đọc hoặc cập nhật dữ liệu.
+> **Dữ liệu khởi tạo:** Các file SQL dữ liệu mẫu đã được gỡ bỏ. Khi import mới [eduprojecthub-xampp.sql](database/filetong/eduprojecthub-xampp.sql) (hoặc bộ schema bắt đầu từ [Tai_khoan.sql](database/Tai_khoan.sql)), hệ thống chỉ tạo duy nhất tài khoản quản trị mặc định `admin` (mật khẩu `123456`).
 
 ---
 
- 🔄 11. QUY TRÌNH NGHIỆP VỤ
+<a id="muc-11"></a>
 
- 11.1. Quy trình đăng ký đồ án
+## 🔄 11. QUY TRÌNH NGHIỆP VỤ
 
-1. Quản trị viên tạo học kỳ và cấu hình thời gian đăng ký.
-2. Quản trị viên hoặc người có quyền tạo danh sách đề tài.
-3. Sinh viên đăng nhập hệ thống.
-4. Sinh viên xem danh sách đề tài có thể đăng ký.
-5. Sinh viên gửi yêu cầu đăng ký.
-6. Hệ thống kiểm tra điều kiện đăng ký và tình trạng đề tài.
-7. Hệ thống ghi nhận yêu cầu hoặc cập nhật trạng thái đăng ký.
-8. Người có thẩm quyền phê duyệt nếu quy trình yêu cầu.
-9. Hệ thống thông báo kết quả cho sinh viên.
-
- 11.2. Quy trình thực hiện đồ án
-
-1. Đề tài và nhóm sinh viên được xác nhận.
-2. Giảng viên hướng dẫn được phân công.
-3. Giảng viên tạo nhiệm vụ và thời hạn.
-4. Sinh viên thực hiện nhiệm vụ.
-5. Sinh viên cập nhật tiến độ.
-6. Sinh viên nộp báo cáo hoặc tài liệu.
-7. Giảng viên xem và gửi nhận xét.
-8. Sinh viên điều chỉnh theo phản hồi.
-9. Hệ thống cập nhật trạng thái hoàn thành theo quy định.
-
- 11.3. Quy trình sử dụng chatbot
-
-1. Người dùng mở giao diện chatbot.
-2. Người dùng nhập câu hỏi.
-3. Hệ thống kiểm tra dữ liệu đầu vào.
-4. Dịch vụ chatbot phân tích câu hỏi.
-5. Hệ thống tìm câu trả lời từ nguồn dữ liệu được phép sử dụng.
-6. Chatbot trả lời người dùng.
-7. Nếu không tìm thấy câu trả lời phù hợp, hệ thống hướng dẫn người dùng tìm tài liệu hoặc liên hệ người phụ trách.
+1. **Khởi tạo hệ thống:** Đăng nhập tài khoản `admin` tại `/admin-login` → đổi mật khẩu → tạo tài khoản cho người đào tạo (`training_manager`), giảng viên (`lecturer`) và sinh viên (`student`).
+2. **Chuẩn bị đợt & đề tài:** Người đào tạo tạo đợt đồ án (`open`) và đề tài; giảng viên hoặc người đào tạo theo dõi.
+3. **Lập nhóm & phân công GV:** Sinh viên tạo nhóm (tự nâng thành `team_leader`) hoặc xin vào nhóm bằng mã nhóm / chấp nhận lời mời. Người đào tạo phân công giảng viên ngẫu nhiên tại mục **Nhóm** (tối đa 3 nhóm/giảng viên).
+4. **Chọn đề tài:** Trưởng nhóm đăng ký đề tài có sẵn, gửi gợi ý để người đào tạo duyệt, hoặc tự tạo đề tài và tham gia ngay.
+5. **Thực hiện & báo cáo:** Trưởng nhóm/giảng viên giao và sửa nhiệm vụ; sinh viên cập nhật trạng thái nhiệm vụ được giao. Giảng viên tạo đợt báo cáo, sinh viên nộp tệp/liên kết, giảng viên nhận xét/chấm điểm (0–10) và trao đổi phản hồi hai chiều. Điểm trung bình báo cáo hiển thị tại `/reports?tab=grades`.
+6. **Chatbot trợ lý:** Người dùng mở nút chat nổi ở góc dưới phải để tra cứu FAQ gợi ý theo vai trò và hỏi đáp qua Gemini API.
 
 ---
 
- 🔐 12. BẢO MẬT HỆ THỐNG
+<a id="muc-12"></a>
 
-Bảo mật là một yêu cầu quan trọng do hệ thống lưu trữ thông tin tài khoản, dữ liệu học tập và tài liệu đồ án.
+## 🔐 12. BẢO MẬT HỆ THỐNG
 
- 12.1. Xác thực và quản lý mật khẩu
-
-- Không lưu mật khẩu dưới dạng văn bản thuần.
-- Sử dụng `password_hash()` để tạo mã băm mật khẩu trong PHP.
-- Sử dụng `password_verify()` để kiểm tra mật khẩu.
-- Quản lý phiên đăng nhập phù hợp.
-- Hủy phiên khi người dùng đăng xuất.
-- Có cơ chế giới hạn các lần đăng nhập thất bại khi cần thiết.
-
- 12.2. Phân quyền
-
-- Kiểm tra vai trò ở phía máy chủ.
-- Không dựa vào việc ẩn nút trên giao diện để bảo vệ chức năng.
-- Chỉ cho phép người dùng truy cập dữ liệu thuộc phạm vi quyền hạn.
-- Kiểm tra quyền sở hữu đề tài, nhiệm vụ và tài liệu trước khi thao tác.
-- Ngăn chặn việc sửa dữ liệu bằng cách thay đổi ID trên URL hoặc yêu cầu gửi lên máy chủ.
-
- 12.3. Bảo vệ cơ sở dữ liệu
-
-- Sử dụng prepared statements thông qua PDO hoặc cơ chế tương đương.
-- Không ghép trực tiếp dữ liệu người dùng vào câu truy vấn SQL.
-- Tài khoản cơ sở dữ liệu chỉ nên có quyền cần thiết.
-- Không công khai thông tin kết nối cơ sở dữ liệu.
-- Sao lưu dữ liệu định kỳ khi triển khai thực tế.
-
- 12.4. Bảo vệ giao diện và yêu cầu HTTP
-
-- Kiểm tra và chuẩn hóa dữ liệu đầu vào.
-- Escape dữ liệu trước khi hiển thị HTML.
-- Áp dụng CSRF protection cho các thao tác thay đổi dữ liệu.
-- Hạn chế XSS và SQL injection.
-- Kiểm tra loại tệp, dung lượng và tên tệp khi tải lên.
-- Không cho phép thực thi trực tiếp các tệp tải lên.
-- Không hiển thị thông tin lỗi nội bộ nhạy cảm cho người dùng cuối.
-
- 12.5. Bảo vệ thông tin chatbot
-
-- Không đưa mật khẩu hoặc bí mật hệ thống vào nội dung hội thoại.
-- Không cho chatbot tự ý truy cập dữ liệu ngoài phạm vi được cấp phép.
-- Không để lộ API key ở mã JavaScript phía trình duyệt.
-- Chỉ gửi dữ liệu cần thiết đến dịch vụ AI bên ngoài.
-- Xem xét chính sách lưu trữ và xóa lịch sử hội thoại.
-- Không coi câu trả lời của chatbot là quyết định chính thức đối với điểm số hoặc kết quả học tập.
+- Mật khẩu băm bằng `password_hash()` / `password_verify()`, không bao giờ trả về qua API.
+- Xác thực phiên qua PHP session cookie (`HttpOnly`, `SameSite=Lax`, `Secure` khi HTTPS); `session_regenerate_id(true)` khi đăng nhập.
+- Bảo vệ mọi thao tác `POST`/`PATCH`/`DELETE` bằng `X-CSRF-Token`.
+- Kiểm tra vai trò và quyền truy cập bản ghi ở backend từ CSDL trên từng request.
+- Truy vấn hoàn toàn bằng PDO prepared statements; hạn chế SQL injection.
+- Kiểm tra MIME, phần mở rộng (`pdf`, `doc`, `docx`, `zip`) và dung lượng tệp báo cáo (100 MB); lưu tại `Code/Backend/storage/reports` có `.htaccess` chặn truy cập trực tiếp.
+- Kiểm tra ảnh đại diện thực tế bằng `finfo` + `getimagesize`, giới hạn 5 MB / 4096 × 4096 px.
+- Chống email header injection trong [mail_service.php](Code/Backend/mail_service.php) và không commit Gemini API key hay mật khẩu SMTP thật (dùng biến môi trường hoặc `Code/Backend/config/local.php` với `git update-index --skip-worktree`).
 
 ---
 
- 💻 13. CÀI ĐẶT VÀ CHẠY DỰ ÁN
+<a id="muc-13"></a>
 
-Phần này mô tả quy trình triển khai dự kiến khi mã nguồn ứng dụng và các tệp cơ sở dữ liệu đã được tạo đầy đủ.
+## 💻 13. CÀI ĐẶT VÀ CHẠY DỰ ÁN
 
- 13.1. Yêu cầu môi trường
+### 13.1. Yêu cầu môi trường
 
-Cần chuẩn bị:
+- XAMPP (Apache + PHP 8.x có bật `curl` + MySQL/MariaDB).
+- Node.js & npm.
 
-- PHP 8.x.
-- MySQL.
-- Apache hoặc máy chủ web tương thích.
-- XAMPP hoặc môi trường tương đương.
-- Trình duyệt web hiện đại.
-- Git nếu muốn tải mã nguồn bằng Git.
+### 13.2. Thiết lập CSDL và Backend
 
- 13.2. Lấy mã nguồn
+1. Đặt repository tại thư mục web root của Apache (ví dụ `D:\xampp\htdocs\EduProjectHub` hoặc `C:\xampp\htdocs\EduProjectHub`).
+2. Bật **Apache** và **MySQL** trong XAMPP.
+3. Mở `http://localhost/phpmyadmin` → **Import** ngay từ trang chủ (không cần tạo hay chọn database trước) → chọn [database/filetong/eduprojecthub-xampp.sql](database/filetong/eduprojecthub-xampp.sql). File tự tạo database `eduprojecthub`. Không import vào CSDL đang có dữ liệu (xem [database/README.md](database/README.md)).
+4. *(Tùy chọn)* Cấu hình biến môi trường DB nếu khác mặc định XAMPP (`DB_HOST=localhost`, `DB_PORT=3306`, `DB_NAME=eduprojecthub`, `DB_USER=root`, `DB_PASSWORD=""`).
+5. *(Tùy chọn cho Chatbot AI & gửi email reset mật khẩu)* Cấu hình `GEMINI_API_KEY` (hoặc `gemini_api_key`) và các biến `MAIL_HOST`, `MAIL_PORT`, `MAIL_ENCRYPTION`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, `APP_URL` trong biến môi trường Apache hoặc [Code/Backend/config/local.php](Code/Backend/config/local.php). Chạy lệnh sau để tránh commit nhầm cấu hình cục bộ:
+   ```powershell
+   git update-index --skip-worktree Code/Backend/config/local.php
+   ```
 
-Có thể tải mã nguồn dưới dạng ZIP từ GitHub hoặc sao chép repository bằng Git.
+### 13.3. Chạy Frontend
 
-Nếu đã cài Git, chạy lệnh:
+Mở PowerShell tại `Code/frontend`:
 
-```bash
-git clone https://github.com/YOUR_USERNAME/student-project-management-chatbot.git
+```powershell
+cd Code/frontend
+Copy-Item .env.example .env
+npm install
+npm run dev
 ```
 
-Thay `YOUR_USERNAME` bằng tên tài khoản GitHub thực tế.
+- Mở URL Vite in ra trên terminal (mặc định `http://localhost:5173/`). Proxy trong [vite.config.js](Code/frontend/vite.config.js) chuyển tiếp `/EduProjectHub/Code/Backend` tới `http://localhost`.
+- Hoặc build tĩnh để chạy trực tiếp qua Apache:
 
-Sau đó truy cập thư mục dự án:
-
-```bash
-cd student-project-management-chatbot
+```powershell
+cd Code/frontend
+Copy-Item .env.example .env.production
+npm run build
 ```
 
- 13.3. Cấu hình cơ sở dữ liệu
+Sau đó mở `http://localhost/EduProjectHub/Code/frontend/dist/`. Khi kiểm thử nhiều vai trò cùng lúc, dùng cửa sổ ẩn danh hoặc trình duyệt riêng vì phiên đăng nhập dùng chung cookie.
 
-1. Khởi động Apache và MySQL trong XAMPP.
-2. Mở phpMyAdmin.
-3. Tạo cơ sở dữ liệu cho dự án.
-4. Chọn bộ mã ký tự `utf8mb4`.
-5. Nhập tệp `database/schema.sql` nếu tệp này đã được tạo.
-6. Nhập tệp `database/seed.sql` nếu cần dữ liệu mẫu.
-7. Cập nhật thông tin kết nối cơ sở dữ liệu trong tệp cấu hình của ứng dụng.
+### 13.4. Tài khoản mặc định
 
-Tên cơ sở dữ liệu, cấu trúc bảng và dữ liệu mẫu cần khớp với phiên bản mã nguồn đang sử dụng.
+CSDL mới chỉ tạo sẵn **duy nhất** tài khoản quản trị:
 
- 13.4. Cấu hình kết nối MySQL
+| Vai trò | Tên đăng nhập | Mật khẩu mặc định | Cổng đăng nhập |
+|---|---|---|---|
+| Quản trị viên | `admin` | `123456` | `/admin-login` |
 
-Ví dụ cấu hình PDO trong PHP:
+> Nên đổi mật khẩu `admin` ngay sau lần đăng nhập đầu tiên và tạo thêm tài khoản người đào tạo, giảng viên, sinh viên tại mục **Tài khoản** (`/users`).
 
-```php
-<?php
+---
 
-$host = '127.0.0.1';
-$dbname = 'student_project_management';
-$username = 'root';
-$password = '';
+<a id="muc-14"></a>
 
-$dsn = "mysql:host={$host};dbname={$dbname};charset=utf8mb4";
+## 🧪 14. KIỂM THỬ
 
-$options = [
-    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    PDO::ATTR_EMULATE_PREPARES => false,
-];
+### Kiểm tra cú pháp PHP & test backend
 
-$pdo = new PDO($dsn, $username, $password, $options);
+```powershell
+Get-ChildItem Code\Backend -Filter *.php -Recurse | ForEach-Object { php -l $_.FullName }
+php tests\chatbot-message-times.test.php
+php tests\report-scores.test.php
 ```
 
-> Đây chỉ là ví dụ cấu hình cho môi trường phát triển cục bộ. Tên cơ sở dữ liệu và tài khoản cần được điều chỉnh theo môi trường thực tế. Khi triển khai trên máy chủ, không sử dụng cấu hình mặc định thiếu bảo mật.
+*(Nếu dùng XAMPP mà chưa thêm `php` vào `PATH`, thay `php` bằng `D:\xampp\php\php.exe` hoặc `C:\xampp\php\php.exe`. Lưu ý: `tests\report-scores.test.php` cần đồng bộ lại cột bảng tạm `report_feedback` với `report_scores.php` hiện tại.)*
 
- 13.5. Chạy ứng dụng
+### Lint, build và unit test Frontend
 
-Khi đã có tệp điểm vào của ứng dụng, có thể chạy qua Apache hoặc dùng máy chủ phát triển PHP.
-
-Ví dụ nếu ứng dụng đã được thiết kế để chạy trực tiếp từ thư mục `public`:
-
-```bash
-php -S localhost:8000 -t public
+```powershell
+cd Code/frontend
+npm run lint
+npm run build
+node --test --test-concurrency=1 src/api/teamApi.test.js src/api/reportApi.test.js src/api/reportReplyMock.test.js src/api/userApi.test.js src/features/reports/ReportsCalendar.test.js src/features/chatbot/ChatbotWidget.test.js
 ```
 
-Sau đó mở trình duyệt và truy cập:
+### Tài liệu QA / kiểm thử thủ công
 
-```text
-http://localhost:8000
-```
-
-Lệnh trên chỉ phù hợp với môi trường phát triển. Khi triển khai thực tế, cần cấu hình máy chủ web, quyền truy cập và các biện pháp bảo mật phù hợp.
-
- 13.6. Lưu ý về trạng thái triển khai
-
-Repository mới tạo có thể chỉ chứa tài liệu và tệp cơ sở dữ liệu. Không thể đăng nhập hoặc sử dụng các chức năng nghiệp vụ cho đến khi mã nguồn tương ứng được triển khai.
-
-Hướng dẫn cài đặt sẽ được cập nhật theo cấu trúc và yêu cầu thực tế của từng phiên bản.
+- [tests/test-cases.md](tests/test-cases.md)
+- [tests/m2-qa/test-plan.md](tests/m2-qa/test-plan.md)
+- [database/kiem_thu.sql](database/kiem_thu.sql)
 
 ---
 
- 🧪 14. KIỂM THỬ
+<a id="muc-15"></a>
 
-Dự án cần được kiểm thử theo từng chức năng trước khi phát hành.
+## 🗺️ 15. LỘ TRÌNH VÀ TRẠNG THÁI DỰ ÁN
 
- 14.1. Kiểm thử xác thực
+### Đã hoàn thành
 
-| Mã kiểm thử | Trường hợp | Kết quả mong đợi |
-|---|---|---|
-| TC-AUTH-01 | Đăng nhập với thông tin hợp lệ | Đăng nhập thành công |
-| TC-AUTH-02 | Nhập sai mật khẩu | Hiển thị thông báo phù hợp |
-| TC-AUTH-03 | Truy cập trang cần đăng nhập khi chưa xác thực | Yêu cầu đăng nhập |
-| TC-AUTH-04 | Sinh viên truy cập chức năng chỉ dành cho quản trị viên | Từ chối truy cập |
+- [x] Xác thực 3 cổng, hồ sơ cá nhân (kèm upload avatar), đổi mật khẩu.
+- [x] Quản lý tài khoản (Admin) kèm reset mật khẩu ngẫu nhiên và gửi email SMTP ([mail_service.php](Code/Backend/mail_service.php)).
+- [x] Quản lý đợt đồ án, tự động đóng đợt hết hạn và kiểm tra điều kiện đóng đợt.
+- [x] Quản lý đề tài, gợi ý đề tài, tạo & tham gia trực tiếp, hủy đăng ký, lưu trữ đề tài nháp.
+- [x] Quản lý nhóm, mã mời, xin vào nhóm bằng mã nhóm, phân công giảng viên ngẫu nhiên (tối đa 3 nhóm/GV).
+- [x] Quản lý nhiệm vụ và theo dõi tiến độ nhóm/thành viên.
+- [x] Lịch hạn nộp báo cáo, upload/download tệp (100 MB) + liên kết đính kèm, nhận xét, chấm điểm (1 điểm/GV/đợt) và phản hồi hai chiều.
+- [x] Thông báo theo sự kiện kèm chấm đỏ chưa đọc.
+- [x] Chatbot widget tích hợp FAQ + Gemini API + ngữ cảnh theo quyền + báo câu trả lời chưa đúng.
+- [x] Loại bỏ dữ liệu mẫu SQL, chỉ giữ tài khoản `admin` mặc định; mọi thao tác chỉnh sửa ở chế độ chạy thật đều lưu trực tiếp vào MySQL.
 
- 14.2. Kiểm thử quản lý đề tài
+### Hướng phát triển tiếp theo
 
-| Mã kiểm thử | Trường hợp | Kết quả mong đợi |
-|---|---|---|
-| TC-PROJ-01 | Tạo đề tài với dữ liệu hợp lệ | Đề tài được lưu |
-| TC-PROJ-02 | Tạo đề tài thiếu trường bắt buộc | Hiển thị lỗi kiểm tra dữ liệu |
-| TC-PROJ-03 | Tìm kiếm theo từ khóa | Hiển thị kết quả phù hợp |
-| TC-PROJ-04 | Đăng ký đề tài không còn khả dụng | Hệ thống từ chối đăng ký |
-
- 14.3. Kiểm thử tiến độ và tài liệu
-
-| Mã kiểm thử | Trường hợp | Kết quả mong đợi |
-|---|---|---|
-| TC-TASK-01 | Tạo nhiệm vụ hợp lệ | Nhiệm vụ được lưu |
-| TC-TASK-02 | Cập nhật trạng thái nhiệm vụ | Trạng thái được cập nhật |
-| TC-SUB-01 | Nộp tệp hợp lệ | Hệ thống ghi nhận lần nộp |
-| TC-SUB-02 | Nộp tệp không được phép | Hệ thống từ chối |
-| TC-SUB-03 | Người không có quyền truy cập tài liệu | Hệ thống từ chối truy cập |
-
- 14.4. Kiểm thử chatbot
-
-| Mã kiểm thử | Trường hợp | Kết quả mong đợi |
-|---|---|---|
-| TC-BOT-01 | Nhập câu hỏi có trong FAQ | Trả về câu trả lời phù hợp |
-| TC-BOT-02 | Nhập câu hỏi chưa được hỗ trợ | Hướng dẫn người dùng tìm hỗ trợ khác |
-| TC-BOT-03 | Gửi nội dung rỗng | Yêu cầu nhập câu hỏi |
-| TC-BOT-04 | Nhập nội dung bất thường | Xử lý an toàn, không làm hỏng hệ thống |
-
-Các trường hợp trên là danh sách kiểm thử dự kiến. Kết quả đạt hoặc không đạt cần được ghi nhận sau khi chức năng thực tế được triển khai.
+- [ ] Gắn giao diện React cho quản lý hội đồng/lịch bảo vệ (`defense.php`) và quản trị FAQ (`chatbot.php`).
+- [ ] Đồng bộ lại file kiểm thử `tests/report-scores.test.php` với cột `rf.id` và `rf.lecturer_user_id`.
+- [ ] Mở rộng thông báo email tự động cho hạn nộp báo cáo/nhiệm vụ, nhật ký `audit_logs` và sao lưu/khôi phục.
 
 ---
 
- 🗺️ 15. KẾ HOẠCH PHÁT TRIỂN
+<a id="muc-16"></a>
 
-Dự án được chia thành các giai đoạn nhằm dễ theo dõi tiến độ và kiểm soát chất lượng.
+## 🤝 16. HƯỚNG DẪN ĐÓNG GÓP
 
- Giai đoạn 1: Phân tích và thiết kế
-
-- Thu thập yêu cầu.
-- Xác định vai trò người dùng.
-- Phân tích nghiệp vụ.
-- Thiết kế cơ sở dữ liệu.
-- Xây dựng kiến trúc hệ thống.
-- Viết tài liệu đặc tả.
-
-**Kết quả dự kiến:** Tài liệu yêu cầu và thiết kế ban đầu.
-
- Giai đoạn 2: Xây dựng nền tảng
-
-- Khởi tạo cấu trúc dự án.
-- Cấu hình cơ sở dữ liệu.
-- Xây dựng chức năng đăng nhập.
-- Triển khai phân quyền.
-- Xây dựng giao diện dùng chung.
-
-**Kết quả dự kiến:** Nền tảng xác thực và giao diện cơ bản.
-
- Giai đoạn 3: Phát triển nghiệp vụ
-
-- Quản lý tài khoản.
-- Quản lý đề tài.
-- Quản lý nhóm.
-- Phân công giảng viên.
-- Quản lý nhiệm vụ.
-- Nộp báo cáo và tài liệu.
-- Nhận xét và thông báo.
-
-**Kết quả dự kiến:** Các chức năng quản lý đồ án cốt lõi.
-
- Giai đoạn 4: Tích hợp chatbot
-
-- Xây dựng bộ câu hỏi thường gặp.
-- Xây dựng giao diện chatbot.
-- Xử lý câu hỏi và câu trả lời.
-- Lưu lịch sử hội thoại khi cần thiết.
-- Kiểm thử các tình huống không tìm thấy câu trả lời.
-- Đánh giá khả năng mở rộng sang AI.
-
-**Kết quả dự kiến:** Chatbot hỗ trợ các câu hỏi cơ bản.
-
- Giai đoạn 5: Kiểm thử và hoàn thiện
-
-- Kiểm thử chức năng.
-- Kiểm thử phân quyền.
-- Kiểm thử bảo mật cơ bản.
-- Sửa lỗi.
-- Hoàn thiện tài liệu hướng dẫn.
-- Chuẩn bị dữ liệu trình diễn.
-
-**Kết quả dự kiến:** Phiên bản có thể trình diễn và đánh giá.
-
- Giai đoạn 6: Triển khai và mở rộng
-
-- Chuẩn bị môi trường triển khai.
-- Cấu hình máy chủ.
-- Sao lưu và phục hồi dữ liệu.
-- Theo dõi lỗi.
-- Bổ sung tính năng theo phản hồi.
-
-**Kết quả dự kiến:** Phiên bản triển khai theo điều kiện thực tế.
+1. Tạo nhánh mới theo quy ước (`feature/...`, `fix/...`, `docs/...`).
+2. Thực hiện thay đổi và chạy lint/build/test trước khi tạo Pull Request.
+3. Không commit mật khẩu, thông tin kết nối thật, Gemini API key hoặc thông tin SMTP thật.
+4. Cập nhật lại tài liệu (`README.md`, `database/README.md`, `Code/frontend/README.md`, `docs/`) khi thay đổi API, schema hoặc quyền hạn.
 
 ---
 
- 🤝 16. HƯỚNG DẪN ĐÓNG GÓP
+<a id="muc-17"></a>
 
-Các đóng góp nhằm cải thiện mã nguồn, tài liệu và chất lượng dự án đều được khuyến khích.
+## 👨‍💻 17. TÁC GIẢ
 
- Quy trình đóng góp
-
-1. Tạo bản fork của repository nếu cần.
-2. Tạo nhánh mới cho tính năng hoặc bản sửa lỗi.
-3. Thực hiện thay đổi.
-4. Kiểm tra các chức năng có liên quan.
-5. Commit với thông điệp rõ ràng.
-6. Tạo Pull Request để đề xuất thay đổi.
-
-Ví dụ tên nhánh:
-
-```text
-feature/project-management
-feature/chatbot
-fix/login-validation
-docs/update-readme
-```
-
-Ví dụ thông điệp commit:
-
-```text
-feat: add project management
-fix: validate login input
-docs: update installation guide
-```
-
- Nguyên tắc đóng góp
-
-- Viết mã nguồn rõ ràng và dễ bảo trì.
-- Không đưa mật khẩu hoặc API key vào repository.
-- Không đưa dữ liệu cá nhân thật vào dữ liệu mẫu.
-- Cập nhật tài liệu khi thay đổi chức năng.
-- Kiểm thử thay đổi trước khi gửi Pull Request.
-- Tôn trọng quy tắc phân quyền và bảo mật của hệ thống.
+**Tên dự án:** Hệ thống quản lý đồ án sinh viên kết hợp Chatbot  
+**Tên tiếng Anh:** Student Project Management System with Chatbot  
+**Tác giả:** Nhóm 4  
+**Trường:** TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI  
+**Khoa/Bộ môn:** Khoa Công nghệ thông tin  
+**Giảng viên hướng dẫn:** Đặng Nhân Cách  
+**PM phụ trách:** Phạm Văn Phi Long  
+Repository: `EduProjectHub`
 
 ---
 
- 👨‍💻 17. TÁC GIẢ
+<a id="muc-18"></a>
 
-**Tên dự án:** Hệ thống quản lý đồ án sinh viên kết hợp Chatbot
+## 📄 18. GIẤY PHÉP
 
-**Tên tiếng Anh:** Student Project Management System with Chatbot
-
-**Tác giả:** Nhóm 4
-
-**Trường:** TRƯỜNG ĐẠI HỌC GIAO THÔNG VẬN TẢI
-
-**Khoa/Bộ môn:** Khoa Công nghệ thông tin
-
-**Giảng viên hướng dẫn:** Đặng Nhân Cách
-
-*PM phụ trách:** Phạm Văn Phi Long
-
-Repository: `student-project-management-chatbot`
----
-
- 📄 18. GIẤY PHÉP
-
-Dự án có thể sử dụng giấy phép MIT nếu tác giả muốn cho phép người khác sử dụng, sửa đổi và phân phối mã nguồn theo các điều kiện của giấy phép này.
-
-Nếu lựa chọn MIT License, hãy tạo tệp `LICENSE` ở thư mục gốc và sử dụng nội dung giấy phép MIT chính thức. Thay thông tin bản quyền bằng thông tin tác giả và năm phù hợp.
-
-Nếu đây là đồ án học tập có yêu cầu riêng của trường, cần kiểm tra quy định về quyền sở hữu trí tuệ và chia sẻ mã nguồn trước khi công bố giấy phép.
-
----
-
- 📌 TRẠNG THÁI DỰ ÁN
-
-Các hạng mục sẽ được cập nhật theo tiến độ thực hiện.
-
-- [x] Khởi tạo repository GitHub.
-- [ ] Hoàn thiện tài liệu README.
-- [ ] Phân tích yêu cầu chi tiết.
-- [ ] Thiết kế cơ sở dữ liệu.
-- [ ] Xây dựng cấu trúc thư mục.
-- [ ] Xây dựng chức năng đăng nhập.
-- [ ] Xây dựng chức năng phân quyền.
-- [ ] Phát triển quản lý đề tài.
-- [ ] Phát triển quản lý nhóm sinh viên.
-- [ ] Phát triển quản lý tiến độ.
-- [ ] Phát triển chức năng nộp báo cáo.
-- [ ] Phát triển chức năng nhận xét.
-- [ ] Phát triển hệ thống thông báo.
-- [ ] Tích hợp chatbot FAQ.
-- [ ] Kiểm thử hệ thống.
-- [ ] Hoàn thiện tài liệu sử dụng.
-- [ ] Chuẩn bị triển khai.
-
-
----
-
- ⭐ ĐỊNH HƯỚNG PHÁT TRIỂN
-
-Mục tiêu dài hạn là xây dựng một nền tảng quản lý đồ án có giao diện thân thiện, nghiệp vụ rõ ràng, dữ liệu nhất quán và có khả năng mở rộng.
-
-Các hướng phát triển tiềm năng gồm:
-
-- Chatbot AI hỗ trợ tra cứu tài liệu.
-- Dashboard thống kê tiến độ.
-- Nhắc hạn nộp báo cáo tự động.
-- Tìm kiếm đề tài nâng cao.
-- Lịch sử thay đổi và phiên bản tài liệu.
-- Tích hợp email thông báo.
-- Phân tích tiến độ theo học kỳ.
-- Tăng cường kiểm thử tự động.
+Dự án sử dụng giấy phép MIT; chi tiết xem tại [LICENSE](LICENSE).
 
 ---
 
